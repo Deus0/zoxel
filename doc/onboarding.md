@@ -244,7 +244,8 @@ These matter more than they first look:
   Several streaming bugs came from this.
 - **Systems are multithreaded: `zox_system`, not `zox_system_1`.** This mistake keeps happening, so check every
   system you add:
-  - `zox_system_1` (main thread) only when the system **itself** creates or deletes entities. Adding a tag, setting a
+  - `zox_system_1` (main thread) only when the system **itself** creates or deletes entities, or talks to the gpu
+    (uploads in `zoxp_gpu_upload`, drawing in `zoxp_render`: the graphics context is the main thread's). Adding a tag, setting a
     component or reading a global doesn't need it: those are deferred from workers and applied at the merge, and the
     observers they set off (an event spawning rows) run there anyway.
   - "It's in `zoxp_spawn`" or "it leads to spawning" isn't a reason. A system that only adds `Dirty` for an observer to
