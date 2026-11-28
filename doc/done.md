@@ -1,6 +1,10 @@
 # Done
 
 ## 2026-11-28
+-x Game test sea_faces: real terrain streamed round the nearest sea (no player), the camera walked over it a chunk at a
+  time, every water face drawn checked: none with water both sides, no walls of water against air at chunk borders
+  (clean on vulkan gpu meshing: the play test's water sides not reproduced yet). water_border_late's arriving chunks
+  filled as generation does (straight into their voxels), clean. sea.c's open water search shared (zox_tst_sea_find)
 -x House corners and edges lit bright inside in the day, doors shut (play test): solids held sky light from before
   their chunk's voxels were made, a neighbour's flood into a chunk still generating, then its town's walls and roof
   written over it, and a face's corner averaged a solid diagonal in. A chunk's lights are cleared at its light stage

@@ -14,7 +14,8 @@
 //    - water_border_flow: sources at x under 16, flowing water (level 4, half a block) from 16, the border: its tops
 //      flat (1024), and upright only the sources' half faces over the flowing (32 x 0.5)
 //    - water_border_late: the pool runs past the 27 chunks (to x 39), the chunks there (x 2) spawned once the rest
-//      meshed and their part filled then, as streaming brings them: walls drawn toward them then must go (48 x 32 flat)
+//      meshed, their part generated into their voxels (no edit, as streaming's generation): walls drawn toward them
+//      then must go (48 x 32 flat)
 //  - play test 2026-11-28: water drew faces between chunks (vulkan, gpu meshing)
 //  - run: bash bsh/tst.sh water_border (_lod, _flow, _late; --vulkan for gpu meshing)
 enum { zox_tst_wb_same, zox_tst_wb_lod, zox_tst_wb_flow, zox_tst_wb_late };
@@ -25,7 +26,11 @@ int zox_tst_wborder_frames = 0;
 #define zox_tst_wb_high 23
 #define zox_tst_wb_late_high 39
 
-// a block set at a terrain position, as an edit at its chunk's depth (a coarse chunk's voxel holds 2 x 2 x 2 blocks)
+// generated: blocks written straight into chunks' voxels, as generation does (no edit: nothing told), else edits
+byte zox_tst_wborder_generated = 0;
+
+// a block set at a terrain position at its chunk's depth (a lower detail chunk's voxel holds 2 x 2 x 2 blocks): an edit
+//  (its VoxelNodeQueue), or generated (zox_tst_wborder_generated: set_clean_VoxelNode, as a chunk's generation)
 static inline void zox_tst_wborder_set(ecs* world, int3 p, byte value) {
     const int side = octree_size(terrain_depth);
     const int3 c = { (int) floorf((float) p.x / side), (int) floorf((float) p.y / side), (int) floorf((float) p.z / side) };
@@ -33,8 +38,16 @@ static inline void zox_tst_wborder_set(ecs* world, int3 p, byte value) {
     if (!zox_valid(chunk)) {
         return;
     }
-    const int scale = 1 << (terrain_depth - zox_getv(chunk, NodeDepth));
+    const byte depth = zox_getv(chunk, NodeDepth);
+    const int scale = 1 << (terrain_depth - depth);
     const byte3 local = { (p.x - c.x * side) / scale, (p.y - c.y * side) / scale, (p.z - c.z * side) / scale };
+    if (zox_tst_wborder_generated) {
+        spinlock* lock = zox_octree_lock(world, chunk);
+        zox_octree_lock_begin(lock);
+        set_clean_VoxelNode(zox_getm(chunk, VoxelNode), depth, local, value);
+        zox_octree_lock_end(lock);
+        return;
+    }
     a_VoxelNodeQueue(zox_getm(chunk, VoxelNodeQueue), (VoxelNodeUpdate) { .value = value, .position = local });
 }
 
@@ -97,8 +110,10 @@ byte zox_tst_water_border_ready(ecs* world) {
     if (zox_tst_wborder_frames < 10) {
         return 0;
     }
-    // late: the chunks past the pool's end (x 2) come now, lit, then their part of the pool
+    // late: the chunks past the pool's end (x 2) come now, as streaming brings them: their part of the pool generated
+    //  into their voxels (no edit), then lit, as a generated chunk is
     if (zox_tst_wb_case == zox_tst_wb_late && zox_tst_wborder_stage == 1) {
+        entity late[9];
         for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
             const entity chunk = spawn_chunk3_parent_chunk(world, prefab_chunk_lit, zox_tst_chunks_parent, (int3) { 2, y, z },
                 terrain_depth);
@@ -107,14 +122,20 @@ byte zox_tst_water_border_ready(ecs* world) {
             } else if (y == -1) {
                 zox_add(chunk, BottomChunk);
             }
-            zox_setv(chunk, GenerateChunk, zox_generate_terrain_sunlight);
+            late[(y + 1) * 3 + z + 1] = chunk;
         }
-        zox_tst_wborder_stage = 2;
-        zox_tst_wborder_frames = 0;
-        return 0;
-    }
-    if (zox_tst_wb_case == zox_tst_wb_late && zox_tst_wborder_stage == 2) {
-        zox_tst_wborder_pool(world, zox_tst_wb_low, zox_tst_wb_late_high, 15, 2, 1, bricks, source, 0);
+        zox_tst_wborder_generated = 1;
+        for (int x = 32; x <= zox_tst_wb_late_high + 1; x++) for (int z = zox_tst_wb_low - 1; z <= zox_tst_wb_high + 1; z++) {
+            zox_tst_wborder_set(world, (int3) { x, 14, z }, bricks);
+            const byte rim = x > zox_tst_wb_late_high || z < zox_tst_wb_low || z > zox_tst_wb_high;
+            for (int h = 0; h < 2; h++) {
+                zox_tst_wborder_set(world, (int3) { x, 15 + h, z }, rim ? bricks : source);
+            }
+        }
+        zox_tst_wborder_generated = 0;
+        for (byte i = 0; i < 9; i++) {
+            zox_setv(late[i], GenerateChunk, zox_generate_terrain_sunlight);
+        }
         zox_tst_wborder_stage = 3;
         zox_tst_wborder_frames = 0;
         return 0;

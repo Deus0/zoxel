@@ -15,6 +15,29 @@ byte zox_tst_sea_found = 0;
 entity zox_tst_sea_camera = 0;
 
 
+// the nearest open water to the origin, from the terrain's heights: the spot and 4 blocks round it under the sea (so it
+//  fills a view), no town there; its position a block over the sea
+static inline byte zox_tst_sea_find(ecs* world, const TerrainHeights* th, int sea, float scale, float3* spot) {
+    for (int r = 0; r <= 600 && sea; r += 8)
+    for (int x = -r; x <= r; x += 8)
+    for (int z = -r; z <= r; z += 8) {
+        if (abs(x) != r && abs(z) != r) {
+            continue;
+        }
+        byte open = 1;
+        for (int k = 0; k < 5 && open; k++) {
+            const int2 o = k == 0 ? int2_zero : (int2) { k == 1 ? 4 : k == 2 ? -4 : 0, k == 3 ? 4 : k == 4 ? -4 : 0 };
+            open = terrain_height_at(th, (int2) { x + o.x, z + o.y }) < sea - 1;
+        }
+        if (!open || town_at(world, (int2) { x, z })) {
+            continue;
+        }
+        *spot = (float3) { (x + 0.5f) * scale, (sea + 1) * scale, (z + 0.5f) * scale };
+        return 1;
+    }
+    return 0;
+}
+
 // a camera of its own (no player): over the nearest open water, looking down at it, streaming the land round it
 byte zox_tst_sea_level_ready(ecs* world) {
     // no player: a realm and terrain of its own (world_only.c), streamed only round this camera
@@ -27,25 +50,7 @@ byte zox_tst_sea_level_ready(ecs* world) {
     const int sea = terrain_sea_height * render_distance_y;
     if (!zox_tst_sea_begin) {
         zox_tst_sea_begin = zox_current_time;
-        // the nearest open water to the origin, from the terrain's heights: the spot and 4 blocks round it under the
-        //  sea (so it fills the view), no town there
-        for (int r = 0; r <= 600 && sea && !zox_tst_sea_found; r += 8)
-        for (int x = -r; x <= r && !zox_tst_sea_found; x += 8)
-        for (int z = -r; z <= r && !zox_tst_sea_found; z += 8) {
-            if (abs(x) != r && abs(z) != r) {
-                continue;
-            }
-            byte open = 1;
-            for (int k = 0; k < 5 && open; k++) {
-                const int2 o = k == 0 ? int2_zero : (int2) { k == 1 ? 4 : k == 2 ? -4 : 0, k == 3 ? 4 : k == 4 ? -4 : 0 };
-                open = terrain_height_at(&th, (int2) { x + o.x, z + o.y }) < sea - 1;
-            }
-            if (!open || town_at(world, (int2) { x, z })) {
-                continue;
-            }
-            zox_tst_sea_found = 1;
-            zox_tst_sea_spot = (float3) { (x + 0.5f) * scale, (sea + 1) * scale, (z + 0.5f) * scale };
-        }
+        zox_tst_sea_found = zox_tst_sea_find(world, &th, sea, scale, &zox_tst_sea_spot);
         // no old screenshots read as this run's
         remove(zox_tst_path("sea.ppm"));
         remove(zox_tst_path("sea_later.ppm"));
