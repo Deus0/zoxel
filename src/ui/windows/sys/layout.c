@@ -302,9 +302,10 @@ static void window_layout(ecs* world, entity window, int2 size) {
     }
     window_grown_keeps_side(world, window, asked, size);
     window_canvas_fit(world, window, &size);     // after: a grid's rows can grow it
-    // its header's icon and buttons fit (they can spawn after its first layout): it's no narrower than them
+    // its header's icon and buttons fit (they can spawn after its first layout): a floating window is no narrower than
+    //  them (a docked one's width is its dock's: growing it there fought the dock's limit, a layout loop)
     const int least = window_header_fit(world, header, size.x);
-    if (size.x < least) {
+    if (size.x < least && !zox_has(window, Docked)) {
         size.x = least;
         zox_setv(window, LayoutSize, size);
         window_header_fit(world, header, size.x);
