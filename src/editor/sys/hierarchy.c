@@ -214,33 +214,42 @@ static byte hierarchy_shows_children(ecs* world, entity list, entity parent) {
     return hierarchy_root_entity(world, list, parent) || zox_is_linked(world, list, Unfolded, parent);
 }
 
-// A child added to or removed from a shown row (unfolded, or a root's fold arrow), or a shown row moved, refreshes the
-//  tree. A new root with no children yet shows at the next refresh
+// A child added to or removed from a shown row (unfolded, or a root's fold arrow), or a shown row moved, marks the tree
+//  changed; hierarchy_refresh_system refreshes it once a frame. Not here: refreshing in the observer respawned rows
+//  inside the merge that spawned them, and their own changes set it off again (zedit release hung)
+//  - a new root with no children yet shows at the next refresh
 static void hierarchy_child_event(iter* it) {
     zox_sys_world();
     const entity list = hierarchy_list_open;
-    if (!list || !zox_valid(list) || zox_has(list, Dirty)) {
+    if (hierarchy_changed || !list || !zox_valid(list)) {
         return;
     }
     entity slots[UINT8_MAX + 1];
     const int count = get_list_children_ordered(world, list, slots, UINT8_MAX + 1);
-    for (int i = 0; i < it->count; i++) {
+    for (int i = 0; i < it->count && !hierarchy_changed; i++) {
+        const entity e = it->entities[i];
         // a shown row moved (a root given a parent)
-        for (int j = 0; j < count; j++) {
-            if (zox_get_link(world, slots[j], RowTargetLink) == it->entities[i]) {
-                zox_add(list, Dirty);
-                return;
-            }
+        for (int j = 0; j < count && !hierarchy_changed; j++) {
+            hierarchy_changed = zox_get_link(world, slots[j], RowTargetLink) == e;
         }
-        const entity parent = zox_get_parent(world, it->entities[i]);
-        if (!zox_valid(parent) || !hierarchy_row_entity(world, list, it->entities[i])) {
+        const entity parent = zox_get_parent(world, e);
+        if (hierarchy_changed || !zox_valid(parent) || !hierarchy_row_entity(world, list, e)) {
             continue;
         }
         const entity grand = zox_get_parent(world, parent);
-        if (hierarchy_shows_children(world, list, parent) || (grand && zox_is_linked(world, list, Unfolded, grand))) {
-            zox_add(list, Dirty);
-            return;
-        }
+        hierarchy_changed = hierarchy_shows_children(world, list, parent) ||
+            (grand && zox_is_linked(world, list, Unfolded, grand));
     }
 }
 
+// main thread (it respawns rows): the open hierarchy refreshes once a frame when its tree changed
+void hierarchy_refresh_system(iter* it) {
+    zox_sys_world();
+    if (!hierarchy_changed) {
+        return;
+    }
+    hierarchy_changed = 0;
+    if (zox_valid(hierarchy_list_open)) {
+        zox_add(hierarchy_list_open, Dirty);
+    }
+} zoxd_system(hierarchy_refresh_system);

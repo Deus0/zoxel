@@ -55,6 +55,11 @@ void zox_systems_editor(ecs *world) {
     );
     // main thread: it spawns uis
     zox_system_1(
+        hierarchy_refresh_system,
+        zoxp_spawn,
+        [none] players.Player
+    );
+    zox_system_1(
         fps_display_show_system,
         zoxp_spawn,
         [none] players.Player

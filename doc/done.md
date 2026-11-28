@@ -1,6 +1,10 @@
 # Done
 
 ## 2026-11-28
+-x Zedit release hung (opening the hierarchy, or at boot): the hierarchy's ChildOf observer refreshed its list inside
+  the merge that spawned its rows, and their changes set it off again. The observer marks the tree changed,
+  hierarchy_refresh_system (main thread, zoxp_spawn) refreshes it once a frame. Found by bisect, zedit release (tst
+  editor_menubar with zox_tst_game=zedit --release)
 -x The action bar stayed lit on its first action: set_character_action looked for frames in the window's body, which
   holds a scroll view since grid windows scroll (edf50d2d5). It finds the grid (get_window_grid) now; tst action_wheel
   checks the frame lit
