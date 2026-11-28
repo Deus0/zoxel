@@ -178,8 +178,12 @@ void main() {
 #endif
     // Blur
     if (blur > 0.0) {
+        // above 1 it widens: a second ring blur times wider (the pause's), 18 taps
         vec3 blurred = gaussian_blur(zexture, uv, BLUR_RADIUS);
-        frag_color.rgb = mix(base.rgb, blurred, blur);
+        if (blur > 1.0) {
+            blurred = (blurred + gaussian_blur(zexture, uv, BLUR_RADIUS * blur)) * 0.5;
+        }
+        frag_color.rgb = mix(base.rgb, blurred, min(blur, 1.0));
     } else {
         frag_color = base;
     }

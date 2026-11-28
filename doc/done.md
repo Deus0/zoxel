@@ -1,6 +1,9 @@
 # Done
 
 ## 2026-11-28
+-x The game's pause is darker (its overlay 0.72, a player's game menus stay 0.5) and blurrier: a camera's blur above 1
+  widens it (a second ring of taps, blur times wider) in the render texture shaders; resuming fades back from the
+  overlay's own darkness
 -x Zedit release hung (opening the hierarchy, or at boot): the hierarchy's ChildOf observer refreshed its list inside
   the merge that spawned its rows, and their changes set it off again. The observer marks the tree changed,
   hierarchy_refresh_system (main thread, zoxp_spawn) refreshes it once a frame. Found by bisect, zedit release (tst

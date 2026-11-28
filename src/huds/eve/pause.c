@@ -21,19 +21,15 @@ void player_state_pause_ui(ecs* world, entity player, byte state) {
         }
         // the touch buttons go while the game's paused; in its own menus their menus button closes them
         const entity pausing_game = zox_get_link(world, player, GameLink);
-        if (zox_valid(pausing_game) && (zox_getv(pausing_game, GameState) == zox_game_state_paused ||
-            zox_getv(pausing_game, GameStateTarget) == zox_game_state_paused)) {
+        const byte game_paused = zox_valid(pausing_game) && (zox_getv(pausing_game, GameState) == zox_game_state_paused ||
+            zox_getv(pausing_game, GameStateTarget) == zox_game_state_paused);
+        if (game_paused) {
             dispose_menu_game_touch(world, player);
         }
         if (zox_has(camera, CameraBlur)) {
-            zox_set(camera, CameraBlur, { pause_blur });
+            zox_setv(camera, CameraBlur, game_paused ? pause_game_blur : pause_blur);
         }
-        trigger_canvas_half_fade(
-            world,
-            canvas,
-            pause_fade_time,
-            pause_fade_alpha,
-            1);
+        trigger_canvas_half_fade(world, canvas, pause_fade_time, game_paused ? pause_game_fade_alpha : pause_fade_alpha, 1);
     } else if (state == zox_player_state_paused) {
         // the game paused (Start, Escape): its pause menu; else the player's game menus (Y, R), the game going on
         const entity game = zox_get_link(world, player, GameLink);
@@ -67,7 +63,10 @@ void player_state_pause_ui(ecs* world, entity player, byte state) {
         if (mode != zox_device_mode_keyboardmouse && mode != zox_device_mode_touchscreen) {
             close_game_uis(world, canvas);
         }
-        trigger_canvas_half_fade(world, canvas, pause_fade_time, pause_fade_alpha, 0);
+        // back from the darkness it faded to (the game's pause is darker than the game menus)
+        const entity overlay = zox_get_child_by_id(world, canvas, zox_id(CanvasOverlay));
+        const float dark = zox_valid(overlay) ? zox_getv(overlay, AnimateTargetFloat) : pause_fade_alpha;
+        trigger_canvas_half_fade(world, canvas, pause_fade_time, dark > 0 ? dark : pause_fade_alpha, 0);
     } else if (state == zox_player_state_play_begin) {
         if (zox_has(camera, CameraBlur)) {
             zox_set(camera, CameraBlur, { 0 });
