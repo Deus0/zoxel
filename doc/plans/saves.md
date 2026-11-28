@@ -19,8 +19,9 @@ the realm would generate. Current formats are in [tech/saves.md](../tech/saves.m
 ## The idea
 
 Saving follows the ecs, not a list of fields. A save is a tree of entities (a root and its children, any depth), each
-entity a set of components. A module registers the components that save, by `zox_id`, with one line; the saves
-module reads any entity's data through those ids. It knows nothing about items, stats or villagers. A new feature
+entity a set of components. Components are entities in flecs, with their name and size already on them: a module
+tags the ones that save with `Saved` (one line, on `zox_id(T)`), and the saves module reads any entity's data
+through those ids, using what flecs has (`ecs_get_name`, type info), nothing kept beside it. It knows nothing about items, stats or villagers. A new feature
 (reputation, memories, a pet's tricks) saves by registering its components: no format change, no code in saves.
 Components added, removed or changed in shape between builds still load (the dictionary, below).
 
@@ -30,9 +31,10 @@ Components added, removed or changed in shape between builds still load (the dic
 |---|---|---|
 | `Saver` | the root a file starts at (a player, a villager, a boss, a pet's owner) | saves/com, exists |
 | `SaveKey` | a 2 byte id unique in its root, given once when a child joins the tree, kept for life (0 the root) | saves/com |
-| `zox_saved(T)` | registers a component or tag: its `zox_id`, name, size into the saves list, a line in its module | each module |
-| saves list | a plain array in saves: id, name, size, lod (highest `SimulationLod` written at, default 0), and rarely a write and read fn where raw bytes won't do (transforms). No entities | saves/fun |
-| `components.txt` | the dictionary: each saved component's name and size, a line each, loaded and matched at game start | a realm file |
+| `Saved` | a tag on a component's entity, `zox_id(T)`: it saves. Name and size come from flecs | saves/com |
+| `SaveLod` | a byte on a component's entity, optional: the highest `SimulationLod` it's written at (default 0) | saves/com |
+| `SaveFns` | on a component's entity, rare: write and read fns where raw bytes won't do (transforms) | saves/com |
+| `components.txt` | the dictionary: saved component names, a line each, matched at game start | a realm file |
 | `SaveDirty` | an entity with changes to write (nf tag) | saves/com, exists |
 | `SaveBuffer` | bytes waiting on a root, with a lock (children write into it from workers) | saves/com |
 | `SimulationLod` | a byte, by distance like `TunkLod`, 0 full | core (src/_/com) |
@@ -50,7 +52,7 @@ Components added, removed or changed in shape between builds still load (the dic
 4. **The file is an append log.** Changes append; nothing is rewritten mid play. On load entries apply in order, the
    last for a key and save id wins. Compaction rewrites a file with only the live entries when it's over twice their
    size: on load, at despawn or a game's end.
-5. **Lod and kind pick components, not code.** Each saved component has a lod in the saves list; a far root writes only
+5. **Lod and kind pick components, not code.** Each saved component has a `SaveLod`; a far root writes only
    what it still simulates (its transform). A root tagged `SaveTransform` writes only its transform whatever its lod
    (monsters: the rest regenerates from their seed); bosses and pets don't have it and save everything. Later,
    headless simulation of outer chunks uses the same entries, fewer components written.
@@ -63,23 +65,24 @@ entry   key (2 bytes), save id (1 byte), size (1 byte), size bytes
 
 - Save id: the component's line in the realm's `components.txt`. Flecs ids change between builds and with module
   order; names don't.
-- The dictionary is loaded once, when the game starts (the realm loads), and matched by name against the saves list:
-  each list entry gets its save id (writing), and an array of save id to list entry is made (reading). After that
-  every entry is an array lookup by index, no names, no searching, no flecs id indexed arrays.
-- Changes between builds, all handled at that match:
-  - a new component registered: appended to the dictionary (the next id), the file rewritten; ids never move.
-  - a component gone (unregistered, renamed): its name maps to nothing, its entries are skipped by their size, one
-    warning. The rest of the save loads.
-  - a component changed shape (its size differs from the dictionary's): its entries are skipped, the value comes from
-    its meta, one warning; or, if its module gave a read fn, that fn gets the old bytes and size to convert. The
-    dictionary takes the new size once it's written in the new shape.
+- The dictionary holds names only: sizes are already in every entry, and in flecs. It's loaded once, when the game
+  starts (the realm loads), and matched by name to this build's `Saved` components: an array save id to component
+  id (reading), and the save id of each saved component (writing). After that every entry is an array lookup.
+- Changes between builds, matched and dropped:
+  - a new component tagged: appended to the dictionary (the next id); ids never move.
+  - a component gone (untagged, renamed): its name maps to nothing, its entries are skipped by their size.
+  - a component changed shape (an entry's size isn't the component's size now): that entry is skipped, the value
+    comes from its meta; or its `SaveFns` read fn gets the old bytes and size to convert.
+  - Warnings: dropped data on the player's character (and its children) or the realm is a warning, in the log and
+    on the load (a message: what was lost, so a player knows their save changed). Dropped data on npcs is silent
+    (`zox_logv`): they regenerate.
 
 - An npc home file prefixes each entry with the npc's slot in that home (1 byte).
-- Reading an entity: walk the saves list, check the entity has each id and get its bytes (`ecs_get_id`, the list's
-  size). The list is walked, not the entity's type: non fragmenting tags and links (`DontFragment`, most links here)
+- Reading an entity: walk the saved components (collected once from the `Saved` tag at start), check the entity has
+  each and get its bytes (`ecs_get_id`, the size from its type info). Walked, not the entity's type: non fragmenting tags and links (`DontFragment`, most links here)
   aren't in a table's type.
 - Values: a component's bytes as they are. Single value components (the project's rule) make this the common case:
-  `zox_saved(Quantity)` needs no code. A few give a write and read fn: quantized transforms (3 int16 offset from the
+  tagging `Quantity` needs no code. A few give `SaveFns`: quantized transforms (3 int16 offset from the
   home chunk, a heading byte, instead of 6 floats).
 - The difference from the meta, checked dynamically: a component is written only if the entity owns it
   (`ecs_owns_id`) and its bytes differ from its meta's (memcmp), or the meta lacks it.
@@ -106,8 +109,8 @@ entry   key (2 bytes), save id (1 byte), size (1 byte), size bytes
 ## Dirty
 
 - `SaveDirty` on an entity is the one signal. Where it comes from:
-  - Components set with `zox_set`: `zox_saved` also makes an OnSet observer for its component that adds it, nothing
-    more for modules to do.
+  - Components set with `zox_set`: an OnSet observer for each `Saved` component (made at start) adds it, nothing for
+    modules to do.
   - Components written in place by systems (most hot data: transforms, stats): the writing system adds it where the
     change is meaningful (an item used, a stat levelled), as chunks do now. Transforms: on settling, not every frame.
   - A child spawned into or removed from a tree: its meta or removal entry, from an observer on its parent link.
@@ -130,12 +133,12 @@ entry   key (2 bytes), save id (1 byte), size (1 byte), size bytes
   systems on the main thread, breaks the phase rules.
 - Saves read components by id (`ecs_get_id` with `zox_id`) instead of typed `zox_get`: the module stays generic, at
   the cost of no type checks in it.
-- Renaming a saved component loses its saved values unless its module gives a read fn (alpha: accepted, like
+- Renaming a saved component loses its saved values (alpha: accepted, like
   blocks).
 
 ## Steps
 
-1. saves: `zox_saved`, the saves list, `components.txt` and its match, entries, log apply, compaction. tst: save_log
+1. saves: `Saved`, `SaveLod`, `SaveFns`, `components.txt` and its match, entries, log apply, compaction. tst: save_log
    (round trip, last wins, removals, a component added, gone and resized between two saves, compaction same result,
    byte counts).
 2. Trees: `SaveKey`, meta entries from `IsA`, spawning a tree on load, links resolved after. tst: save_tree (a root
@@ -146,16 +149,16 @@ entry   key (2 bytes), save id (1 byte), size (1 byte), size bytes
    tst: player_save (change items and stats, continue, match) and the existing continue tests.
 5. Npcs: `Saver` on villagers, home logs, the despawn flush, `SaveTransform` on monsters. tst: villager_save (give an
    item, walk away until it despawns, come back, it has it).
-6. `SimulationLod` in core, lods in the saves list.
+6. `SimulationLod` in core, `SaveLod` on components.
 7. A stress test: thousands of villagers with logs, write and read times, bytes on disk (the todo.md item).
 
 ## Decisions (2026-11-28)
 
 - Children save alone: a character can have hundreds; one item used writes only that item.
-- Designed around the ecs: components registered by `zox_id` and read dynamically, instances save their difference
-  from their meta (checked by memcmp), no fixed fields, no save id table in code, no entities for components.
-- The dictionary (names and sizes) loads at game start and is matched to this build: new, gone and reshaped
-  components handled there.
+- Designed around the ecs: components tagged `Saved` on their own entities (`zox_id`), read with what flecs already
+  has (name, size), instances save their difference from their meta (memcmp), no fixed fields, no extra data kept.
+- The dictionary (names only) is matched at game start; new components appended, gone or reshaped ones dropped. A
+  warning when the player's character or the realm lost data, silent for npcs.
 - `SimulationLod` goes in core, later drives headless simulation (outer chunks).
 - Monsters save their transform only, bosses and pets everything, critters nothing.
 - A villager dying drops its save for now (spawns again as generated); long term undecided.
