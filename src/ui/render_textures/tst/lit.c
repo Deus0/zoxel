@@ -35,9 +35,9 @@ static inline void zox_tst_lit_spawn(ecs* world, entity camera) {
     zox_tst_lit_quad(&vertices, &indices, &colors, 0,
         (float3) { -1.6f, -1.2f, 0 }, (float3) { -0.05f, -1.2f, 0 }, (float3) { -0.05f, 1.2f, 0 }, (float3) { -1.6f, 1.2f, 0 });
     // hinged at x 0.05, turned 45 degrees towards the camera: its normal (-0.71, 0, 0.71)
-    const float3 far = { 0.05f + 1.6f * 0.707f, 0, 1.6f * 0.707f };
+    const float3 far_edge = { 0.05f + 1.6f * 0.707f, 0, 1.6f * 0.707f };
     zox_tst_lit_quad(&vertices, &indices, &colors, 6,
-        (float3) { 0.05f, -1.2f, 0 }, (float3) { far.x, -1.2f, far.z }, (float3) { far.x, 1.2f, far.z }, (float3) { 0.05f, 1.2f, 0 });
+        (float3) { 0.05f, -1.2f, 0 }, (float3) { far_edge.x, -1.2f, far_edge.z }, (float3) { far_edge.x, 1.2f, far_edge.z }, (float3) { 0.05f, 1.2f, 0 });
     const float4 rotation = zox_getv(camera, Rotation3D);
     const float3 position = float3_add(zox_getv(camera, Position3D), float4_rotate_float3(rotation, (float3) { 0, 0, -2 }));
     const entity e = spawn_lit_mesh(world, 0, position, vertices, indices, colors);
