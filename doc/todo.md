@@ -89,6 +89,12 @@ Bugs from the full test run 2026-11-21 (Bugs above): end_game_cleanup, lod_swap,
 # Test Fixes
 Failing tests from full runs, worked through slowly; making tests smaller and faster is ongoing too (onboarding
 section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what's known.
+- gpu_restore fails about 5 runs in 7: it compares screenshots of the main menu ~70 frames apart, and the zoxel game's
+  menu vox (spawn_test_vox_at from chunks3/dbg, app_initialize_zoxel, a noise chunk with a random EternalRotation)
+  turns more than a restore changes. Test only what the rendering module has, its own simple geometry, nothing
+  spinning, nothing from the game. A vox model restore test too, in models, from voxels set by hand
+- window_resize_layout fails every run: shrinking the menu list to its least height (drag [4]) leaves its row buttons
+  drawn below the window (rows not clipped or hidden). Fails at 620245608 too, where it was last changed
 - water_border_flow fails (both meshers): a water source beside lower flowing water draws no face for the part above
   the flowing water's surface (water hides water whatever its level), you see into it; inside one chunk too, not a
   border bug. Draw the step (the source's side above the lower level), then it passes (upright 16)
@@ -832,9 +838,9 @@ Code to restructure (refactors.md merged in here 2026-11-21). Done items go to [
 - Blocks: refactor them onto the realm, biomes pick theirs by random rules (still variety in dirts and others)
 - sway grass more when you walk through, and better foliage pass through sounds
 - new block destruction animations 
-    - Add simple generated cracks to darkness texture
-    - add a animated cube in cubes, that takes textures, makes a tilemap scroll, then it just animates through it (idk the specifics, think minecraft but unique every time you damage a block)
-    - start cracks where you hit
+    - a video setting for cracks: the crack vox (now) or textured cracks, a low option (2D look, cheaper): a see
+      through cube over the block, its 6 sides tiles of one texture, frames drawn as health picks (the first crack
+      work, 2026-11-29: textures gen/sys crack, textured_transparent_render_system, textured3_overlay.frag)
     - make particles spew out of the block in the color of the mini voxels of the block
     - when hitting side of block, make popups come out that way
     - make popups better, curves, or maths magic, and color changing? idk exactly, make leet
@@ -845,9 +851,6 @@ Code to restructure (refactors.md merged in here 2026-11-21). Done items go to [
 - Make Grass Taller, 2-3 blocks tall sometimes
 - seperate block spawning more from the realm,break it into biomes and modules
 - remove use of global voxel indexes and use BlockLinks from realm
-- Add Regen to BlockHealths
-- Use BlockHealth prefabs with health stat as children
-- Vodes: Destroy Block Health when full for >= 3 seconds
 - Add strange names for blocks
 	- just show label as Soil type of block
 - Refactor spawn_block_vox_meta and remove structs

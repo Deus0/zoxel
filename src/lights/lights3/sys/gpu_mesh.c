@@ -159,6 +159,14 @@ static inline void chunk_gpu_grid_fill(iter* it, entity tag) {
         grid.block_apart = 1;   // blocks' light after the sky's in its GridLights (gpu_mesh_grid's blocks)
         smooth_grid_drawn_depths(world, &grid, nearby_chunks);
         if (smooth_grid_fill(&grid, nearby_lights, lights_locks, nearby_voxels, voxels_locks, depth->value)) {
+            // voxels drawn by entities of their own (chunks3 fun/drawn.c), the 27's
+            const int size = octree_size(depth->value);
+            for (sbyte z = -1; z <= 1; z++)
+            for (sbyte y = -1; y <= 1; y++)
+            for (sbyte x = -1; x <= 1; x++) {
+                voxel_grid_hide_drawn(world, nearby_chunks[OCTREE_INDEX(x, y, z)], (int3) { x * size + 1, y * size + 1,
+                    z * size + 1 }, depth->value, grid.voxels, grid.length);
+            }
             const entity manager = zox_get_link(world, chunk, BlockManagerLink);
             const byte block_material = zox_getv(material, BlockMaterial);
             if (manager != manager_cached || block_material != material_cached) {

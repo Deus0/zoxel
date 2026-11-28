@@ -68,3 +68,39 @@ entity get_user_stat_link(
     entity realm_target = zox_get_link(world, realm_stat, StatLink);
     return get_user_stat_from_realm(world, user, realm_target);
 }
+
+// a realm's stat with a tag (i.e. StatHealth), 0 if it has none
+entity get_realm_stat_by_id(ecs* world, entity realm, entity id) {
+    if (!zox_valid(realm)) {
+        return 0;
+    }
+    iter it = zox_children(world, realm);
+    while (zox_children_next(it)) {
+        for (int i = 0; i < it.count; i++) {
+            const entity stat = it.entities[i];
+            if (zox_has(stat, Stat) && zox_has_id(stat, id)) {
+                zox_children_end(it);
+                return stat;
+            }
+        }
+    }
+    return 0;
+}
+
+// the realm's regen that fills a realm state (StatLink), i.e. health regen for health, 0 if it has none
+entity get_realm_regen_of(ecs* world, entity realm, entity realm_state) {
+    if (!zox_valid(realm) || !zox_valid(realm_state)) {
+        return 0;
+    }
+    iter it = zox_children(world, realm);
+    while (zox_children_next(it)) {
+        for (int i = 0; i < it.count; i++) {
+            const entity stat = it.entities[i];
+            if (zox_has(stat, StatRegen) && zox_get_link(world, stat, StatLink) == realm_state) {
+                zox_children_end(it);
+                return stat;
+            }
+        }
+    }
+    return 0;
+}

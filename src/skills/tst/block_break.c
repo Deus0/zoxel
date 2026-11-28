@@ -139,7 +139,7 @@ static byte block_break_ready(ecs* world) {
             }
             visible_breaks += before > 0;
         }
-        damage_terrain_block(world, break_chunk, break_pos, 0.25f);
+        damage_terrain_block(world, break_chunk, break_pos, 0.25f, float3_zero, float3_zero);
         break_stage = 1;
         break_frames = 0;
         return 0;
@@ -147,14 +147,16 @@ static byte block_break_ready(ecs* world) {
     const VoxelNode* tree = zox_get(break_chunk, VoxelNode);
     if (break_stage == 1) {
         const VoxelNode* leaf = get_VoxelNode(tree, depth, break_pos);
-        const entity health = leaf && is_linked_VoxelNode(leaf) ? get_entity_VoxelNode(leaf) : 0;
+        const entity block = leaf && is_linked_VoxelNode(leaf) ? get_entity_VoxelNode(leaf) : 0;
+        // its health a child stat (vodes3 block_health.c)
+        const entity health = zox_valid(block) ? zox_get_child_by_id(world, block, zox_id(StatState)) : 0;
         if (!zox_valid(health) || !zox_has(health, StatValue)) {
             if (++break_frames < 30) return 0;
             zox_tst_check(0, "first hit failed to create block health on trial [%i]", break_trial);
             return 1;
         }
         awaiting_first_dispatch = moving_break_test;
-        damage_terrain_block(world, break_chunk, break_pos, zox_getv(health, StatValue));
+        damage_terrain_block(world, break_chunk, break_pos, zox_getv(health, StatValue), float3_zero, float3_zero);
         if (moving_break_test) {
             const float width = side * zox_getv(terrain, BlockScale);
             zox_setv(break_streamer, Position3D, ((float3){break_trial % 2 ? 0 : width, 0, 0}));
@@ -169,7 +171,7 @@ static byte block_break_ready(ecs* world) {
             break_trial, break_trial % 2, break_pos.x, break_pos.y, break_pos.z);
         return 1;
     }
-    // Inspect the terrain meshes while the separate crack overlay fades.
+    // Inspect the terrain meshes while the broken block's crack vox pops.
     const int expected = !(break_trial % 2);
     const int drawn = right_face_drawn(world, right, break_pos, zox_getv(terrain, BlockScale));
     const int remaining = zox_chunks3_gpu_meshing ? punched_faces(world, break_chunk, break_pos) : 0;
@@ -313,14 +315,14 @@ static byte play_break_ready(ecs* world) {
 #if defined(zox_opengl) && defined(zox_windows)
         if (probe_surface != 1) { play_break_phase = 0; return 0; }
 #endif
-        damage_terrain_block(world, play_break_chunk, play_break_pos, 0.25f);
+        damage_terrain_block(world, play_break_chunk, play_break_pos, 0.25f, float3_zero, float3_zero);
         play_break_at = zox_current_time;
         play_break_phase = 4;
         return 0;
     }
     if (play_break_phase == 4) {
         if (zox_current_time - play_break_at < 0.25) return 0;
-        damage_terrain_block(world, play_break_chunk, play_break_pos, 1000);
+        damage_terrain_block(world, play_break_chunk, play_break_pos, 1000, float3_zero, float3_zero);
         play_break_at = zox_current_time;
         play_break_phase = 2;
         return 0;
@@ -354,7 +356,7 @@ static byte play_break_ready(ecs* world) {
         for (byte x = 0; x < (1 << depth); x++) {
             const byte3 other = {x, play_break_pos.y, play_break_pos.z};
             if (abs((int)x - play_break_pos.x) < 3 || !getv_VoxelNode(tree, depth, other)) continue;
-            damage_terrain_block(world, play_break_chunk, other, 1000);
+            damage_terrain_block(world, play_break_chunk, other, 1000, float3_zero, float3_zero);
             zox_log("[tst] second edit at [%u %u %u]", other.x, other.y, other.z);
             play_break_phase = 5;
             play_break_at = zox_current_time;

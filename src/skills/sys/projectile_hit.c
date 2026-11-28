@@ -84,7 +84,7 @@ void projectile_hit_system(iter* it) {
             zox_valid(hit) &&
             zox_has(hit, TerrainChunk))
         {
-            damage_terrain_block(world, hit, data.positionl, damage->value);
+            damage_terrain_block(world, hit, data.positionl, damage->value, data.hit, data.normal);
         }
         if (dbg_log) {
             zox_log("Projectile [%s] hit [%s] result [%i]",

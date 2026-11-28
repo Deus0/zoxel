@@ -40,6 +40,7 @@ zoxc_double(InsideBlockTime);
 zox_tag(BlockSoundTrigger);
 zoxc_entity(BlockSound);        // Links Block to a Sound
 zoxc_float2(BlockHealth);
+zoxc_byte(BlockCrumble);      // how much it falls apart as it cracks: of 255, its cracked voxels gone (sand most)
 #include "queue.c"
 zox_tag(InsideBlockDirty);    // entered a block (a non fragmenting event: observers, a cleanup removes it)
 
@@ -82,6 +83,7 @@ void zox_components_blocks(ecs *world) {
     zoxd_float(BlockScale);
     zoxd_double(InsideBlockTime);
     zoxd_float2(BlockHealth);
+    zoxd_byte(BlockCrumble);
     zoxd_nf_link(BlockLink);
     zoxd_entity(BlockPrefabLink);
     zoxd_nf_link(BlockManagerLink);

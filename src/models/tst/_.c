@@ -9,8 +9,10 @@
 #include "gravity_cube_model.c"
 #include "vox_see_through.c"
 #include "colored_parent.c"
+#include "vox_crack.c"
 
 void zox_tsts_models() {
+    zox_tst_add("vox_crack", zox_tst_vox_crack_ready, zox_tst_vox_crack_check, 30);
     zox_tst_add("model_shapes", zox_tst_model_shapes_ready, zox_tst_model_shapes_check, 60);
     zox_tst_set_setup("model_shapes", NULL, 1);
     zox_tst_add("model_nodes", zox_tst_model_nodes_ready, zox_tst_model_nodes_check, 30);

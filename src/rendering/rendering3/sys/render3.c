@@ -79,7 +79,8 @@ void basic3_render_system(iter* it) {
             attributes->mvp_matrix,
             mvp_matrix);
         // zox_gpu_float4x4(attributes->camera_matrix, render_camera_matrix);
-        if (attributes->color) {
+        // 0 is a uniform location too (-1 is none): the overlay's color at 0 was never set, drawn see through
+        if (attributes->color >= 0) {
             float4 colorf = color_to_float4(fill->value);
             colorf.x *= brightness->value;
             colorf.y *= brightness->value;

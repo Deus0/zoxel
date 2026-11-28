@@ -105,19 +105,24 @@ byte damage_character(
     return 1;
 }
 
-// Queues damage on a terrain block, applied by block_damage_queue_system
+// Queues damage on a terrain block, applied by block_damage_queue_system: hit and normal where it landed (its cracks
+//  start there), zero normal for nowhere in particular
 void damage_terrain_block(
     ecs* world,
     entity chunk,
     byte3 position,
-    float damage)
+    float damage,
+    float3 hit,
+    float3 normal)
 {
     if (!zox_valid(chunk) || !zox_has(chunk, BlockDamageQueue)) {
         return;
     }
     BlockDamageUpdate update = {
         .position = position,
-        .damage = damage
+        .damage = damage,
+        .hit = hit,
+        .normal = normal
     };
     zox_muter(chunk, BlockDamageQueue, damage_queue);
     a_BlockDamageQueue(damage_queue, update);

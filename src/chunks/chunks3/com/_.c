@@ -5,6 +5,10 @@ byte zox_test_capture_mesh_border = 0;
 zox_tag(Chunk3);
 zox_tag(ChunkMaterial);    // a chunk's child for one block material: its lod meshes (fun/materials.c)
 zox_tag(NoiseChunk);
+// a voxel drawn by an entity of its own (a cracked block's vox, vodes3): a chunk's child at its VoxelLocalPosition,
+//  its voxel air in the chunk's mesh grids at full detail (fun/drawn.c), the chunk keeps it (collisions, light, saves)
+zox_tag(VoxelDrawn);
+zox_tag(VoxelsDrawn);      // a chunk with VoxelDrawn children (only those are looked through)
 zox_tag(ChunkDebugger);
 zox_tag(ColorChunk);
 zox_tag(LinkChunk);
@@ -97,6 +101,8 @@ void zox_components_chunks3(ecs* world) {
     zoxd_tag(LinkChunk);
     zoxd_tag(ChunkDebugger);
     zoxd_tag(NoiseChunk);
+    zoxd_tag(VoxelDrawn);
+    zoxd_tag(VoxelsDrawn);
     zoxd_tag(Vox);
     zoxd_tag(VoxLods);
     zoxd_tag(VoxLodMesh);

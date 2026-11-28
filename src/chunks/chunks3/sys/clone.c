@@ -35,7 +35,10 @@ void clone_vox_system(iter* it) {
         const ChunkSize* source_chunk_size = zox_get(src, ChunkSize);
         const ColorRGBs* colors_source = zox_get(src, ColorRGBs);
         ndepth->value = source_voctree_depth->value;
-        scale->value = src_scale;
+        // a source without a scale (a realm block's model, sized by where it's drawn) leaves the clone's
+        if (src_scale > 0) {
+            scale->value = src_scale;
+        }
         // its octree (written) and the source's (read) locked, address order (thread_safety.md)
         spinlock* other_locks[6] = { zox_octree_lock(world, src), NULL, NULL, NULL, NULL, NULL };
         spinlock* locked[7];

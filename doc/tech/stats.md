@@ -97,6 +97,16 @@ have (`get_realm_base_stats` lists them: the soul, the states, regens, bases, an
 | `experience_system` | a killer gains experience from its victim's soul |
 | `level_up_system` | experience past its max: a level, the max times `experience_max_multiplier`, currencies rewarded |
 
+## Blocks' health
+
+A hit block gets a health entity (`WorldBlock`, [vodes3/fun/block_health.c](../../src/vodes/vodes3/fun/block_health.c)),
+under its chunk and linked from its voxel. Its health and health regen are the realm's stats, made as a character's
+(instances of the realm's health and of the regen linked to it), so `stat_regen_system` heals it like anyone
+(`block_health_regen`, [vodes/set](../../src/vodes/set/_.c)). Its stat's `Dirty` (a hit, or a whole point healed)
+runs `block_health_event`: its crack vox's frame follows its health (a clone of the block's model drawn in its
+place, models' `vox_crack_system`), and once full it's removed, its voxel unlinked and drawn by its chunk again.
+It has no `CombatState`, so it regenerates at the full rate.
+
 ## Who reads them
 
 - combat: damage adds `StatDamage`, defence takes off `StatDefence`

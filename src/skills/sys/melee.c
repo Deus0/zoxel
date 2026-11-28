@@ -119,7 +119,7 @@ void melee_hit(ecs* world, entity e, entity user) {
             return;
         }
         float block_damage = randf_range(1, 3);
-        damage_terrain_block(world, raycast->chunk, raycast->positionl, block_damage);
+        damage_terrain_block(world, raycast->chunk, raycast->positionl, block_damage, raycast->hit, raycast->normal);
         // Hit Bedrock!
         /*if (zox_has(block, BlockInvinsible)) {
             // cannot destroy voxel sound

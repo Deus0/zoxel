@@ -199,6 +199,7 @@ void biome_blocks_system(iter* it) {
                 model,
                 dbg_log);
             zox_add(block, BlockSoil);
+            zox_setv(block, BlockCrumble, 70);  // of 255 cracked voxels fall away (sand most)
             link_hit_sound(world, block, e, &hit_sound_dirt);
             zox_setv(block, BlockHealth,
                 ((float2) { 3, 6 }));
@@ -222,6 +223,7 @@ void biome_blocks_system(iter* it) {
                 model,
                 dbg_log);
             zox_add(block, BlockSand);
+            zox_setv(block, BlockCrumble, 170);
             link_hit_sound(world, block, e, &hit_sound_sand);
             zox_setv(block, BlockHealth,
                 ((float2) { 2, 4 }));
@@ -242,6 +244,7 @@ void biome_blocks_system(iter* it) {
                 model,
                 dbg_log);
             zox_add(block, BlockStone);
+            zox_setv(block, BlockCrumble, 15);
             link_hit_sound(world, block, e, &hit_sound_stone);
             zox_setv(block, BlockHealth,
                      ((float2) { 8, 12 }));
@@ -262,6 +265,7 @@ void biome_blocks_system(iter* it) {
                 model,
                 dbg_log);
             zox_add(block, BlockWood);
+            zox_setv(block, BlockCrumble, 35);
             link_hit_sound(world, block, e, &hit_sound_wood);
             zox_setv(block, BlockHealth,
                 ((float2) { 4, 8 }));
@@ -289,6 +293,7 @@ void biome_blocks_system(iter* it) {
                 model,
                 dbg_log);
             zox_add(block, BlockLeaves);
+            zox_setv(block, BlockCrumble, 110);
             link_hit_sound(world, block, e, &hit_sound_leaves);
             zox_setv(block, BlockHealth, ((float2) { 1, 2 }));
         }
@@ -309,6 +314,7 @@ void biome_blocks_system(iter* it) {
                 model,
                 dbg_log);
             zox_add(block, BlockRoad);
+            zox_setv(block, BlockCrumble, 40);
             link_hit_sound(world, block, e, &hit_sound_road);
             zox_set(block, BlockHealth, { (float2) { 6, 10 } });
         }
@@ -330,6 +336,7 @@ void biome_blocks_system(iter* it) {
                 model,
                 dbg_log);
             zox_add(block, BlockSoilGrass);
+            zox_setv(block, BlockCrumble, 70);
             link_hit_sound(world, block, e, &hit_sound_dirt);
             zox_set(block, BlockHealth, { (float2) { 4, 8 } });
         }

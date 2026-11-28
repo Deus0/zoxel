@@ -62,7 +62,8 @@ void stat_regen_system(iter* it) {
         }
         // in combat?
         if (zox_has(stat, StatHealth)) {
-            byte in_combat = zox_getv(user, CombatState) != zox_combat_peace;
+            // a block's health (vodes3) has no combat
+            byte in_combat = zox_has(user, CombatState) && zox_getv(user, CombatState) != zox_combat_peace;
             if (in_combat) {
                 regen *= combat_regen_mul;
             }

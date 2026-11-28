@@ -3,7 +3,6 @@
 void block_damage_queue_system(iter* it) {
     zox_sys_on_begin();
     byte dbg_log = 0;
-    float block_damage_overlay_buffer = 1; //  1.08f;
     color popup_color = (color) { 255, 0, 0, 255 };
     zox_sys_world();
     zox_sys_begin();
@@ -55,7 +54,7 @@ void block_damage_queue_system(iter* it) {
             if (linked) {
                 world_block = get_entity_VoxelNode(leaf);
             }
-            // NOTE: Calculate the positionf for popup and overlays
+            // its centre: the popup and its cracks
             entity terrain = zox_get_parent(world, e);
             byte terrain_depth = zox_getv(terrain, NodeDepth);
             float terrain_block_scale = zox_getv(terrain, BlockScale);
@@ -64,56 +63,35 @@ void block_damage_queue_system(iter* it) {
                 chunk_position->value,
                 terrain_depth,
                 terrain_block_scale);
-            // TODO: Refactor this damage into a damage system against blocks
+            // its health: a block health's stat (WorldBlock), a block vox's own (grass), or new from its block's range
             byte did_destroy_block = 0;
-            // Create new block health
+            const byte is_block_health = zox_valid(world_block) && zox_has(world_block, WorldBlock);
+            const entity health_stat = is_block_health ? block_health_stat(world, world_block) : 0;
             float block_health;
             float start_health = 0;
-            if (!zox_valid(world_block) || !zox_has(world_block, StatValue)) {
-                float2 health_start_range =
-                    zox_has(meta, BlockHealth) ?
-                        zox_getv(meta, BlockHealth) :
-                        (float2) {
-                            1,
-                            1
-                        };
+            if (is_block_health && zox_valid(health_stat)) {
+                block_health = zox_getv(health_stat, StatValue);
+            } else if (zox_valid(world_block) && zox_has(world_block, StatValue)) {
+                block_health = zox_getv(world_block, StatValue);
+            } else {
+                const float2 health_start_range = zox_has(meta, BlockHealth) ? zox_getv(meta, BlockHealth) :
+                    (float2) { 1, 1 };
                 start_health = randf_range(health_start_range.x, health_start_range.y);
                 block_health = start_health;
-                // TODO: Add Destruction Overlay for Voxes
-            } else {
-                block_health = zox_getv(world_block, StatValue);
             }
             block_health -= update.damage;
             if (block_health <= 0) {
-                // Only dispose block if had to spawn health entity
                 if (zox_valid(world_block)) {
                     if (dbg_log) {
                         zox_log("Disposing of Block [%s]", zox_get_name(world_block));
                     }
-                    // Detatch overlay first and fadeout destroy
-                    entity overlay = zox_get_child_by_id(
-                        world,
-                        world_block,
-                        zox_id(Cube));
-                    if (zox_valid(overlay)) {
-                        zox_set_parent(world, overlay, 0);
-                        zox_set(overlay, AnimationStart, { zox_current_time });
-                        zox_set(overlay, FadeOutTime, { 1 });
-                        zox_set(overlay, DestroyInTime, { 1 });
-                    } else {
-                        zox_loge("Overlay was missing from world block [%s]", zox_get_name(world_block));
+                    // its cracks play on to black and pop, then its health (and its stats) go
+                    if (is_block_health) {
+                        block_crack_break(world, world_block);
                     }
-                    // Now destroy our health block
                     zox_delete(world_block);
                     dispose_node_link_VoxelNode(leaf);
                     zox_mut_end(chunk, VoxelNode);
-                } else {
-                    if (dbg_log) {
-                        zox_log("Chunk has no Block for [%ix%ix%i]",
-                            update.position.x,
-                            update.position.y,
-                            update.position.z);
-                    }
                 }
                 // finally remove from chunk
                 zox_muter(chunk, VoxelNodeQueue, queue);
@@ -122,45 +100,31 @@ void block_damage_queue_system(iter* it) {
                     .position = position
                 });
                 did_destroy_block = 1;
+            } else if (!zox_valid(world_block)) {
+                // its health, its regen and its cracks
+                world_block = spawn_block_health(world, chunk, meta, index, position, block_health, start_health,
+                    positionf, terrain_block_scale, block_crack_local(update.hit, positionf, terrain_block_scale),
+                    update.normal);
+                link_node_VoxelNode(leaf, world_block);
+                zox_mut_end(chunk, VoxelNode);
+                if (dbg_log) {
+                    zox_log("- New Block Health [%s]:%f", zox_get_name(world_block), block_health);
+                }
+            } else if (is_block_health && zox_valid(health_stat)) {
+                zox_muter(health_stat, StatValue, health);
+                health->value = block_health;
+                // its cracks: a new one where it hit (unless one's near), their frame (block_health_event)
+                block_crack_hit(world, block_health_crack(world, world_block),
+                    block_crack_local(update.hit, positionf, terrain_block_scale), update.normal);
+                zox_add(health_stat, Dirty);
+                if (dbg_log) {
+                    zox_log("- Block Health [%s]:%f", zox_get_name(world_block), block_health);
+                }
             } else {
-                if (!zox_valid(world_block)) {
-                    // NOTE: Here we spawn Block Health
-                    // TODO: Spawn a simple cube here as child
-                    // create health entity
-                    // TODO: Get health off meta or use prefab
-                    world_block = zox_ins(world, prefab_block_health);
-                    zox_setv(world_block, StatValue, block_health);
-                    zox_setv(world_block, StatValueMax, start_health);
-                    // under the chunk (not fragmenting, like its block voxes): ending the game deletes the chunk and
-                    //  takes the health and its overlay with it, instead of leaking them (tst end_game_cleanup)
-                    zox_set_parent_non_fragment(world, world_block, chunk);
-                    // world_block = zox_new();
-                    // zox_set_unique_name(world_block, "block_health");
-                    entity overlay = spawn_cube_with_shader(
-                        world,
-                        prefab_cube,
-                        positionf,
-                        terrain_block_scale * block_damage_overlay_buffer,
-                        shader_basic3_overlay);
-                    zox_set_parent(world, overlay, world_block);
-                    // TODO: Get this to work
-                    // zox_set(overlay, Alpha, { 0.3f });
-                    link_node_VoxelNode(leaf, world_block);
-                    zox_mut_end(chunk, VoxelNode);
-                    if (dbg_log) {
-                        zox_log("- New Block Health [%s]:%f", zox_get_name(world_block), block_health);
-                    }
-                } else if (!zox_has(world_block, StatValue)) {
-                    zox_set(world_block, StatValue, { block_health });
-                    if (dbg_log) {
-                        zox_log("- Grass Block Health [%s]:%f", zox_get_name(world_block), block_health);
-                    }
-                } else {
-                    zox_muter(world_block, StatValue, health);
-                    health->value = block_health;
-                    if (dbg_log) {
-                        zox_log("- Block Health [%s]:%f", zox_get_name(world_block), block_health);
-                    }
+                // a block vox (grass): its own health, no cracks
+                zox_set(world_block, StatValue, { block_health });
+                if (dbg_log) {
+                    zox_log("- Block Vox Health [%s]:%f", zox_get_name(world_block), block_health);
                 }
             }
             // add health to block child

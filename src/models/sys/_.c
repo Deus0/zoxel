@@ -7,8 +7,26 @@
 #include "end.c"
 #include "settings.c"
 #include "renderer_lod.c"
+#include "crack.c"
 
 void zox_systems_models(ecs* world) {
+    // writes its own octree (locked), reads its model's
+    zox_system(
+        vox_crack_system,
+        zoxp_octree_write,
+        [in] models.VoxCracks,
+        [in] models.ModelFrameTarget,
+        [in] core.Rate,
+        [in] core.Count,
+        [in] core.Seed,
+        [in] blocks.BlockCrumble,
+        [in] chunks3.CloneVox,
+        [in] chunks.NodeDepth,
+        [out] models.ModelFrame,
+        [out] animations.AnimationStart,
+        [out] chunks3.VoxelNode,
+        [out] colorz.ColorRGBs,
+    );
     zox_system(
         renderer_lod_system,
         zoxp_update,

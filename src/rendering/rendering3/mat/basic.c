@@ -43,18 +43,3 @@ entity spawn_material_basic3D(
     zox_set_data(e, MaterialBasic3D, attributes);
     return e;
 }
-
-entity spawn_shader_basic3_overlay(ecs *world) {
-    byte shader_index = get_new_shader_source_index();
-    char* vert = get_shader_source(world, "basic3D.vert");
-    char* frag = get_shader_source(world, "basic3_overlay.frag");
-    shader_verts[shader_index] = vert;
-    shader_frags[shader_index] = frag;
-    entity e = spawn_shader(world, shader_index);
-    if (!e) {
-        zox_loge("[shader_basic3_overlay] failed to spawn");
-        return 0;
-    }
-    zox_name("shader_basic3_overlay");
-    return e;
-}

@@ -65,3 +65,4 @@ entity spawn_texture_from_vox(
     zox_setv(texture, GenerateTexture, zox_generate_texture_run);
     return texture;
 }
+#include "drawn.c"

@@ -3,7 +3,6 @@
 #include "spawn.c"
 #include "lods.c"
 #include "block_damage.c"
-#include "block_health_overlay.c"
 #include "can.c"
 #include "settings.c"
 #include "lights.c"
@@ -44,13 +43,6 @@ void zox_systems_vodes3(ecs* world) {
         [in] rendering.RenderDistance,
         [in] chunks3.VoxelNode,
         [none] chunks3.BlocksSpawned,
-    );
-    zox_system(
-        block_health_overlay_system,
-        zoxp_update,
-        [in] stats.StatValue,
-        [in] stats.StatValueMax,
-        [none] vodes3.WorldBlock
     );
     zox_system(
         can_have_vodes_system,

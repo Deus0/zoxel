@@ -20,6 +20,10 @@ zoxc_float6(ColorHSV);        // a colors node's colour seeded in this range: hu
 zox_tag(VoxAnimation);        // a model group of an animation's frames, played in ModelFrame order
 zoxc_byte(AnimationFps);      // a VoxAnimation's frames a second
 zoxc_byte(ModelFrame);        // a frame's place in its VoxAnimation, its nodes read it (leds chase by it)
+zoxc_byte(ModelFrameTarget);  // the frame a vox heads for, a frame at a time (its Rate a second: vox_crack_system)
+// cracks (fun/crack.c): a vox's voxels each the frame it cracks on (255 never), its frames shown from its CloneVoxLink's
+zoxc_arrayd(VoxCracks, byte)
+zox_tag(VoxCracksDirty);      // its cracks changed (a new hit): the frame shown is made again
 zox_tag(ModelActive);         // a frame of an animation shown while its block is on (rune lights on it)
 zox_tag(ActiveModelLink);     // a block's model while it's on (its chunk's ActiveOctree), its ModelLink while off
 zox_tag(ModelAnimated);       // a block (and its block voxes) whose models are VoxAnimations (vodes3 animate)
@@ -62,6 +66,9 @@ void zox_components_models(ecs* world) {
     zoxd_tag(VoxAnimation);
     zoxd_byte(AnimationFps);
     zoxd_byte(ModelFrame);
+    zoxd_byte(ModelFrameTarget);
+    zoxd_arrayd(VoxCracks);
+    zoxd_tag(VoxCracksDirty);
     zoxd_tag(ModelActive);
     zoxd_nf_link(ActiveModelLink);
     zoxd_tag(ModelAnimated);

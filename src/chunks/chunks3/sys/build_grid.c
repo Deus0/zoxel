@@ -150,6 +150,16 @@ static inline void chunk_voxel_grid(ecs* world, entity chunk, byte depth, const 
     const byte locked_count = zox_lock_voxel_trees(&(zox_mut(chunk, VoxelNodeLock)->value), neighbor_locks, locked);
     voxel_grid_fill(grid, buffer, zox_get(chunk, VoxelNode), neighbor_voxels, neighbor_depths, depth, hides);
     zox_unlock_voxel_trees(locked, locked_count);
+    // voxels drawn by entities of their own (fun/drawn.c): its, and its neighbours' in its border
+    const int size = octree_size(depth);
+    voxel_grid_hide_drawn(world, chunk, (int3) { 1, 1, 1 }, depth, grid->voxels, grid->length);
+    for (byte j = 0; j < 6; j++) {
+        if (neighbor_voxels[j]) {
+            const int3 offset = move_position(int3_zero, j);
+            voxel_grid_hide_drawn(world, neighbors->value[j], (int3) { offset.x * size + 1, offset.y * size + 1,
+                offset.z * size + 1 }, depth, grid->voxels, grid->length);
+        }
+    }
 }
 
 // a system's grid buffer grown to fit depth (it keeps one for its run, freed at its end)

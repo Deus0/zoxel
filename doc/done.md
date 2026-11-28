@@ -1,5 +1,24 @@
 # Done
 
+## 2026-11-29
+-x Block cracks as a vox: a hit block's own model (its ModelLink, the one its textures bake from) is cloned into a
+  crack vox (prefab_block_crack, from prefab_vox, spawn_block_vox) drawn in its place, the chunk's meshes leaving the
+  voxel out while it's there (VoxelDrawn: air in both meshers' grids at full detail, chunks3 fun/drawn.c; the chunk
+  keeps the voxel, so collisions, light and saves don't change, and healing is a remesh). Its cracks are one byte a
+  voxel, the frame it cracks on (VoxCracks): each hit walks over the vox's surface from where it landed, wrapping
+  round edges, growing a few voxels a frame. vox_crack_system (models) steps its shown frame towards the one its
+  health picks, building it from the model's voxels: cracked voxels dark, some gone by the block's BlockCrumble (sand
+  most), the colours darker each frame. Broken, it plays on to black and pops (falls apart), then goes. A clone of a
+  model without a scale keeps its own (clone_vox_system). The overlay cube and its basic3_overlay shader are gone.
+  tst vox_crack, block_health (the chunk's grid reads the voxel as air while cracked), coop_block_crack
+-x Block health uses the stats: its health and health regen are the realm's stats (instances, as a character's), the
+  regen fills it (stat_regen_system), and once full it's removed (block_health_event on its stat's Dirty: its voxel
+  unlinked, its stats and cracks with it). tst block_health
+-x Block destruction overlay not visible (opengl, gpu meshing, and cpu too): basic3_render_system set its color only
+  when the uniform's location wasn't 0, but 0 is a location (-1 is none). The overlay shader's color sat at 0, so it
+  stayed (0, 0, 0, 0) and blended see through. tst coop_block_crack checks each crack darkens its block's pixels
+  against a screenshot before the hit
+
 ## 2026-11-28
 -x Game test sea_faces: real terrain streamed round the nearest sea (no player), the camera walked over it a chunk at a
   time, every water face drawn checked: none with water both sides, no walls of water against air at chunk borders

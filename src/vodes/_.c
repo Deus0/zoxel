@@ -13,6 +13,7 @@ byte zox_disable_vodes = 0;
 // TODO: Use the placee queue for Vode Updates
 //          - just spawn intially when load increases to max
 
+#include "set/_.c"
 #include "com/_.c"
 #include "vodes3/_.c"
 #include "doors/_.c"
