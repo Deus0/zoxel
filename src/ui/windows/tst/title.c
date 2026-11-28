@@ -2,7 +2,8 @@
 //  window_header_fit, texts/sys/fit.c)
 //  - two windows with a long title, one centred (no close button), one beside its close button (on the left)
 //  - made narrow by their right handles: each title's font shrinks, its width inside the header beside its buttons,
-//      the left one's left edge kept; widened again: the font back to its size
+//      the left one's left edge kept; widened again: the font back to its size, the title and its glyphs shown
+//  - antitest: a font change deleted its glyphs and never respawned them (no Refresh), a hidden title never came back
 //  - before: titles kept their font and ran past their headers
 //  - run: bash bsh/tst.sh window_title_fit
 #define zox_tst_title_font 12
@@ -111,6 +112,26 @@ static byte zox_tst_window_title_fit_ready(ecs* world) {
             }
             for (int i = 0; i < 2; i++) {
                 zox_setv(zox_tst_window_resize_handle(world, windows[i], (float2) { 1, 0.5f }, &count), DraggableState, 0);
+                // shown again, its glyphs too
+                int glyphs = 0, hidden = 0;
+                iter it = zox_children(world, texts[i]);
+                while (zox_children_next(it)) {
+                    for (int j = 0; j < it.count; j++) {
+                        if (zox_has(it.entities[j], Glyph)) {
+                            glyphs++;
+                            hidden += zox_getv(it.entities[j], RenderDisabled) != 0;
+                        }
+                    }
+                }
+                // its glyphs respawn at the new font a frame or so later
+                static int waited;
+                if (!glyphs && waited++ < 30) {
+                    zox_tst_waiting = "the title's glyphs";
+                    return 0;
+                }
+                zox_tst_check(!zox_getv(texts[i], RenderDisabled) && glyphs && !hidden,
+                    "[%i] widened, its title is hidden [%i], glyphs [%i] of them hidden [%i]", i,
+                    zox_getv(texts[i], RenderDisabled), glyphs, hidden);
             }
             return 1;
     }

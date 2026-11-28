@@ -2,7 +2,7 @@
 //  - TextFitParent: its parent (an input field's button) is sized to it, as typing changes it
 //  - a text on its parent's side (anchored left or right, a window's title) keeps that edge as its font changes
 //  - TextFitMinSize: smaller than it, the text hides instead
-//  - a new font size respawns its glyphs (glyph_spawn_system), they're sized as they spawn
+//  - a new font size respawns its glyphs (Refresh, glyph_spawn_system), they're sized as they spawn
 void text_fit_system(iter* it) {
     zox_sys_on_begin();
     zox_sys_world();
@@ -49,7 +49,8 @@ void text_fit_system(iter* it) {
                 zox_add(e, LayoutSizeDirty);
             }
             font_size->value = fits;
-            // its glyphs again, at the new size
+            // its glyphs again, at the new size: Refresh (Update next frame) respawns them (glyph_spawn_system)
+            zox_add(e, Refresh);
             iter it2 = zox_children(world, e);
             while (zox_children_next(it2)) {
                 for (int j = 0; j < it2.count; j++) {

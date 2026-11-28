@@ -1,6 +1,9 @@
 # Done
 
 ## 2026-11-28
+-x A window's title vanished as it shrank and never came back: text_fit_system deleted its glyphs on a font change but
+  didn't refresh the text, so glyph_spawn_system (on Update) only respawned them when something else refreshed it. It
+  adds Refresh now; tst window_title_fit checks the title and its glyphs shown once widened
 -x Windows were held fully on their canvas; desktops let them go past the edges. A floating window's centre range is
   bound_to_parent now (layouts/fun/limits.c): its top edge stays on the canvas (its header grabbable) and 48 pixels of
   it at the sides and bottom; dragging, the canvas bounds and window_canvas_fit share it. tst window_past_edge
