@@ -208,8 +208,8 @@ void zox_tst_hdr_output_switch_check(ecs* world) {
     zox_gpu_set_hdr_output(zox_hdr_output_off);
 }
 
-// tst: hdr_output_screen, HDR greyed and off (even asked for, --hdr) while the window's surface offers no hdr10 or
-//  scrgb (vk_hdr_offered), usable when it does; sdl's hdr flag doesn't gate it (it stayed greyed on an hdr pc)
+// tst: hdr_output_screen, HDR greyed and off (even asked for, --hdr) unless the window's screen is in hdr (sdl: the
+//  window's or its display's flag, zox_hdr_screen) and its surface offers hdr10 or scrgb (vk_hdr_offered); usable then
 //  - run: bash bsh/tst.sh hdr_output_screen --vulkan --visible --hdr (offscreen there's no screen: it's always usable)
 int zox_tst_hdr_screen_frames = 0;
 
@@ -232,7 +232,7 @@ void zox_tst_hdr_output_screen_check(ecs* world) {
         zox_has(setting, SettingUnsupported), supported);
     if (!supported) {
         zox_tst_check(zox_hdr_output == zox_hdr_output_off && zox_hdr_output_asked == zox_hdr_output_off,
-            "greyed, hdr output is [%i] (asked [%i]): it's off without an hdr surface", zox_hdr_output, zox_hdr_output_asked);
+            "greyed, hdr output is [%i] (asked [%i]): it's off on an sdr screen", zox_hdr_output, zox_hdr_output_asked);
     }
 }
 

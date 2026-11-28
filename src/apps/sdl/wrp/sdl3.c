@@ -102,19 +102,24 @@ void zox_sdl_video_quit(void) {
 }
 
 // its screen in hdr (doc/plans/hdr.md B): headroom how far past sdr white it goes, hdr output's tonemap peak
-//  (zox_hdr_headroom); read as the window's made and again as its hdr state changes (another screen, hdr turned on)
+//  (zox_hdr_headroom); read as the window's made, shown, moved to another screen, and as its hdr state changes
+//  - the window's flag or its display's: the window's alone stayed off on an hdr pc (2026-11-28; it's set as the
+//    window's shown on a screen, the display's is the screen's own)
 void zox_sdl_read_hdr_headroom(SDL_Window* window) {
     if (!window) {
         return;
     }
     const SDL_PropertiesID props = SDL_GetWindowProperties(window);
-    const byte hdr = SDL_GetBooleanProperty(props, SDL_PROP_WINDOW_HDR_ENABLED_BOOLEAN, false);
+    const SDL_DisplayID display = SDL_GetDisplayForWindow(window);
+    const byte display_hdr = display &&
+        SDL_GetBooleanProperty(SDL_GetDisplayProperties(display), SDL_PROP_DISPLAY_HDR_ENABLED_BOOLEAN, false);
+    const byte hdr = SDL_GetBooleanProperty(props, SDL_PROP_WINDOW_HDR_ENABLED_BOOLEAN, false) || display_hdr;
     const float headroom = SDL_GetFloatProperty(props, SDL_PROP_WINDOW_HDR_HEADROOM_FLOAT, 1.0f);
     zox_hdr_screen = hdr;
     if (hdr && headroom > 1) {
         zox_hdr_headroom = headroom;
     }
-    zox_logv("[sdl] window hdr [%i] headroom [%.2f] sdr white [%.2f]", hdr, headroom,
+    zox_logv("[sdl] hdr [%i] (display [%i]) headroom [%.2f] sdr white [%.2f]", hdr, display_hdr, headroom,
         SDL_GetFloatProperty(props, SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 1.0f));
 }
 
