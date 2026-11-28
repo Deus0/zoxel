@@ -25,6 +25,7 @@
 #include "ui3_overlap.c"
 #include "navigator.c"
 #include "taskbar.c"
+#include "taskbar_icons.c"
 #include "split_screen.c"
 #include "coop.c"
 #include "realm_name.c"
@@ -33,6 +34,8 @@
 
 void zox_tsts_huds(ecs* world) {
     zox_tst_add("taskbar_lifecycle", zox_tst_taskbar_ready, zox_tst_ui_fixture_check, 30);
+    zox_tst_add("taskbar_icons", zox_tst_taskbar_icons_ready, zox_tst_taskbar_icons_check, 20);
+    zox_tst_set_setup("taskbar_icons", NULL, 1);
     zox_tst_set_setup("taskbar_lifecycle", NULL, 1);
     zox_tsts_huds_load();
     zox_tsts_huds_load_lids();

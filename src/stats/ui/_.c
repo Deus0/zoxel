@@ -26,7 +26,7 @@ void import_statsui(ecs* world) {
         .index = 11,
         .spawn = &spawn_player_menu_id,
         .component_id = zox_id(MenuId),
-        .texture_name = "taskbar_status",
+        .texture_name = "taskbar_id",
         .tooltip_text = "Identity"
     });
 }

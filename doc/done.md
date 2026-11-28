@@ -1,6 +1,9 @@
 # Done
 
 ## 2026-11-28
+-x The Identity window's taskbar icon was blank: taskbar_status was a png only, and pngs load nothing without
+  SDL_image. A new icon drawn, taskbar_id.bmp (an id card, bsh/tools/id_icon.py draws it from a pixel map); tst
+  taskbar_icons checks every taskbar icon is a loaded texture
 -x Tonemap defaults to 1 (soft): a render camera's target is half float from the start (doc/plans/hdr.md)
 -x Game tests: tests that play the game as a player does, kept out of tst.sh all (zox_tst_set_game, listed as
   "[tst] game:", run by bsh/game_tests/run.sh). The first, npc_talk: an npc ahead, a right click, Next clicked till
