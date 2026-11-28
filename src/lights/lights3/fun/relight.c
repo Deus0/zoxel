@@ -22,6 +22,27 @@ static inline byte chunk_relight_border_light(const LightOctree* lights, byte th
     return getv_LightOctree(lights, their_depth, (byte3) { p[0], p[1], p[2] });
 }
 
+// a chunk's lights cleared dark, its sky's and blocks' trees: as a lod's voxels regenerate (terrains render_depth.c),
+//  and at its light stage (lights3 generated.c), so light that came in while its voxels were still made (a neighbour's
+//  flood before its town's walls and roofs were written over it) isn't kept in what's solid now: it lit house corners
+//  inside in the day, gone at night (game test town_light, 2026-11-28)
+static inline void chunk_lights_clear(ecs* world, entity chunk) {
+    if (!zox_has(chunk, LightOctree) || !zox_has(chunk, LightLock)) {
+        return;
+    }
+    zox_muter(chunk, LightOctree, lights);
+    zox_muter(chunk, LightLock, lock);
+    spin_lock(&lock->value);
+    lights->value = darklight;
+    collapse_LightOctree(lights);
+    if (zox_has(chunk, BlockLightOctree)) {     // blocks' light too: its emitters light it again
+        zox_muter(chunk, BlockLightOctree, block_lights);
+        block_lights->value = darklight;
+        collapse_BlockLightOctree(block_lights);
+    }
+    spin_unlock(&lock->value);
+}
+
 void chunk_relight_from_neighbors(ecs* world, entity chunk) {
     if (!zox_lighting || !zox_has(chunk, LightQueue) || !zox_has(chunk, ChunkNeighbors)) {
         return;

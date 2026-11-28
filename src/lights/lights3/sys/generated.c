@@ -15,7 +15,9 @@ void sunny_chunk_generated_system(iter* it) {
             generate->value = zox_generate_terrain_end2;
             zox_add(e, GenerateSunlight);
             zox_add(e, GenerateEmitterLight);
-            // its neighbours' light into it (lights3/fun/relight.c)
+            // lit for its voxels as made: what came in while they were made cleared, its neighbours' light into it
+            //  (lights3/fun/relight.c)
+            chunk_lights_clear(world, e);
             chunk_relight_from_neighbors(world, e);
         } else if (generate->value == zox_generate_terrain_end2) {
             zox_remove(e, GenerateChunk);
@@ -38,8 +40,10 @@ void chunk_generated_system(iter* it) {
         if (generate->value == zox_generate_terrain_sunlight) {
             if (zox_lighting) {
                 zox_add(e, GenerateEmitterLight);
-                // its neighbours' light into it: a sunbeam from above, floods from the sides (lights3/fun/relight.c);
-                //  regenerated for a lod under an air chunk that wasn't, it stayed dark
+                // lit for its voxels as made (what came in while they were made cleared), then its neighbours' light
+                //  into it: a sunbeam from above, floods from the sides (lights3/fun/relight.c); regenerated for a lod
+                //  under an air chunk that wasn't, it stayed dark
+                chunk_lights_clear(world, e);
                 chunk_relight_from_neighbors(world, e);
             }
             zox_add(e, VoxelNodeDirty);

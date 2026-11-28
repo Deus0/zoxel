@@ -1,6 +1,12 @@
 # Done
 
 ## 2026-11-28
+-x House corners and edges lit bright inside in the day, doors shut (play test): solids held sky light from before
+  their chunk's voxels were made, a neighbour's flood into a chunk still generating, then its town's walls and roof
+  written over it, and a face's corner averaged a solid diagonal in. A chunk's lights are cleared at its light stage
+  too (chunk_lights_clear, as a lod's regeneration did), then lit from its sunbeams and neighbours. Found by game test
+  town_light (a town's homes: faces inside no brighter than the light in front of them), tst generated_dark the fast
+  one (a box written into a sunlit chunk before its light stage: its walls and room end dark)
 -x Seam tests count hidden faces apart: water's (seen through it) and between lods; tst water_border checks water across
   a chunk border draws no faces between its halves, and no hidden faces between chunks at one depth (gpu and cpu
   both clean; the play test's water between chunks not reproduced yet)

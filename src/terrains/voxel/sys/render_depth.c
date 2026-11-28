@@ -36,17 +36,7 @@ void chunk_lod_system(iter* it) {
             }
             chunk_meshes_stop_building(world, e);
             if (zox_lighting) {
-                zox_muter(e, LightOctree, lights);
-                zox_muter(e, LightLock, lock);
-                spin_lock(&lock->value);
-                lights->value = darklight;
-                collapse_LightOctree(lights);
-                if (zox_has(e, BlockLightOctree)) {     // blocks' light too: its emitters light it again generated
-                    zox_muter(e, BlockLightOctree, block_lights);
-                    block_lights->value = darklight;
-                    collapse_BlockLightOctree(block_lights);
-                }
-                spin_unlock(&lock->value);
+                chunk_lights_clear(world, e);
                 if (zox_has(e, SunnyChunk)) {
                     zox_add(zox_get_parent(world, e), GenerateSunlight);
                 }
