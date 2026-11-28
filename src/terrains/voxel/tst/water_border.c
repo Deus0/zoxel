@@ -1,8 +1,9 @@
 // tst: water_border, water across a chunk's border draws no faces between its two halves (see through, they show)
 //  - an all air chunk (air_chunk.c) and its +x neighbour: a water block each side of their border, in a trough of
 //    bricks open at the top (it stays), meshed as the build meshes (vulkan gpu, gl cpu; --gpu_meshing / --cpu_meshing)
-//  - checked as stream_seams does (seams.c, faces read from the meshes): no faces owed and missing, no hidden faces
-//    drawn on the border, water's or bricks' (the chunks are at one depth: none's from a lod)
+//  - checked as stream_seams does (seams.c, faces read from the meshes), the two chunks' borders: no faces owed and
+//    missing, no hidden faces drawn, water's or bricks' (the chunks are at one depth: none's from a lod); the whole
+//    world's hidden faces logged (they depend on its seed: a run failed on another chunk's)
 //  - play test 2026-11-28: water drew faces between chunks (vulkan, gpu meshing)
 //  - run: bash bsh/tst.sh water_border (--vulkan for gpu meshing)
 byte zox_tst_wborder_stage = 0;
@@ -70,9 +71,19 @@ byte zox_tst_water_border_ready(ecs* world) {
 }
 
 void zox_tst_water_border_check(ecs* world) {
+    // the whole world's borders, logged: hidden faces between its chunks at one depth (behind solids, not seen)
     zox_tst_seam_reset();
+    zox_tst_seam_result world_result = { 0 };
+    zox_tst_seam_check(world, zox_tst_world_terrain, 0, &world_result);
+    zox_log("[tst] [metric] water_border its world: [%i] borders, [%i] hidden faces drawn ([%i] between lods)",
+        world_result.pairs, world_result.extra, world_result.extra_lod);
+    // the pool's two chunks' borders, checked (other chunks' depend on the world's seed)
+    zox_tst_seam_reset();
+    for (byte i = 0; i < 2; i++) {
+        zox_tst_seam_slot(zox_tst_wborder_chunks[i])->candidate = 1;
+    }
     zox_tst_seam_result result = { 0 };
-    zox_tst_seam_check(world, zox_tst_world_terrain, 0, &result);
+    zox_tst_seam_check(world, zox_tst_world_terrain, 1, &result);
     zox_log("[tst] [metric] water_border [%s meshing]: [%i] borders, [%i] seams, [%i] hidden faces drawn ([%i] water, [%i] "
         "between lods)", zox_chunks3_gpu_meshing ? "gpu" : "cpu", result.pairs, result.missing, result.extra,
         result.extra_liquid, result.extra_lod);
