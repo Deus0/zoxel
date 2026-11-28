@@ -10,7 +10,7 @@ A technical plan, for review before code. todo: "hdr support", extra colours in 
   what's past 1 anyway. Turning a tonemap on or off remakes the render textures (`zox_set_tonemap`, their
   RenderTextureDirty). Vulkan has a texture pass pair per format (`vk_pass_texture_begin[2]`, the pipeline key's
   target 1 bytes, 2 half floats).
-- **Tonemap** setting (video tab, `--tonemap <n>`, `zox_tonemap`): 0 clamp (the default, looks as before), 1 soft
+- **Tonemap** setting (video tab, `--tonemap <n>`, `zox_tonemap`): 0 clamp (looks as before hdr), 1 soft (the default)
   shoulder past 0.8, 2 filmic (the aces fit). `tone()` in render_texture_rgb/rgba.frag, after outlines and blur,
   before noise, under water, vignette and lids. Greyed where there's no float target.
 - **tst hdr_target** (gl and vulkan): a cube at brightness 1.5 and 3 tonemaps differently (it fails on a byte

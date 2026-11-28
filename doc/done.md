@@ -1,6 +1,7 @@
 # Done
 
 ## 2026-11-28
+-x Tonemap defaults to 1 (soft): a render camera's target is half float from the start (doc/plans/hdr.md)
 -x Game tests: tests that play the game as a player does, kept out of tst.sh all (zox_tst_set_game, listed as
   "[tst] game:", run by bsh/game_tests/run.sh). The first, npc_talk: an npc ahead, a right click, Next clicked till
   the dialogue ends (it found the right click crash). Its right click sets the trigger: the fake mouse's right button
