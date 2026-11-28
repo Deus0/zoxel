@@ -1,6 +1,11 @@
 # Done
 
 ## 2026-11-28
+-x Pausing just after a resume lost the pause's vignette and blur: a new lerp didn't end one still running on the same
+  value, the resume's slower lerp ended last and won. spawn_lerp_float ends a running one (lerp_float_end_running);
+  the pause's and a death's blur ease as lerps too (a set value was undone by a running lerp). tst tween_replace
+-x Outlines faded out as a pause blurred the view: the blur's taps were of the view without them. The render texture
+  shaders outline after the blur
 -x The Identity window's taskbar icon was blank: taskbar_status was a png only, and pngs load nothing without
   SDL_image. A new icon drawn, taskbar_id.bmp (an id card, bsh/tools/id_icon.py draws it from a pixel map); tst
   taskbar_icons checks every taskbar icon is a loaded texture

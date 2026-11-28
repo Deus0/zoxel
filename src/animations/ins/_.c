@@ -1,4 +1,16 @@
+// a new lerp of a target's component ends one still running on it (it ended, it's deleted, it writes no more): a pause
+//  then a resume quickly had both run, the slower one's value won (a paused camera back to the game's vignette)
+static inline void lerp_float_end_running(ecs* world, entity target, entity id) {
+    zox_each_begin(LerpFloatTo);
+    if (zox_has(e, AnimationTarget) && zox_getv(e, AnimationTarget) == target &&
+        zox_getv(e, AnimationTargetComponent) == id && !zox_has(e, AnimationEnded)) {
+        zox_add(e, AnimationEnded);
+    }
+    zox_each_end();
+}
+
 entity spawn_lerp_float(ecs* world, entity target, entity id, float from, float to, double length) {
+    lerp_float_end_running(world, target, id);
     entity e = zox_new();
     zox_set_unique_name(e, "lerp_float");
     zox_setv(e, AnimationTarget, target);

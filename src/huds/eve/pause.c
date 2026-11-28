@@ -26,8 +26,9 @@ void player_state_pause_ui(ecs* world, entity player, byte state) {
         if (game_paused) {
             dispose_menu_game_touch(world, player);
         }
+        // eased in, as the vignette (a set blur was undone by a resume's lerp still running)
         if (zox_has(camera, CameraBlur)) {
-            zox_setv(camera, CameraBlur, game_paused ? pause_game_blur : pause_blur);
+            zox_lerp_float(camera, CameraBlur, game_paused ? pause_game_blur : pause_blur, pause_fade_time);
         }
         trigger_canvas_half_fade(world, canvas, pause_fade_time, game_paused ? pause_game_fade_alpha : pause_fade_alpha, 1);
     } else if (state == zox_player_state_paused) {
@@ -67,9 +68,6 @@ void player_state_pause_ui(ecs* world, entity player, byte state) {
         const entity overlay = zox_get_child_by_id(world, canvas, zox_id(CanvasOverlay));
         const float dark = zox_valid(overlay) ? zox_getv(overlay, AnimateTargetFloat) : pause_fade_alpha;
         trigger_canvas_half_fade(world, canvas, pause_fade_time, dark > 0 ? dark : pause_fade_alpha, 0);
-    } else if (state == zox_player_state_play_begin) {
-        if (zox_has(camera, CameraBlur)) {
-            zox_set(camera, CameraBlur, { 0 });
-        }
     }
+    // play begin: its camera's blur eases back (camera_player_state_event)
 }

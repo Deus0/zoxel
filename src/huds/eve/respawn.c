@@ -56,7 +56,7 @@ void player_state_respawn_ui(ecs* world, entity player, byte state) {
             respawn_fade_alpha,
             1);
         if (zox_has(camera, CameraBlur)) {
-            zox_setv(camera, CameraBlur, death_blur);
+            zox_lerp_float(camera, CameraBlur, death_blur, respawn_fade_in_time);
         }
         spawn_respawn_ui(
             world,
@@ -70,7 +70,7 @@ void player_state_respawn_ui(ecs* world, entity player, byte state) {
                 zox_getn(respawn_ui));
         }
         if (zox_has(camera, CameraBlur)) {
-            zox_setv(camera, CameraBlur, 0);
+            zox_lerp_float(camera, CameraBlur, 0, respawn_fade_out_time);
         }
         trigger_canvas_half_fade(
             world,

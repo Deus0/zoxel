@@ -155,11 +155,6 @@ vec3 gaussian_blur_rgb(sampler2D image, vec2 uv, float radius) {
 void main() {
     vec3 color;
     vec3 base = texture(zexture, uv).rgb;
-#ifdef zox_outlines
-    if (outline_data.x > 0.0) {
-        base = outline(base);
-    }
-#endif
     // Blur
     if (blur > 0.0) {
         // above 1 it widens: a second ring blur times wider (the pause's), 18 taps
@@ -171,6 +166,12 @@ void main() {
     } else {
         color = base;
     }
+    // outlines after the blur: sharp over a blurred view (a pause), the blur's taps had none
+#ifdef zox_outlines
+    if (outline_data.x > 0.0) {
+        color = outline(color);
+    }
+#endif
 #ifdef zox_glsl300
     if (bloom > 0.0) {
         color += bloom_light(uv) * bloom;
