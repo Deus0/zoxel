@@ -7,9 +7,11 @@
   too (chunk_lights_clear, as a lod's regeneration did), then lit from its sunbeams and neighbours. Found by game test
   town_light (a town's homes: faces inside no brighter than the light in front of them), tst generated_dark the fast
   one (a box written into a sunlit chunk before its light stage: its walls and room end dark)
--x Seam tests count hidden faces apart: water's (seen through it) and between lods; tst water_border checks water across
-  a chunk border draws no faces between its halves, and no hidden faces between chunks at one depth (gpu and cpu
-  both clean; the play test's water between chunks not reproduced yet)
+-x Seam tests count hidden faces apart: water's (seen through it), between lods, and borders with water both sides;
+  stream_seams fails on water's and on hidden faces between chunks at one depth. tst water_border sets a pool two
+  deep across 18 chunks exactly (the chunk3 parent fixture, no game): water draws its 1024 top cells and nothing
+  upright, no hidden faces at its 54 borders, gpu and cpu both clean (the play test's water between chunks not
+  reproduced yet: lods or flowing water next)
 -x HDR stayed greyed on a pc with HDR on (vulkan): only the window's sdl hdr flag was asked, once as it was made. The
   screen counts as hdr if the window's or its display's flag says so, read again as the window's shown or moves
   screens; HDR also needs the surface to offer hdr10 or scrgb (vk_hdr_offered). tst hdr_output_screen

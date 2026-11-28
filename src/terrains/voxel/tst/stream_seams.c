@@ -5,6 +5,9 @@
 //    buffers read back) against what the other side draws (seams.c): no code shared with the meshers, so a wrong rule
 //    in them fails here (it replaced stream_sides and stream_gpu_sides, which used the meshers' own rules)
 //  - gpu or cpu meshing as the build has it (vulkan: gpu), --gpu_meshing / --cpu_meshing for the other
+//  - checks too: no water faces between chunks' water (seen through it), no hidden faces between chunks at one depth
+//    (play test 2026-11-28: water faces between chunks; its land, seed 666, has no water on its borders: tst
+//    water_border sets water across borders exactly)
 //  - run: bash bsh/tst.sh stream_seams --vulkan (medium terrain, tst.sh; zox_tst_seed=666 for the same land)
 static const int3 zox_tst_seams_steps[] = {
     { 1, 0, 0 }, { 1, 0, 0 }, { 1, 0, 0 }, { 0, 0, 1 }, { 0, 0, 1 },
@@ -24,10 +27,10 @@ static void zox_tst_seams_check_step(ecs* world, entity terrain) {
     zox_tst_seam_result step = { 0 };
     zox_tst_seam_check(world, terrain, 0, &step);
     zox_log("[tst] step [%i]: [%i] borders ([%i] between lods), [%i] seams in [%i] of them ([%i] between lods), "
-        "[%i] hidden faces drawn ([%i] water, [%i] between lods), [%i] beside a chunk not ready (generating [%i], no "
-        "materials [%i], a material unbuilt [%i])",
+        "[%i] hidden faces drawn ([%i] water, [%i] between lods), [%i] water borders, [%i] beside a chunk not ready "
+        "(generating [%i], no materials [%i], a material unbuilt [%i])",
         zox_tst_seams_step, step.pairs, step.lod_pairs, step.missing, step.seam_pairs, step.missing_lod, step.extra,
-        step.extra_liquid, step.extra_lod, step.unready,
+        step.extra_liquid, step.extra_lod, step.liquid_pairs, step.unready,
         step.unready_why[1], step.unready_why[2], step.unready_why[3]);
     zox_tst_seams_bad_steps += step.missing > 0;
     zox_tst_seams_total.pairs += step.pairs;
@@ -37,6 +40,7 @@ static void zox_tst_seams_check_step(ecs* world, entity terrain) {
     zox_tst_seams_total.extra += step.extra;
     zox_tst_seams_total.extra_liquid += step.extra_liquid;
     zox_tst_seams_total.extra_lod += step.extra_lod;
+    zox_tst_seams_total.liquid_pairs += step.liquid_pairs;
     zox_tst_seams_total.unready += step.unready;
     zox_tst_seams_total.unknown += step.unknown;
     zox_tst_seams_total.seam_pairs += step.seam_pairs;
@@ -85,6 +89,7 @@ void zox_tst_stream_seams_check(ecs* world) {
         zox_chunks3_gpu_meshing ? "gpu" : "cpu", t->pairs, t->lod_pairs, t->missing, t->missing_lod, t->seam_pairs,
         zox_tst_seams_bad_steps, zox_tst_seams_steps_count + 1, t->extra, t->extra_liquid, t->extra_lod, t->unready,
         t->unknown);
+    zox_log("[tst] [metric] stream_seams [%i] borders with water both sides", t->liquid_pairs);
     zox_tst_check(zox_tst_seams_step >= zox_tst_seams_steps_count, "the stream stopped at step [%i]", zox_tst_seams_step);
     zox_tst_check(t->pairs > 1000, "only [%i] borders checked", t->pairs);
     zox_tst_check(t->lod_pairs > 100, "only [%i] borders between lods, the lods weren't tested", t->lod_pairs);
@@ -92,7 +97,12 @@ void zox_tst_stream_seams_check(ecs* world) {
         t->missing, t->missing_lod);
     // a settled stream: everything beside a ready chunk is ready, or almost (its edge's last generating)
     zox_tst_check(t->unready * 20 < t->pairs, "[%i] borders beside chunks not ready, of [%i]", t->unready, t->pairs);
+    // hidden faces: water's are seen through it; solids' between chunks at one depth are drawn for nothing (between
+    //  lods a coarse side can't say, they're allowed)
+    zox_tst_check(!t->extra_liquid, "[%i] water faces drawn between chunks' water (seen through it)", t->extra_liquid);
+    zox_tst_check(t->extra == t->extra_lod, "[%i] hidden faces drawn between chunks at one depth", t->extra - t->extra_lod);
 }
+
 
 void zox_tsts_stream_seams(ecs* world) {
     (void) world;

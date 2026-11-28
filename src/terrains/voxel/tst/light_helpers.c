@@ -88,10 +88,11 @@ static inline byte zox_tst_chunk_light_stage_done(ecs* world, entity chunk) {
 }
 
 // a mesh face as drawn: its 4 corners in voxels (the chunk's, full detail), its brightest corner lights, sky's and
-//  blocks', and the chunk it's in
+//  blocks', the chunk it's in, and whether it's a liquid's
 typedef struct {
     entity chunk;
     int3 origin;        // its chunk's first voxel in the terrain
+    byte liquid;        // its mesh's material is a liquid's (water, oil)
     float3 corners[4];
     byte sky;
     byte block;
@@ -116,6 +117,8 @@ static inline int zox_tst_chunk_mesh_faces(ecs* world, entity terrain, entity ch
         if (zox_has(mesh, Disabled) || zox_getv(mesh, RenderDepth) != depth) {
             continue;
         }
+        const entity material = zox_get_parent(world, mesh);
+        face.liquid = zox_valid(material) && zox_has(material, BlockMaterial) && block_material_liquid(zox_getv(material, BlockMaterial));
         if (zox_has(mesh, GpuMesh)) {
             if (!zox_getv(mesh, MeshRenderCount) || !zox_getv(mesh, VaoGPULink)) {
                 continue;

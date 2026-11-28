@@ -35,6 +35,7 @@ typedef struct {
     int extra;          // faces drawn where the other side hides them
     int extra_liquid;   // ... of see through water (seen through it, between two chunks' water: play test 2026-11-28)
     int extra_lod;      // ... where the two sides draw at different depths
+    int liquid_pairs;   // borders with water drawn both sides (a test of water's borders saw some)
     int unready;        // chunks beside another that weren't ready (not compared)
     int unready_why[4]; // ... by why (zox_tst_seam_drawn)
     int unknown;        // chunks mid upload (not compared)
@@ -374,6 +375,14 @@ static inline void zox_tst_seam_pair(ecs* world, entity ca, entity cb, byte axis
         }
     }
     result->lod_pairs += lod;
+    byte liquid_a = 0, liquid_b = 0;
+    for (byte i = 0; i < a->count; i++) {
+        liquid_a |= block_material_liquid(a->material[i]);
+    }
+    for (byte j = 0; j < b->count; j++) {
+        liquid_b |= block_material_liquid(b->material[j]);
+    }
+    result->liquid_pairs += liquid_a && liquid_b;
     int pair_missing = 0;
     zox_tst_seam_side(world, ca, cb, a, b, axis, positive, materials, resolution, result, &pair_missing);
     zox_tst_seam_side(world, cb, ca, b, a, axis, !positive, materials, resolution, result, &pair_missing);
