@@ -1423,7 +1423,8 @@ Code to restructure (refactors.md merged in here 2026-11-21). Done items go to [
   bound; spawn them hidden until their first fill
 - File window grid view: folders and files as icon tiles in a grid (like most file viewers), a toggle with the list
   view it has now
-- Game level build defaults: a game sets its own (zedit keeps logs in release), then bsh/zedit.sh goes; zedit
+- Game level build defaults: a game sets its own (zedit keeps logs and entity names in release: its hierarchy and
+  inspector show #ids without them), then bsh/zedit.sh goes; zedit
   logs "Game has no skybox" at boot (an editor without a sky: not an error)
 - Editor play controls (doc/plans/editor.md): a play / pause toggle and a stop button
 - Editor docks: stacking several windows on one side (split it), then an editor option for what a drop on a
