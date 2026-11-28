@@ -20,13 +20,16 @@ static inline int send_packet(
 //! Atm this is just testing sending to server and getting replies
 // NOTE: Testing: Every 3 seconds send one packet!
 void fake_packet_send_system(iter* it) {
-    zox_sys_on_begin();
-    byte dbg_log = 1;
+    if (!zox_net_fake_sends) {
+        return;
+    }
     last_time_send += zox_delta_time;
     if (last_time_send < 3.0) {
         return;
     }
     last_time_send -= 3.0;
+    zox_sys_on_begin();
+    byte dbg_log = 0;
     const char *send_text = "Hello World.";
     zox_sys_world();
     zox_sys_begin();
@@ -47,10 +50,15 @@ void fake_packet_send_system(iter* it) {
         struct sockaddr_in send_addr = byte4_to_ip(target->value, target_port->value);
         byte packet_size = 1;
         byte send_buffer[] = { zox_packet_connect };
-        byte *send_buffer_2 = convert_from_ascii_text_at(send_text, 2);
+        // a message is reliable: its sequence after its type (these aren't resent, they're test noise)
+        static ushort fake_seq = 1;
+        byte *send_buffer_2 = convert_from_ascii_text_at(send_text, 4);
         send_buffer_2[0] = zox_packet_msg;
-        send_buffer_2[1] = strlen(send_text);
-        byte packet_size_2 = 2 + send_buffer_2[1];
+        send_buffer_2[1] = fake_seq & 0xff;
+        send_buffer_2[2] = fake_seq >> 8;
+        fake_seq++;
+        send_buffer_2[3] = strlen(send_text);
+        byte packet_size_2 = 4 + send_buffer_2[3];
         byte packets_send_count = 1 + zox_rand() % test_send_packet_length;
         if (dbg_log >= 2) {
             zox_log("[Packet] Sending [%i] packets to [%i.%i.%i.%i:%i]",

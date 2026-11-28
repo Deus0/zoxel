@@ -1,6 +1,6 @@
 void net_connect_system(iter* it) {
     zox_sys_on_begin();
-    byte dbg_log = 1;
+    byte dbg_log = 0;
     zox_sys_world();
     zox_sys_begin();
     zox_sys_in(SocketLink);
@@ -20,13 +20,15 @@ void net_connect_system(iter* it) {
             }
             struct sockaddr_in send_address = byte4_to_ip(update->ip, update->port);
             if (dbg_log) {
-                zox_log("Net Client Connecting [%s]: %s", ip4_to_string(send_address), zox_get_packet_name(update->type));
+                char* endpoint = ip4_to_string(send_address);
+                zox_log("Net Client Connecting [%s]: %s", endpoint, zox_get_packet_name(update->type));
+                free(endpoint);
             }
             entity old_client = 0;
             iter it2 = zox_children(world, e);
             while (zox_children_next(it2)) {
-                for (int i = 0; i < it2.count; i++) {
-                    entity e2 = it2.entities[i];
+                for (int k = 0; k < it2.count; k++) {
+                    entity e2 = it2.entities[k];
                     if (!zox_has(e2, TargetNetAddress)) {
                         continue;
                     }
@@ -38,6 +40,7 @@ void net_connect_system(iter* it) {
                     }
                 }
                 if (old_client) {
+                    zox_children_end(it2);
                     break;
                 }
             }

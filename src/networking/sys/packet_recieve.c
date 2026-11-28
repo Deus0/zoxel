@@ -1,9 +1,10 @@
-// NOTE: Peeks at zox packet headers [1 byte]
+// NOTE: Peeks at the next packet's type without reading it, 0 if there's none
 static inline byte peek_at_packet(
     int socket,
     struct sockaddr_in *recv_addr,
     byte dbg_log)
 {
+    (void) dbg_log;
     socklen_t recv_addr_len = sizeof(*recv_addr);
     byte recv_buffer[peek_packet_size];
     int recv_size = recvfrom(
@@ -13,180 +14,143 @@ static inline byte peek_at_packet(
         MSG_PEEK,
         (struct sockaddr*) recv_addr,
         &recv_addr_len);
-    if (recv_size < 0) {
-        check_socket_error("peek_at_packet");
+    if (recv_size <= 0) {
+        if (recv_size < 0) {
+            check_socket_error("peek_at_packet");
+        }
         return 0;
-    } else if (recv_size == 0) {
-        return 0;
-    } else {
-        byte packet_type = recv_buffer[0];
-        /*if (dbg_log) {
-            zox_log("[Packet] Recieved [%s]",
-                zox_get_packet_name(packet_type));
-            // zox_log("     - sender ip [%s]\n", ip4_to_string(*recv_addr));
-        }*/
-        return packet_type;
     }
-    return 0;
+    return recv_buffer[0];
 }
 
-// NOTE: Consumes one zox packet byte.
-static inline int consume_packet(
-    int socket,
-    byte *recv_buffer,
-    struct sockaddr_in *recv_addr)
-{
-    socklen_t recv_addr_len = sizeof(*recv_addr);
-    return recvfrom(
-        socket,
-        (char *) recv_buffer,
-        1,
-        0,
-        (struct sockaddr*) recv_addr,
-        &recv_addr_len);
-}
+// a datagram bigger than this is read short and dropped: no zox packet is
+#define zox_net_read_max 512
 
+// reads every datagram waiting on a socket, whole, one at a time:
+//  - unknown types and packets too short for their type's header are dropped
+//  - acks clear the reliable packet they answer (ReliableQueue)
+//  - reliable packets are acked, and dropped if they came before (NetReceived)
+//  - messages are logged, the rest queued (PacketQueue) for the systems that handle them
 void packet_recieve_system(iter* it) {
     zox_sys_on_begin();
-    byte dbg_log = 1;
-    uint zox_max_packet_reads = 256;
-    byte recv_buffer[1];
+    byte dbg_log = 0;
+    const uint zox_max_packet_reads = 256;
+    byte buffer[zox_net_read_max];
     zox_sys_begin();
     zox_sys_in(SocketLink);
     zox_sys_out(PacketQueue);
+    zox_sys_out(ReliableQueue);
+    zox_sys_out(NetReceived);
     for (int i = 0; i < it->count; i++) {
         zox_sys_i(SocketLink, socket);
         zox_sys_o(PacketQueue, queue);
+        zox_sys_o(ReliableQueue, reliables);
+        zox_sys_o(NetReceived, received);
         if (socket->value < 0) {
-            if (dbg_log >= 2) zox_log("Socket is disconnected...");
             continue;
         }
-        if (dbg_log >= 2) zox_log("Hosting...");
-        int recv_size;
-        struct sockaddr_in recv_addr;
-        socklen_t recv_addr_len = sizeof(recv_addr);
         for (uint j = 0; j < zox_max_packet_reads; j++) {
-            byte consumed_packet = 0;
-            byte packet_size = 1;
-            byte packet_type = peek_at_packet(
-                socket->value,
-                &recv_addr,
-                dbg_log);
-            if (packet_type == 0) {
-                if (dbg_log >= 2) zox_log("+ No Packets");
-                break;  // No more packets to process
-            }
-            if (dbg_log >= 1) {
-                zox_log("[Packet] Received [%s] from [%s]",
-                    zox_get_packet_name(packet_type),
-                    ip4_to_string(recv_addr));
-            }
-            if (packet_type == zox_packet_connect) {
-                ushort port;
-                byte4 ip = sockaddr_to_byte4(recv_addr, &port);
-                a_PacketQueue(queue, (PacketUpdate) {
-                    .type = packet_type,
-                    .ip = ip,
-                    .port = port });
-                // check if client exists in children ip:port
-                // if client doesnt exist, spawn them
-                /*
-                entity new_client = spawn_net_connection(
-                    world,
-                    recv_addr.ip,
-                    recv_addr.port);
-                    zox_set_parent(world, new_client, e);
-                */
-                // reply to client to confirm message was sent
-                /*byte return_packet_size = 1;
-                byte send_buffer[1] = { zox_packet_connect_confirm };   // return packet
-                int send_size = sendto(
-                    socket->value,
-                    (const char *) send_buffer,
-                    return_packet_size,
-                    0,
-                    (struct sockaddr*) &recv_addr,
-                    sizeof(recv_addr));
-                if (send_size == socket_error_code) {
-                    check_socket_error("recieve_system");
-                } else {
-                    if (dbg_log) {
-                        zox_log("[Packet] Sent return packet type [%i]",
-                            send_buffer[0]);
-                    }
-                }*/
-            } else if (packet_type == zox_packet_connect_confirm) {
-                if (dbg_log) {
-                    zox_log("[Packet] Client Connection Confirmed");
+            struct sockaddr_in from;
+            socklen_t from_length = sizeof(from);
+            const int size = recvfrom(socket->value, (char*) buffer, zox_net_read_max, 0,
+                (struct sockaddr*) &from, &from_length);
+            if (size < 0) {
+                const int error = check_socket_error("packet_recieve_system");
+#ifdef zox_windows
+                if (error == WSAEMSGSIZE || error == WSAECONNRESET) {
+                    continue;   // too big (dropped), or a closed port's echo: the next one's fine
                 }
-            } else if (packet_type == zox_packet_msg_confirm) {
-                if (dbg_log) {
-                    zox_log("[Packet] Message Delivery Confirmed");
+#endif
+                (void) error;
+                break;      // none left
+            }
+            if (size == 0 || size > zox_packet_max) {
+                continue;
+            }
+            const byte type = buffer[0];
+            if (!zox_packet_is_known(type)) {
+                if (dbg_log) zox_log("[net] dropped an unknown packet [%i]", type);
+                continue;
+            }
+            ushort port;
+            const byte4 ip = sockaddr_to_byte4(from, &port);
+            if (dbg_log) {
+                zox_log("[net] received [%s] from [%i.%i.%i.%i:%u]", zox_get_packet_name(type), ip.x, ip.y, ip.z,
+                    ip.w, (uint) port);
+            }
+            if (type == zox_packet_ack) {
+                PacketReader r = packet_reader(buffer, size);
+                packet_read_byte(&r);
+                const ushort seq = packet_read_ushort(&r);
+                if (!r.ok) {
+                    continue;
                 }
-            } else if (packet_type == zox_packet_msg) {
-                // First peek at the complete packet header/body
-                // so we can determine its actual size.
-                byte recv_buffer_2[1 + peek_packet_size];
-                recv_addr_len = sizeof(recv_addr);
-                int text_size2 = recvfrom(
-                    socket->value,
-                    (char *) recv_buffer_2,
-                    1 + peek_packet_size,
-                    MSG_PEEK,
-                    (struct sockaddr*) &recv_addr,
-                    &recv_addr_len);
-                if (text_size2 == socket_error_code) {
-                    check_socket_error("recieve_system2");
-                } else if (text_size2 < 2) {
-                    // A message requires:
-                    // [packet type][text length]
-                    if (dbg_log) {
-                        zox_log("[Packet] Invalid message packet size [%i]", text_size2);
-                    }
-                } else {
-                    byte text_length = recv_buffer_2[1];
-                    packet_size = 2 + text_length;
-                    byte recv_buffer_3[packet_size];
-                    recv_addr_len = sizeof(recv_addr);
-                    recv_size = recvfrom(
-                        socket->value,
-                        (char *) recv_buffer_3,
-                        packet_size,
-                        0,
-                        (struct sockaddr*) &recv_addr,
-                        &recv_addr_len);
-                    /*if (dbg_log) {
-                        zox_log("[Packet] Server recieved message of size [%i]", text_length);
-                    }*/
-                    if (recv_size == socket_error_code) {
-                        check_socket_error("recieve_system3");
-                        // perror("    packet_recieve_system : zox_packet_msg 2 : recvfrom");
-                    } else {
-                        char* text = convert_to_ascii_text_at(recv_buffer_3, text_length, 2);
-                        if (dbg_log) {
-                            zox_log("[Packet] Message Recieved [%s]", text);
-                        }
-                        free(text);
-                        consumed_packet = 1;
+                for (int k = (int) reliables->count - 1; k >= 0; k--) {
+                    const ReliablePacket* sent = &reliables->ptr[k];
+                    if (sent->seq == seq && sent->port == port && byte4_equals(sent->ip, ip)) {
+                        remove_at_ReliableQueue(reliables, k);
                     }
                 }
+                continue;
             }
-            // If a packet-specific branch did not consume the packet,
-            // consume its first byte here.
-            // This is mainly a safety fallback. Every currently-known
-            // packet type consumes its packet above.
-            if (!consumed_packet) {
-                recv_size = consume_packet(
-                    socket->value,
-                    recv_buffer,
-                    &recv_addr);
-                if (recv_size == socket_error_code) {
-                    check_socket_error("recieve_system_consume");
-                    break;
+            if (zox_packet_is_reliable(type)) {
+                if (size < 3) {
+                    continue;
                 }
-                consumed_packet = 1;
+                const ushort seq = (ushort) (buffer[1] | (buffer[2] << 8));
+                PacketWriter ack = packet_writer(zox_packet_ack);
+                packet_write_ushort(&ack, seq);
+                net_send_packet(socket->value, ip, port, &ack);     // acked again if it came before: the ack was lost
+                if (net_received_before(&received->value, ip, port, seq)) {
+                    continue;
+                }
             }
+            if (type == zox_packet_msg) {
+                PacketReader r = packet_reader(buffer, size);
+                packet_read_byte(&r);
+                packet_read_ushort(&r);
+                char text[zox_packet_max];
+                packet_read_text(&r, text, sizeof(text));
+                if (dbg_log && r.ok) {
+                    zox_log("[net] message [%s]", text);
+                }
+                continue;
+            }
+            PacketUpdate update = { .type = type, .ip = ip, .port = port, .size = (byte) size };
+            memcpy(update.data, buffer, size);
+            a_PacketQueue(queue, update);
         }
     }
     zox_sys_on_end();
 } zoxd_system(packet_recieve_system);
+
+// sends reliable packets again till they're acked, gives up on them after zox_net_resend_tries
+void reliable_resend_system(iter* it) {
+    zox_sys_on_begin();
+    zox_sys_begin();
+    zox_sys_in(SocketLink);
+    zox_sys_out(ReliableQueue);
+    for (int i = 0; i < it->count; i++) {
+        zox_sys_i(SocketLink, socket);
+        zox_sys_o(ReliableQueue, queue);
+        if (socket->value < 0) {
+            continue;
+        }
+        for (int j = (int) queue->count - 1; j >= 0; j--) {
+            ReliablePacket* packet = &queue->ptr[j];
+            if (zox_current_time < packet->next) {
+                continue;
+            }
+            if (packet->tries >= zox_net_resend_tries) {
+                zox_logw("[net] gave up on [%s] to [%i.%i.%i.%i:%u], never acked", zox_get_packet_name(packet->data[0]),
+                    packet->ip.x, packet->ip.y, packet->ip.z, packet->ip.w, (uint) packet->port);
+                remove_at_ReliableQueue(queue, j);
+                continue;
+            }
+            packet->tries++;
+            packet->next = zox_current_time + zox_net_resend_seconds;
+            net_send_to(socket->value, packet->ip, packet->port, packet->data, packet->size);
+        }
+    }
+    zox_sys_on_end();
+} zoxd_system(reliable_resend_system);

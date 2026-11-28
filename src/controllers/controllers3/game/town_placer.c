@@ -79,6 +79,19 @@ void player_town_finder_system(iter* it) {
         if (first_state == zox_player_state_loading || first_state == zox_player_state_new) {
             continue;
         }
+        // given a place (SpawnPosition: joining a room, its host's character's), there not in a town
+        if (zox_has(e, SpawnPosition)) {
+            const float3 at = zox_getv(e, SpawnPosition);
+            state->value = zox_player_state_starting;
+            dirty->value = zox_dirty_trigger;
+            zox_add(e, Dirty);
+            zox_setv(camera, Position3D, at);
+            zox_setv(camera, StreamDirty, zox_dirty_trigger);
+            zox_setv(camera, StreamerLevel, 1);
+            zox_muter(terrain, TerrainSpawnQueue, joined_queue);
+            clear_TerrainSpawnQueue(joined_queue);
+            continue;
+        }
         entity town = player_spawn_town;
         if (!zox_valid(town) || zox_get_parent(world, zox_get_parent(world, town)) != terrain) {
             // a town of any region's, once they've all generated (a random region often had none)

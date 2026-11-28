@@ -22,6 +22,9 @@
 #ifdef zox_tests
 #include "tst/_.c"
 #endif
+#ifndef zox_disable_net
+    #include "net/_.c"
+#endif
 
 void import_controllers(ecs* world) {
     zox_module(controllers);
@@ -29,6 +32,9 @@ void import_controllers(ecs* world) {
     zox_add_module(controllers2);
     zox_add_module(controllers3);
     zox_add_module(freeroam);
+#ifndef zox_disable_net
+    zox_add_module(controllersnet);
+#endif
 #ifdef zox_tests
     zox_tsts_controllers(world);
 #endif

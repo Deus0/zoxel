@@ -14,15 +14,22 @@ static inline int3 chunk_block_position(ecs* world, entity chunk, byte3 local) {
     return (int3) { c.x * length + local.x, c.y * length + local.y, c.z * length + local.z };
 }
 
-static inline byte terrain_queue_voxel(ecs* world, entity terrain, int3 block, byte value, byte data) {
+static inline byte terrain_queue_voxel_from(ecs* world, entity terrain, int3 block, byte value, byte data,
+    byte origin)
+{
     byte3 local;
     const entity chunk = terrain_chunk_local(world, terrain, block, &local);
     if (!chunk) {
         return 0;
     }
     zox_muter(chunk, VoxelNodeQueue, queue);
-    a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = value, .data = data, .position = local });
+    a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = value, .data = data, .position = local, .origin = origin });
     return 1;
+}
+
+// the game's (a multi block's other parts as one goes): every machine makes these itself
+static inline byte terrain_queue_voxel(ecs* world, entity terrain, int3 block, byte value, byte data) {
+    return terrain_queue_voxel_from(world, terrain, block, value, data, zox_voxel_origin_game);
 }
 
 // a voxel's block data, 0 if none or its chunk isn't loaded
@@ -128,6 +135,7 @@ static inline byte block_is_solid_at(ecs* world, entity terrain, entity realm, i
 }
 
 // places a block at base, a sized one turned to direction with its fillers; 0 if any voxel of its box isn't air
+//  - a player's (activate): its edits are shared with its room (zox_voxel_origin_player)
 //  - a single one's block data is data (a pointed block's way, block_pointing), 0 for none
 byte multi_block_place(ecs* world, entity terrain, entity realm, int3 base, byte value, byte direction, byte data) {
     const int3 size = block_size_of(world, realm_voxel_block(world, realm, value));
@@ -135,7 +143,7 @@ byte multi_block_place(ecs* world, entity terrain, entity realm, int3 base, byte
         if (terrain_voxel_at(world, terrain, base) != 0) {
             return 0;
         }
-        return terrain_queue_voxel(world, terrain, base, value, data);
+        return terrain_queue_voxel_from(world, terrain, base, value, data, zox_voxel_origin_player);
     }
     const byte filler = block_filler_voxel(world, realm, realm_voxel_block(world, realm, value));
     if (!filler) {
@@ -159,9 +167,10 @@ byte multi_block_place(ecs* world, entity terrain, entity realm, int3 base, byte
     for (int z = 0; z < size.z; z++) {
         const int3 o = block_direction_offset(direction, (int3) { x, y, z });
         if (!x && !y && !z) {
-            terrain_queue_voxel(world, terrain, base, value, 1 + direction);
+            terrain_queue_voxel_from(world, terrain, base, value, 1 + direction, zox_voxel_origin_player);
         } else {
-            terrain_queue_voxel(world, terrain, int3_add(base, o), filler, block_offset_encode(int3_scale(o, -1)));
+            terrain_queue_voxel_from(world, terrain, int3_add(base, o), filler, block_offset_encode(int3_scale(o, -1)),
+                zox_voxel_origin_player);
         }
     }
     return 1;

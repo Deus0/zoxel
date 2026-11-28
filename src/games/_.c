@@ -23,6 +23,9 @@
 #include "dbg/_.c"
 #include "games2/_.c"
 #include "games2/_.c"
+#ifndef zox_disable_net
+    #include "net/_.c"
+#endif
 
 void import_games(ecs* world) {
     zox_module(games);
@@ -30,6 +33,9 @@ void import_games(ecs* world) {
     zox_systems_games(world);
     add_hook_terminal_command(process_arguments_games);
     add_hook_spawn_prefabs(spawn_prefabs_games);
+#ifndef zox_disable_net
+    zox_add_module(gamesnet);
+#endif
     // zox_module_dispose(dispose_games);
     // initialize_events_games();
 }

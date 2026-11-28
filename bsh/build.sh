@@ -123,6 +123,8 @@ os="${host_os}"
 
 bin_filename="${game_name}"
 dflags+=" -Dzox_game=${game_name}"
+# --nonet: without the game's net code (each module's net/ sub module), networking itself stays
+[[ " $* " == *" --nonet "* ]] && dflags+=" -Dzox_disable_net" && echo "+ Added [zox_disable_net]"
 
 if [[ "${os}" == "linux" ]]; then
     output_extension="bin"

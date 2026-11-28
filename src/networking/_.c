@@ -22,6 +22,9 @@
 #include "ins/_.c"
 #include "fun/_.c"
 #include "sys/_.c"
+#ifdef zox_tests
+#include "tst/_.c"
+#endif
 
 void import_networking(ecs* world) {
     zox_module(networking);
@@ -30,4 +33,7 @@ void import_networking(ecs* world) {
     add_hook_terminal_command(process_arguments_networking);
     add_hook_on_boot(on_boot_networking);
     add_hook_spawn_prefabs(spawn_prefabs_networking);
+#ifdef zox_tests
+    zox_tsts_networking();
+#endif
 }

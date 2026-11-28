@@ -1,6 +1,12 @@
 #include "ip.c"
 #include "socket.c"
+#include "open.c"
 #include "packet_test.c"
+#include "packet.c"
+#include "send.c"
+#include "registry.c"
+#include "peers.c"
+#include "rooms.c"
 
 void process_arguments_networking(ecs *world, char* args[], int count) {
     (void) world;
@@ -19,6 +25,10 @@ void process_arguments_networking(ecs *world, char* args[], int count) {
         }  else if (strcmp(args[i], "--online") == 0) {
             zox_is_networking = 1;
             zox_log(" + Enabled [online]");
+        } else if (strcmp(args[i], "--net-port") == 0 && i + 1 < count) {
+            zox_net_host_port = atoi(args[++i]);
+        } else if (strcmp(args[i], "--fake-packets") == 0) {
+            zox_net_fake_sends = 1;
         } else if (strcmp(args[i], "--lan") == 0) {
             server_ip = local_ip;
             zox_log(" + Enabled [lan]");

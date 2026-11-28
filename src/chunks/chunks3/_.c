@@ -23,6 +23,9 @@
 #ifdef zox_tests
 #include "tst/_.c"
 #endif
+#ifndef zox_disable_net
+    #include "net/_.c"
+#endif
 
 void import_chunks3(ecs* world) {
     zox_module(chunks3);
@@ -49,6 +52,9 @@ void import_chunks3(ecs* world) {
     zox_tsts_chunks3_gpu_mesh();
     zox_tsts_chunks3_gpu_vox_colors();
     zox_tsts_chunks3_debug_octree();
+#endif
+#ifndef zox_disable_net
+    zox_add_module(chunks3net);
 #endif
 }
 

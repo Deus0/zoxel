@@ -69,6 +69,10 @@ void character_save_system(iter* it) {
             continue;
         }
         const FolderPath* path = zox_get(realm, FolderPath);
+        // a realm without a folder isn't saved (a joined room's)
+        if (!path->value[0]) {
+            continue;
+        }
         char name[32];
         const char* file = get_player_save_file(zox_get_link(world, e, PlayerLink), name, sizeof(name));
         if (save_file_struct(path->value, file, &data, sizeof(SaveDataCharacter))) {

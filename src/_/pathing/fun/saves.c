@@ -22,6 +22,10 @@ byte get_save_filepath(
 }
 
 byte has_save_game_file(const char* game_path, const char* filename) {
+    // a realm without a folder (joined, a room's) has no saves: it read files beside the binary
+    if (!game_path || !game_path[0]) {
+        return 0;
+    }
     char *path = join_path(game_path, filename);
     // char path[max_path_characters];
     // get_save_filepath(game, filename, path, sizeof(path));

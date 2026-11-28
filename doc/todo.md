@@ -317,6 +317,9 @@ section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what
 
 # Refactors
 Code to restructure (refactors.md merged in here 2026-11-21). Done items go to [done.md](done.md)
+- Block activations (doors opened and shut, gravity cubes switched) on a queue like block edits (VoxelNodeQueue)
+	- now terrain_set_active sets ActiveOctree straight (items/fun/multi_block.c), so chunks3/net can't see them to
+	  share with a room: queued with an origin (zox_voxel_origin_*), its net code shares them as it does edits
 - refactor generation to use nodegraphs
 	- textures
 	- block vox models
@@ -1520,6 +1523,33 @@ Code to restructure (refactors.md merged in here 2026-11-21). Done items go to [
 - columns left behind a moving streamer aren't removed: only the ones it reaches past the far lod are (corners),
   the one straight behind it stays (terrain_stream_system)
 - use second camera only in game for second player / inputs too or whatever
+
+# Networking
+Rooms on the lan, how they work: [engine/networking.md](engine/networking.md), done so far: [plans/networking.md](plans/networking.md).
+In order, towards playing a whole game together. Each in the net/ sub module of the module that owns it, with a
+two process test (network_pair) where it crosses machines.
+- Load the host's chunks: a client asks for the chunks the host has edited or saved (Edited, its chunk files), the host
+  sends their octrees (and block datas, actives) in pieces, reliably; the client uses them instead of generating
+	- a saved realm hosted later: its edits from before are in its files, not the room's edit log (chunks3/net)
+	- the block table's hash in the welcome: a client with other blocks (or other block indexes) doesn't join
+- Block activations on a queue (doors, gravity cubes, Refactors), then shared as edits are
+- Leaving: a client told the host closed the room or was lost (a toast), back to the main menu; the host told who
+  joined and left
+- Peers' bodies: their names over them, fading in and out, their poses streamed (crouch, swing, what they hold)
+- Chat: messages are reliable already (zox_packet_msg), a box to type in and a log to read them
+- The realm's time and weather from the host (ClockTime), so day and night match
+- Npcs from the host: spawned, moved and removed by it near any player, streamed to clients (who spawn none)
+- Combat through the host: hits on npcs and players sent to it, health and deaths back, respawns
+- Items through the host: drops and pickups decided by it (one player gets a drop), crafting and inventories stay
+  each player's
+- Skills and projectiles: their casts sent, their effects shown on every machine
+- A client's character saved: where it was and what it carried in the host's realm (on the client, by the room's id,
+  or on the host)
+- A player joining a game in play: sent its npcs, drops and time, not just its edits
+- Checks on what clients send: edits in reach, blocks that exist, a rate limit
+- Rooms past the lan: join by an address, a relay or hole punching, room passwords, a player limit
+- Bandwidth: transforms quantized and only when changed, only what's near each player (interest), batched packets
+- Tests: a packet loss flag (drop a share of datagrams, reliable packets still arrive), three processes
 
 # Engine and Refactors
 - Events: StreamEndEvent (and other function events) to observers

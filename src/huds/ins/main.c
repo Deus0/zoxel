@@ -13,6 +13,24 @@ byte tooltip_event_zoxel_header(ecs* world, const TooltipEventData *data) {
 // extern from events
 extern void button_event_new_game(ecs*, ClickEventData);
 
+// buttons sub modules add to the main menu, after New Game (huds/net's Multiplayer)
+typedef struct {
+    const char* text;
+    const char* tooltip;
+    void (*on_click)(ecs*, ClickEventData);
+} MainMenuButton;
+#define main_menu_buttons_max 4
+MainMenuButton main_menu_buttons[main_menu_buttons_max];
+byte main_menu_buttons_count = 0;
+
+void add_main_menu_button(const char* text, const char* tooltip, void (*on_click)(ecs*, ClickEventData)) {
+    if (main_menu_buttons_count >= main_menu_buttons_max) {
+        zox_loge("too many main menu buttons, [%s] not added", text);
+        return;
+    }
+    main_menu_buttons[main_menu_buttons_count++] = (MainMenuButton) { text, tooltip, on_click };
+}
+
 // List Menus adjust to the menu size
 entity spawn_main_menu(
     ecs *world,
@@ -46,7 +64,7 @@ entity spawn_main_menu(
         label_exit = "Exit";
     }
     int elements_count = 0;
-    SpawnListElement elements[4];
+    SpawnListElement elements[4 + main_menu_buttons_max];
     byte can_load = has_save_game_directory(game_name);
     byte can_exit = 1;
 #if defined(zox_android) || defined(zox_web)
@@ -62,6 +80,12 @@ entity spawn_main_menu(
         .text = label_new,
         .on_click = { &button_event_new_game },
     };
+    for (byte i = 0; i < main_menu_buttons_count; i++) {
+        elements[elements_count++] = (SpawnListElement) {
+            .text = main_menu_buttons[i].text,
+            .on_click = { main_menu_buttons[i].on_click },
+        };
+    }
     elements[elements_count++] = (SpawnListElement) {
         .text = label_options,
         .on_click = { &button_event_menu_options },
@@ -119,6 +143,12 @@ entity spawn_main_menu(
             world,
             b2,
             "New Game");
+        for (byte k = 0; k < main_menu_buttons_count; k++) {
+            const entity button = spawned[j++];
+            if (main_menu_buttons[k].tooltip) {
+                zox_add_tooltip_text(world, button, main_menu_buttons[k].tooltip);
+            }
+        }
         entity b3 = spawned[j++];
         zox_add_tooltip_text(
             world,

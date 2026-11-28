@@ -30,6 +30,9 @@ byte zox_disable_screen_fader = 0;
 #ifdef zox_tests
     #include "tst/_.c"
 #endif
+#ifndef zox_disable_net
+    #include "net/_.c"
+#endif
 
 void import_huds(ecs* world) {
     zox_module(huds);
@@ -54,5 +57,8 @@ void import_huds(ecs* world) {
     });
 #ifdef zox_tests
     zox_tsts_huds(world);
+#endif
+#ifndef zox_disable_net
+    zox_add_module(hudsnet);
 #endif
 }

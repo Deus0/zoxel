@@ -123,8 +123,9 @@ void terrain_item_drop_system(iter* it) {
         const BlockLinks* blocks = zox_get(realm, BlockLinks);
         for (int j = drops->count - 1; j >= 0; j--) {
             VoxelNodeUpdate update = drops->ptr[j];
-            // flowing water's own edits (filling, draining) drop nothing
-            if (update.state != zox_voxel_queue_post || update.flowed) {
+            // flowing water's own edits (filling, draining) drop nothing, nor its room's (the player who broke it
+            //  got the drop, on its own machine)
+            if (update.state != zox_voxel_queue_post || update.flowed || update.origin == zox_voxel_origin_net) {
                 continue;
             }
             byte voxel = update.old_value;

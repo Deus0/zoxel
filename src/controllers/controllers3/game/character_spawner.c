@@ -116,7 +116,8 @@ entity game_start_player_new(
     float terrain_scale = zox_getv(terrain, BlockScale);
     float3 camera_position = zox_getv(camera, Position3D);
     int3 camera_block_position = real_position_to_block_position(camera_position, terrain_scale);
-    lint character_seed = seed_rand(realm_seed);
+    // a player in a room has its own seed (networking/peers), others' bodies are made from it too
+    lint character_seed = zox_has(player, Seed) ? zox_getv(player, Seed) : seed_rand(realm_seed);
     TerrainPlace placer;
     // a respawn at its bed (HomePosition, a respawn point) if its chunk is there, else the ground near the camera
     const byte has_home = at_home && zox_has(player, HomePosition);

@@ -221,6 +221,10 @@ nohud_tests=(sky_clouds sky_day head_camera town_view held_item held_block held_
 aesthetic_tests=(aesthetic_town aesthetic_particles)
 # tests that compare pictures across a change: the same world every run (seed 666, zox_tst_seed overrides it), a
 #   random one gave them other weather and effects to differ by
+# two processes: each runs with its <name>_client beside it (a second game, its own log), both must pass; they meet on
+#   a net port of their own (--net-port), not a game hosting on the machine
+paired_tests=(network_pair)
+net_port="${zox_tst_net_port:-23460}"
 seeded_tests=(gpu_restore_game move_feel move_feel_10fps move_feel_turn)
 run_game() {
     local tst="$1"
@@ -234,6 +238,7 @@ run_game() {
     [[ " ${perf_tests[*]} " == *" ${tst} "* && "${name}" != "all" && ${user_size} == "0" ]] && perf_scale=1
     [[ ${perf_scale} == "1" ]] && test_args+=(--far 8)
     [[ " ${nohud_tests[*]} " == *" ${tst} "* ]] && test_args+=(--nohud)
+    [[ " ${paired_tests[*]} " == *" ${tst%_client} "* ]] && test_args+=(--net-port "${net_port}")
     local seconds="${timeout_seconds}"
     # far lods load and stream a while: room for them
     [[ " ${far_tests[*]} " == *" ${tst} "* || ${perf_scale} == "1" ]] && seconds=$(( timeout_seconds > 600 ? timeout_seconds : 600 ))
@@ -388,8 +393,29 @@ run_tst() {
     local tst="$1"
     local log="${log_dir}/${tst}.log"
     echo "> tst [${tst}]"
+    # a paired test's client, a second game beside it
+    local partner_pid=""
+    local partner="${tst}_client"
+    local partner_log="${log_dir}/${partner}.log"
+    if [[ " ${paired_tests[*]} " == *" ${tst} "* ]]; then
+        echo "> tst [${partner}], beside it"
+        run_game "${partner}" "${partner_log}" > /dev/null &
+        partner_pid=$!
+    fi
     run_game "${tst}" "${log}"
     local code=$?
+    if [[ -n "${partner_pid}" ]]; then
+        wait "${partner_pid}"
+        local partner_code=$?
+        if [[ ${partner_code} != "0" ]] || ! grep -aq "\[tst\] \[${partner}\] PASSED" "${partner_log}"; then
+            echo "    !! its client failed [${partner_code}], log [${partner_log#${root}/}]"
+            grep -a "\[tst\]" "${partner_log}" | tail -n 5 | sed 's/^/    | /'
+            cp "${partner_log}" "${log_dir}/${partner}_failed_$(date +%H%M%S).log"
+            [[ ${code} == "0" ]] && code=4
+        else
+            grep -a "\[tst\] \[${partner}\]" "${partner_log}" | tail -n 1 | sed 's/^/    /'
+        fi
+    fi
     if [[ ${gdb} == "1" ]]; then
         # gdb's exit code isn't the game's
         code=1
@@ -459,7 +485,12 @@ if [[ "${name}" != "all" ]]; then
 else
     # README captures are run on demand through bsh/tools/view_town.sh and view_particles.sh; home_door_glow is a
     #   tool, a whole game to check by hand (tst dark_last_step is its minimal case)
-    tsts=("${lints[@]}" $(list_tsts | grep -vxF -e aesthetic_town -e aesthetic_particles -e home_door_glow))
+    # a paired test's client runs beside it, not alone
+    partners=()
+    for paired in "${paired_tests[@]}"; do
+        partners+=(-e "${paired}_client")
+    done
+    tsts=("${lints[@]}" $(list_tsts | grep -vxF -e aesthetic_town -e aesthetic_particles -e home_door_glow "${partners[@]}"))
 fi
 if [[ ${#tsts[@]} == 0 ]]; then
     echo "!! no tests found, see [tst/list.log]"

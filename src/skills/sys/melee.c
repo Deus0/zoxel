@@ -164,7 +164,7 @@ void melee_hit(ecs* world, entity e, entity user) {
             }
             // finally remove from chunk
             zox_muter(chunk, VoxelNodeQueue, queue);
-            a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = 0, .pos = positionl });
+            a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = 0, .pos = positionl, .origin = zox_voxel_origin_player });
         } else {
             if (!zox_valid(world_block)) {
                 // create health entity

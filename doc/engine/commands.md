@@ -102,6 +102,8 @@ To record what the game plays: `SDL_AUDIO_DRIVER=disk`, the mix goes to `sdlaudi
 | `--client` | client mode | networking |
 | `--online` / `--offline` | networking on / off | networking |
 | `--lan` | connect to the local ip | networking |
+| `--net-port <n>` | the first host port (hosts take the first free of it and the 7 after, clients ask them all), 12346 | networking |
+| `--fake-packets` | the old test sender: random packets every 3 seconds to each connection (off by default) | networking |
 
 ## Tests and Debugging
 
