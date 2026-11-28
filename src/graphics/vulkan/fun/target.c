@@ -13,10 +13,18 @@ VkFormat vulkan_pick_depth_format() {
 }
 
 // the window's format: 8 bits a channel, not srgb (colors look as they do on gl)
-// a window on an hdr screen (sdl says, zox_hdr_screen) and the colour space extension: hdr10 or scrgb can be asked of
-//  it; a compositor offers hdr10 to an sdr screen's window too, not shown as hdr (tests ask offscreen)
+// hdr output can be on when the window's surface offers hdr10 or scrgb, as games ask the swapchain (not the os: sdl's
+//  hdr flag, zox_hdr_screen, was never set on an hdr pc, the setting stayed greyed, play test 2026-11-28); sdl's is kept
+//  for its headroom only. Offscreen (tests) it's always there
 static inline byte zox_gpu_hdr_output_supported() {
-    return !vk_surface || (vk_hdr_colour_spaces && zox_hdr_screen);
+    return !vk_surface || (vk_hdr_colour_spaces && vk_hdr_offered);
+}
+
+// a surface format that's hdr output: hdr10 (10 bits, st2084) or scrgb (half floats, linear extended srgb)
+static inline byte vulkan_format_hdr(VkSurfaceFormatKHR format) {
+    return ((format.format == VK_FORMAT_A2B10G10R10_UNORM_PACK32 || format.format == VK_FORMAT_A2R10G10B10_UNORM_PACK32)
+        && format.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT) ||
+        (format.format == VK_FORMAT_R16G16B16A16_SFLOAT && format.colorSpace == VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT);
 }
 
 VkSurfaceFormatKHR vulkan_pick_surface_format() {
@@ -27,11 +35,13 @@ VkSurfaceFormatKHR vulkan_pick_surface_format() {
     VkSurfaceFormatKHR chosen = formats[0];
     // what the screen offers (--verbose): hdr output needs a float or 10 bit format in an hdr colour space
     //  (doc/plans/hdr.md B0): 1000104002 scrgb linear, 1000104008 hdr10 pq, 0 srgb
+    vk_hdr_offered = 0;
     for (uint i = 0; i < count; i++) {
         zox_logv("[vulkan] surface format [%i] colour space [%i]", formats[i].format, formats[i].colorSpace);
+        vk_hdr_offered |= vulkan_format_hdr(formats[i]);
     }
     // hdr asked for (--hdr) on an hdr screen: hdr10 in 10 bits, else scrgb in half floats, else sdr (zox_hdr_output
-    //  says which); an sdr screen's window is offered hdr10 too (its compositor's), not taken
+    //  says which)
     zox_hdr_output = zox_hdr_output_asked == zox_hdr_output_canvas ? zox_hdr_output_canvas : zox_hdr_output_off;
     const byte asked = zox_hdr_output_asked == zox_hdr_output_hdr10 && zox_gpu_hdr_output_supported();
     for (uint i = 0; i < count && asked; i++) {
@@ -54,7 +64,7 @@ VkSurfaceFormatKHR vulkan_pick_surface_format() {
         return chosen;
     }
     if (zox_hdr_output_asked == zox_hdr_output_hdr10) {
-        zox_log("- vulkan hdr output: %s, sdr", asked ? "the screen offers no hdr10 or scrgb" : "the screen isn't in hdr");
+        zox_log("- vulkan hdr output: the screen offers no hdr10 or scrgb, sdr");
     }
     for (uint i = 0; i < count; i++) {
         if (formats[i].format == VK_FORMAT_B8G8R8A8_UNORM || formats[i].format == VK_FORMAT_R8G8B8A8_UNORM) {

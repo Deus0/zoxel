@@ -15,6 +15,7 @@ VkResult (*vk_pick_physical_with)(VkPhysicalDevice* physical) = NULL;
 VkResult (*vk_create_device_with)(VkPhysicalDevice physical, const VkDeviceCreateInfo* info, VkDevice* device) = NULL;
 byte vk_on_gpu;                 // not lavapipe (software)
 byte vk_hdr_colour_spaces;      // VK_EXT_swapchain_colorspace on: a surface lists its hdr colour spaces
+byte vk_hdr_offered;            // the window's surface offers hdr10 or scrgb (vulkan_pick_surface_format): HDR can be on
 
 // the target, its images with one depth buffer
 VkSwapchainKHR vk_swapchain;

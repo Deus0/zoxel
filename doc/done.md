@@ -1,6 +1,9 @@
 # Done
 
 ## 2026-11-28
+-x HDR stayed greyed on a pc with HDR on (vulkan): it waited for sdl's window hdr flag, which never came. It's usable
+  whenever the window's surface offers hdr10 or scrgb (vk_hdr_offered), as games ask the swapchain; sdl's flag only
+  gives the headroom. tst hdr_output_screen
 -x Pausing just after a resume lost the pause's vignette and blur: a new lerp didn't end one still running on the same
   value, the resume's slower lerp ended last and won. spawn_lerp_float ends a running one, found by the target's TweenLink (many);
   the pause's and a death's blur ease as lerps too (a set value was undone by a running lerp). tst tween_replace

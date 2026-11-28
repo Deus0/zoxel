@@ -149,9 +149,11 @@ tried and dropped: one brightness for all, no glowing liquids, a mesh and a syst
 **Built, vulkan (2026-11-27)**, blind: this screen reports sdr, so how it looks is for an hdr screen to judge.
 
 - **Setting `HDR`** (video tab, `--hdr` / `--nohdr`, saved): off by default; greyed (and off, whatever was saved or
-  passed) on gl, in xr, where vulkan has no `VK_EXT_swapchain_colorspace`, and while the window's screen isn't in hdr
-  (sdl's `SDL_PROP_WINDOW_HDR_ENABLED_BOOLEAN`, `zox_hdr_screen`): a compositor offers hdr10 to an sdr screen's window
-  too. It follows the screen as the game runs (a window moved, hdr turned on or off). Switched as the game runs: the swapchain made again, the frame's two passes made
+  passed) on gl, in xr, where vulkan has no `VK_EXT_swapchain_colorspace`, and while the window's surface offers no
+  hdr10 or scrgb format (`vk_hdr_offered`, as games ask the swapchain). Gating on sdl's
+  `SDL_PROP_WINDOW_HDR_ENABLED_BOOLEAN` (`zox_hdr_screen`) left it greyed on a pc with hdr on (2026-11-28); sdl's is
+  read for the headroom only, and a compositor may offer hdr10 to an sdr screen's window (its option shows there
+  too). It follows the screen as the game runs (a window moved, hdr turned on or off). Switched as the game runs: the swapchain made again, the frame's two passes made
   again when its format changes, pipelines keyed by the frame's format (`vk_pipeline_key.frame_format`).
 - **Swapchain** (`vulkan_pick_surface_format`): `A2B10G10R10` / `A2R10G10B10` in `HDR10_ST2084`, else
   `R16G16B16A16_SFLOAT` in `EXTENDED_SRGB_LINEAR` (scrgb, windows'), else sdr as before; `zox_hdr_output` says which.
@@ -187,7 +189,7 @@ tried and dropped: one brightness for all, no glowing liquids, a mesh and a syst
   The tonemap's shoulder moves out to the headroom instead of 1.
 - **Calibration**: the two handled slider sets paper white (the ui's and SDR content's brightness) and peak (the
   tonemap's top), shown over a test image, as console games' HDR screens.
-- SDL3: `SDL_PROP_DISPLAY_HDR_ENABLED_BOOLEAN` to offer it (else the HDR toggle is greyed), `SDL_PROP_WINDOW_HDR_ENABLED_BOOLEAN` and the headroom
+- SDL3: the headroom (`SDL_PROP_WINDOW_HDR_HEADROOM_FLOAT`, `SDL_PROP_WINDOW_HDR_ENABLED_BOOLEAN`)
   each frame (it changes when HDR is toggled or the window moves screens). A setting, `--hdr` / `--nohdr`.
 - gl later, if ever (EGL colour space extensions are patchy); android/xr later.
 
