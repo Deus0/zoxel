@@ -50,7 +50,7 @@ Components added, removed or changed in shape between builds still load (the dic
 4. **The file is an append log.** Changes append; nothing is rewritten mid play. On load entries apply in order, the
    last for a key and save id wins. Compaction rewrites a file with only the live entries when it's over twice their
    size: on load, at despawn or a game's end.
-5. **Lod and kind pick components, not code.** Each saved component has a `SaveLod`; a far root writes only
+5. **Lod and kind pick components, not code.** Each saved component has a lod in the saves list; a far root writes only
    what it still simulates (its transform). A root tagged `SaveTransform` writes only its transform whatever its lod
    (monsters: the rest regenerates from their seed); bosses and pets don't have it and save everything. Later,
    headless simulation of outer chunks uses the same entries, fewer components written.
