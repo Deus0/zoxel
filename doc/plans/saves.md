@@ -33,7 +33,7 @@ components, no format change, no code in saves.
 | `Saved` | a tag on a component's own entity: `zox_add_tag(zox_id(Quantity), Saved)`, a line in its module | saves/com |
 | `SaveLod` | a byte on a component's entity: the highest `SimulationLod` it's still written at (none: 0) | saves/com |
 | `SaveFns` | on a component's entity, rare: a write and read fn where raw bytes won't do (transforms) | saves/com |
-| `components.txt` | a realm's table of saved component names (flecs paths), the index each file uses | a realm file |
+| `components.txt` | the dictionary of saved components (names), loaded and matched to ids at game start | a realm file |
 | `SaveDirty` | an entity with changes to write (nf tag) | saves/com, exists |
 | `SaveBuffer` | bytes waiting on a root, with a lock (children write into it from workers) | saves/com |
 | `SimulationLod` | a byte, by distance like `TunkLod`, 0 full | core (src/_/com) |
@@ -62,9 +62,14 @@ components, no format change, no code in saves.
 entry   key (2 bytes), save id (1 byte), size (1 byte), size bytes
 ```
 
-- Save id: the component's index in the realm's `components.txt` (its flecs path, a line each), the same way
-  blocks.txt keeps block indices. Flecs ids change between builds and with module order; names don't. A component
-  newly tagged gets the next line; one renamed or untagged is skipped on load (a warning), the save still reads.
+- Save id: the component's index in the realm's `components.txt`, the dictionary of every saved component (its
+  flecs path, a line each). Flecs ids change between builds and with module order; names don't.
+- The dictionary is loaded once, when the game starts (the realm loads), and matched by name to this build's
+  components into two arrays: save id to flecs id (reading) and flecs id to save id (writing, by the saved list's
+  order). After that every entry is an array lookup, no names, no searching.
+- A component newly tagged `Saved` is appended to the dictionary then (the next id), and the file rewritten; ids
+  already given never move. A name with no component in this build maps to nothing: its entries are skipped on load
+  (one warning per name), the rest of the save reads.
 
 - An npc home file prefixes each entry with the npc's slot in that home (1 byte).
 - Reading an entity: for each id in the saved list (a query of `Saved` component entities, kept up to date), check
