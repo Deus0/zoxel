@@ -1,12 +1,12 @@
-// a new lerp of a target's component ends one still running on it (it ended, it's deleted, it writes no more): a pause
-//  then a resume quickly had both run, the slower one's value won (a paused camera back to the game's vignette)
+// a new lerp of a target's component ends one still running on it (its TweenLink, it ended, deleted, writes no
+//  more): a pause then a resume quickly had both run, the slower one's value won (a paused camera back to the game's
+//  vignette); an ended tween's deleted, its link goes with it
 static inline void lerp_float_end_running(ecs* world, entity target, entity id) {
-    zox_each_begin(LerpFloatTo);
-    if (zox_has(e, AnimationTarget) && zox_getv(e, AnimationTarget) == target &&
-        zox_getv(e, AnimationTargetComponent) == id && !zox_has(e, AnimationEnded)) {
-        zox_add(e, AnimationEnded);
+    zox_each_link(world, target, TweenLink, tween) {
+        if (zox_getv(tween, AnimationTargetComponent) == id && !zox_has(tween, AnimationEnded)) {
+            zox_add(tween, AnimationEnded);
+        }
     }
-    zox_each_end();
 }
 
 entity spawn_lerp_float(ecs* world, entity target, entity id, float from, float to, double length) {
@@ -19,6 +19,7 @@ entity spawn_lerp_float(ecs* world, entity target, entity id, float from, float 
     zox_setv(e, AnimationDuration, length);
     zox_setv(e, LerpFloatFrom, from);
     zox_setv(e, LerpFloatTo, to);
+    zox_link(world, target, TweenLink, e);
     return e;
 }
 

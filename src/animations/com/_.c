@@ -36,6 +36,7 @@ zoxc_float(ShakeStrength);
 zoxc_float3(ShakeOrigin);   // targets position without shake
 zoxc_float3(ShakeOffset);   // offset applied last frame
 zox_tag(ShakeLink);         // target -> its active shake
+zox_tag(TweenLink);         // target -> its running tweens (many: a float each, spawn_lerp_float ends one it replaces)
 
 void zox_components_animations(ecs* world) {
     zoxd_tag(Idling);
@@ -80,4 +81,5 @@ void zox_components_animations(ecs* world) {
     zoxd_float3(ShakeOrigin);
     zoxd_float3(ShakeOffset);
     zoxd_nf_link(ShakeLink);
+    zoxd_nf_links(TweenLink);
 }

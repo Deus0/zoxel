@@ -1,4 +1,4 @@
-// tst: tween_replace, a new tween of a target's float ends one still running on it (ins/_.c lerp_float_end_running)
+// tst: tween_replace, a new tween of a target's float ends one still running on it (its TweenLink, ins/_.c)
 //  - a slow tween to 1 over 4s, then a quick one to 5 over 0.5s: sampled past both ends, the value is the quick one's
 //  - before: both ran, the slow one ended last and its 1 won (pausing just after a resume: the camera's vignette and
 //    blur went back to the game's while paused, play test 2026-11-28)
