@@ -1,6 +1,12 @@
 # Done
 
 ## 2026-11-28
+-x Resizing the game with options open moved its list and scrollbar below the window: the layout sized the shown tab's
+  scrollview as the whole body, left where it was under the tab strip. A tabs window is body > strip, pages >
+  scrollviews now; pages fills the body under the strip and the shown tab fills pages (window_tab_pages_fit), a tab
+  shown lays its window out again. Two bugs it showed: game menus' scrollbars were scaled by ui_scale twice (90 pixels
+  at scale 3, the window grew to fit it), and the layout counted a gap after the last row (a row fewer than its spawn).
+  tst options_resize
 -x A window's title vanished as it shrank and never came back: text_fit_system deleted its glyphs on a font change but
   didn't refresh the text, so glyph_spawn_system (on Update) only respawned them when something else refreshed it. It
   adds Refresh now; tst window_title_fit checks the title and its glyphs shown once widened

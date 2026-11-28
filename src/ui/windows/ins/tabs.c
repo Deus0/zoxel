@@ -1,5 +1,7 @@
 // A window of tabs: a strip of tab buttons over its body, a list for each tab (a scrollview each, spawned with the
 //  window), one shown at a time; picking a tab hides the others, nothing respawns (tst options_tabs)
+//  - body > strip, pages > a scrollview per tab: pages fills the body under the strip, the shown tab fills pages (sys/
+//    layout.c window_tab_pages_fit), a resized window keeps them under the strip (tst options_resize)
 //  - its tab buttons (TabButton) target their tab's scrollview (Target), the strip is ActiveSingle: the picked one's
 //    active outline, the last one's off (interaction/sys/link.c)
 //  - hidden: RenderDisabled down its scrollview, unseen and not raycast or navigated to (todo: a tag)
@@ -50,6 +52,7 @@ static inline void window_tabs_show(ecs* world, entity strip, entity tab) {
             }
             if (button == tab && zox_valid(window) && zox_valid(view)) {
                 zox_set_link(world, window, ScrollviewLink, view);
+                zox_add(window, Dirty);     // laid out again: it fits pages (resized while it was hidden)
             }
         }
     }
@@ -118,7 +121,7 @@ entity2 spawn_window_tabs(
         return (entity2) { 0, 0 };
     }
     const byte2 header_padding = (byte2) { 10 * ui_scale, 4 * ui_scale };
-    const byte scrollbar_width = 10 * ui_scale;
+    const byte scrollbar_width = window_list_bar_width * ui_scale;     // drawn, the view scales it
     // each tab's list, and the biggest
     SpawnList lists[tabs_count];
     int2 list_sizes[tabs_count], scrollview_sizes[tabs_count];
@@ -168,6 +171,11 @@ entity2 spawn_window_tabs(
     zox_set_unique_name(strip, "tabs");
     zox_add(strip, ActiveSingle);
     zox_set(strip, ClickEvent, { on_tab.value });
+    // the tabs' pages under it, their scrollviews in it
+    const int2 pages_size = { size.x, size.y - strip_height };
+    const entity pages = spawn_uic(world, prefab_element_frame, body, float2_half, (int2) { 0, -strip_height / 2 },
+        pages_size, pages_size, (color) { 0, 0, 0, 0 }, (color) { 0, 0, 0, 0 });
+    zox_set_unique_name(pages, "pages");
     // the buttons evenly across it, by their widths
     int width = 0;
     for (byte t = 0; t < tabs_count; t++) {
@@ -176,11 +184,10 @@ entity2 spawn_window_tabs(
     const int gap = (size.x - width) / (tabs_count + 1);
     int x = gap;
     for (byte t = 0; t < tabs_count; t++) {
-        // its list, top aligned under the strip
-        const int top = size.y / 2 - strip_height;
-        const int2 at = { 0, top - scrollview_sizes[t].y / 2 };
-        const entity2 view = spawn_window_list_view(world, canvas, body, at, lists[t], list_sizes[t],
-            scrollview_sizes[t], scrollbars[t], scrollbar_width, alignment, tab_spawned ? tab_spawned[t] : NULL);
+        // its list, top aligned in pages
+        const int2 at = { 0, pages_size.y / 2 - scrollview_sizes[t].y / 2 };
+        const entity2 view = spawn_window_list_view(world, canvas, pages, at, lists[t], list_sizes[t],
+            scrollview_sizes[t], scrollbars[t], window_list_bar_width, alignment, tab_spawned ? tab_spawned[t] : NULL);
         const int button_width = strlen(tab_names[t]) * font_size + button_padding.x * 2;
         const entity2 button = spawn_button(world, prefab_button, strip, tab_names[t], (int2) { x + button_width / 2, 0 },
             int2_zero, (float2) { 0, 0.5f }, zox_alignment_centre, font_size, button_padding, button_fill,

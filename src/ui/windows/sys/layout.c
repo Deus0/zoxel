@@ -276,6 +276,35 @@ static void window_canvas_fit(ecs* world, entity window, int2* size) {
     }
 }
 
+// a tabs window's pages (its scrollview's parent, not its body: ins/tabs.c): it fills the body under the strip (the
+//  body's other children), the shown tab's scrollview fills it; returns its size, the body's if it has none
+static int2 window_tab_pages_fit(ecs* world, entity body, entity scrollview, int2 body_size) {
+    const entity pages = zox_valid(scrollview) ? zox_get_parent(world, scrollview) : 0;
+    if (!pages || pages == body || !zox_has(pages, LayoutSize)) {
+        return body_size;
+    }
+    int strip = 0;
+    iter it = zox_children(world, body);
+    while (zox_children_next(it)) {
+        for (int i = 0; i < it.count; i++) {
+            if (it.entities[i] != pages && zox_has(it.entities[i], LayoutSize)) {
+                strip = int_max(strip, zox_getv(it.entities[i], LayoutSize).y);
+            }
+        }
+    }
+    const int2 size = { body_size.x, int_max(1, body_size.y - strip) };
+    if (!int2_equals(zox_getv(pages, LayoutSize), size)) {
+        zox_setv(pages, LayoutSize, size);
+        zox_setv(pages, LayoutPosition, ((int2) { 0, -strip / 2 }));
+        zox_add(pages, LayoutSizeDirty);
+    }
+    if (!int2_equals(zox_getv(scrollview, LayoutPosition), int2_zero)) {
+        zox_setv(scrollview, LayoutPosition, int2_zero);
+        zox_add(scrollview, LayoutSizeDirty);
+    }
+    return size;
+}
+
 static void window_layout(ecs* world, entity window, int2 size) {
     const entity header = zox_get_child_by_id(world, window, zox_id(Header));
     const entity body = zox_get_child_by_id(world, window, zox_id(WindowBody));
@@ -311,9 +340,10 @@ static void window_layout(ecs* world, entity window, int2 size) {
     window_resize_handles_fit(world, window, size);
     const int2 header_size = { size.x, header_height };
     const int2 body_size = { size.x, int_max(1, size.y - header_size.y - footer_height - search_height) };
+    const int2 view_size = window_tab_pages_fit(world, body, scrollview, body_size);
     if (int2_equals(zox_getv(body, LayoutSize), body_size) &&
         (!zox_valid(scrollview) || !zox_has(scrollview, LayoutSize) ||
-            int2_equals(zox_getv(scrollview, LayoutSize), body_size))) {
+            int2_equals(zox_getv(scrollview, LayoutSize), view_size))) {
         return;     // already fits, its scroll view too
     }
     zox_setv(header, LayoutSize, header_size);
@@ -334,12 +364,12 @@ static void window_layout(ecs* world, entity window, int2 size) {
     if (!zox_valid(scrollview)) {
         return;
     }
-    zox_setv(scrollview, LayoutSize, body_size);
+    zox_setv(scrollview, LayoutSize, view_size);
     const entity list = zox_get_link(world, scrollview, ListUILink);
     const entity scrollbar = zox_get_child_by_id(world, scrollview, zox_id(Scrollbar));
     scrollview_fit_vertical_bar(world, scrollview, scrollview_bar_size(world, scrollview, 1));
     if (zox_valid(list)) {
-        scrollview_fit_list_size(world, list, body_size, scrollview_bar_size(world, scrollview, 0),
+        scrollview_fit_list_size(world, list, view_size, scrollview_bar_size(world, scrollview, 0),
             scrollview_bar_size(world, scrollview, 1));
         if (grid) {
             zox_add(list, ListDirty);
@@ -351,8 +381,10 @@ static void window_layout(ecs* world, entity window, int2 size) {
         }
         const byte2 padding = zox_getv(list, TextPadding);
         const byte2 margins = zox_getv(list, ListMargins);
-        const int row = int_max(1, zox_getv(list, ElementFontSize) + 2 * padding.y + zox_getv(list, ListPadding).y);
-        const int visible = int_clamp((body_size.y - 2 * margins.y) / row, 1, 255);
+        // as its spawn (calculate_list_size): rows and a gap between each, none after the last
+        const int gap = zox_getv(list, ListPadding).y;
+        const int row = int_max(1, zox_getv(list, ElementFontSize) + 2 * padding.y + gap);
+        const int visible = int_clamp((view_size.y - 2 * margins.y + gap) / row, 1, 255);
         zox_setv(list, ListVisible, visible);
         if (zox_has(list, VirtualList)) {
             zox_add(list, Dirty);

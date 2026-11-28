@@ -122,7 +122,11 @@ static inline SpawnList window_list_data(SpawnListElement* elements, byte count,
     };
 }
 
+// a game menu's list's bar width, before ui_scale (spawn_scrollview scales it)
+#define window_list_bar_width 10
+
 // a scrollview and its list in a window's body (at position in it), linked both ways; returns the scrollview, the list
+//  - scrollbar_width: before ui_scale, as spawn_scrollview's
 static inline entity2 spawn_window_list_view(ecs* world, entity canvas, entity body, int2 position,
     SpawnList list_data, int2 list_size, int2 scrollview_size, byte scrollbar_visible, byte scrollbar_width,
     byte alignment, entity* elements2)
@@ -170,7 +174,7 @@ entity3 spawn_window_list_on(
         return (entity3) { 0, 0, 0 };
     }
     const byte2 header_padding = (byte2) { 10 * ui_scale, 4 * ui_scale };
-    const byte scrollbar_width = 10 * ui_scale;
+    const byte scrollbar_width = window_list_bar_width * ui_scale;     // drawn, the view scales it
     SpawnList list_data = window_list_data(elements, elements_count, visible_count, list_font_size, padding);
     int2 list_size, scrollview_size, size;
     byte scrollbar_visible;
@@ -180,7 +184,7 @@ entity3 spawn_window_list_on(
         header_font_size, header_padding, close_event.value);
     const entity e = e2.x;
     const entity2 view = spawn_window_list_view(world, canvas, e2.z, int2_zero, list_data, list_size, scrollview_size,
-        scrollbar_visible, scrollbar_width, alignment, elements2);
+        scrollbar_visible, window_list_bar_width, alignment, elements2);
     zox_set_link(world, e, ScrollviewLink, view.x);
     // NOTE: Returns Window, List, Header
     return (entity3) { e, view.y, e2.y };

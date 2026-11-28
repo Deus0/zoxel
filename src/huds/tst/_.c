@@ -9,6 +9,7 @@
 #include "options.c"
 #include "options_tabs.c"
 #include "options_disabled.c"
+#include "options_resize.c"
 #include "scroll.c"
 #include "exit.c"
 #include "list.c"
@@ -70,6 +71,8 @@ void zox_tsts_huds(ecs* world) {
     zox_tst_set_setup("list_order", NULL, 1);
     zox_tst_add("options_tabs", zox_tst_options_tabs_ready, zox_tst_options_tabs_check, 60);
     zox_tst_set_setup("options_tabs", NULL, 1);
+    zox_tst_add("options_resize", zox_tst_options_resize_ready, zox_tst_options_resize_check, 60);
+    zox_tst_set_setup("options_resize", NULL, 1);
     zox_tst_add("ui_layout", zox_tst_ui_layout_ready, zox_tst_ui_layout_check, 90);
     zox_tst_set_setup("ui_layout", NULL, 1);
     zox_tst_add("options_disabled", zox_tst_options_disabled_ready, zox_tst_options_disabled_check, 60);
