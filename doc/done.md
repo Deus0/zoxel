@@ -1,6 +1,10 @@
 # Done
 
 ## 2026-11-28
+-x A dialogue window resized pushed its text out: the text kept its spawn place and wrap. It sits at its body's top
+  left now, and when the body is laid out (LayoutSizeDirty) dialogue_ui_layout_event fits its box and wraps the line
+  said again, typed as far as it was. Its first version crashed right clicking an npc (the body's first layout came
+  before the text's components), caught by game test npc_talk. tst dialogue_resize
 -x hierarchy_refresh_system was main thread out of habit (it only adds Dirty): multithreaded in zoxp_update now, over
   the hierarchy's list. Applied at the merge, it showed a leaf's fold arrow: the virtual list's slot event showed a
   slot's children after the hierarchy's had hidden its arrow; it leaves the arrow to the owner now

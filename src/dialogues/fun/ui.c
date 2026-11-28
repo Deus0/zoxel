@@ -51,3 +51,12 @@ void on_closed_dialogue_ui(ecs* world, ClickEventData data) {
     // exit tree when closed window
     zox_add(runner, TriggerExit);
 }
+
+// a speech line wrapped to its text box's width, cut to its rows (... if it doesn't fit), into out
+static inline void dialogue_text_wrap(ecs* world, entity text_ui, const char* text, char* out, int size) {
+    snprintf(out, size, "%s", text);
+    if (zox_has(text_ui, TextWrap)) {
+        text_wrap(out, text_columns(world, text_ui));
+        text_truncate(out, text_rows(world, text_ui));
+    }
+}

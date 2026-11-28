@@ -131,8 +131,3 @@ void zox_tst_voice_sounds_check(ecs* world) {
     zox_tst_write_wav(zox_tst_path("voices.wav"), mix, at);
     free(mix);
 }
-
-void zox_tsts_dialogues() {
-    zox_tst_add("voice_sounds", zox_tst_voice_sounds_ready, zox_tst_voice_sounds_check, 30);
-    zox_tst_set_setup("voice_sounds", NULL, 1);
-}

@@ -1,4 +1,6 @@
-// TODO: Spawn basic Window + Speech Text + Confirm Button
+// its speech's margin in its body, before ui_scale
+#define dialogue_text_margin 6
+
 entity spawn_dialogue_ui(
     ecs* world,
     entity canvas,
@@ -53,17 +55,10 @@ entity spawn_dialogue_ui(
     {
         entity parent = body;
         const char* text = "";
-        float2 position_anchor = float2_centre;
-        int2 text_margins = {
-            6 * ui_scale,
-            6 * ui_scale
-        };
-        int2 position = {
-            -size.x / 2,
-            size.y / 2
-        };
-        position.x += text_margins.x;
-        position.y -= text_margins.y;
+        // its body's top left: it stays there as the window resizes (dialogue_ui_layout_event fits its box)
+        float2 position_anchor = (float2) { 0, 1 };
+        int2 text_margins = int2_single(dialogue_text_margin * ui_scale);
+        int2 position = { text_margins.x, -text_margins.y };
         byte alignment = zox_alignment_top_left;
         byte2 padding = (byte2) {
             4 * ui_scale,
