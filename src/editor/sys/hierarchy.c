@@ -255,6 +255,7 @@ static void hierarchy_child_event(iter* it) {
 // the open hierarchy's list refreshes once a frame when its tree changed: its Dirty is applied at the merge, its
 //  observer respawns the rows there (multi threaded: it only adds a tag)
 void hierarchy_refresh_system(iter* it) {
+    zox_sys_on_begin();
     zox_sys_world();
     for (int i = 0; i < it->count; i++) {
         if (hierarchy_changed && it->entities[i] == hierarchy_list_open) {
@@ -262,4 +263,5 @@ void hierarchy_refresh_system(iter* it) {
             zox_add(it->entities[i], Dirty);
         }
     }
+    zox_sys_on_end();
 } zoxd_system(hierarchy_refresh_system);
