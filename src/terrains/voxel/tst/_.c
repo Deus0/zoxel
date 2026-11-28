@@ -7,6 +7,7 @@
 #include "water_splash.c"
 #include "dig_light.c"
 #include "glow_relight.c"
+#include "light_helpers.c"
 #include "glow_views.c"
 #include "sealed_dark.c"
 #include "block_frames.c"

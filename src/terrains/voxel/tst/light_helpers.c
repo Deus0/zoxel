@@ -1,0 +1,217 @@
+// tst helpers: chunk lighting, for tests that build something in a chunk and read its light (in the trees and in the
+//  meshes): sealed_dark, generated_dark, game test town_light
+//  - the room helpers are in glow_relight.c (zox_tst_room_settled: its lights settled, zox_tst_room_light, _set)
+//  - channels: zox_light_sky, zox_light_block, or zox_tst_light_both (the brighter, as meshes once read)
+#define zox_tst_light_both 255
+
+// a block's light by its terrain position, a channel's (or the brighter of both), 0 where no chunk is
+static inline byte zox_tst_light_at(ecs* world, entity terrain, int3 block, byte channel) {
+    byte3 local;
+    const entity chunk = terrain_chunk_local(world, terrain, block, &local);
+    if (!zox_valid(chunk)) {
+        return 0;
+    }
+    if (channel == zox_tst_light_both) {
+        return chunk_light_brightest(world, chunk, zox_getv(chunk, NodeDepth), local);
+    }
+    const LightOctree* lights = chunk_lights(world, chunk, channel);
+    return lights ? getv_LightOctree(lights, zox_getv(chunk, NodeDepth), local) : 0;
+}
+
+// a voxel on a box's shell (min to max, both in): a wall, its floor or its roof
+static inline byte zox_tst_box_shell(byte3 min, byte3 max, byte3 p) {
+    return p.x == min.x || p.x == max.x || p.y == min.y || p.y == max.y || p.z == min.z || p.z == max.z;
+}
+
+// a hollow box of value into a chunk: generated (straight into its voxels as a town's walls are, set_clean_VoxelNode,
+//  no edit: nothing darkened or relit) or else an edit (its VoxelNodeQueue, as a player builds)
+static inline void zox_tst_box_write(ecs* world, entity chunk, byte3 min, byte3 max, byte value, byte generated) {
+    const byte depth = zox_getv(chunk, NodeDepth);
+    spinlock* lock = generated ? zox_octree_lock(world, chunk) : NULL;
+    if (lock) {
+        zox_octree_lock_begin(lock);
+    }
+    VoxelNode* voxels = generated ? zox_getm(chunk, VoxelNode) : NULL;
+    for (byte x = min.x; x <= max.x; x++) for (byte y = min.y; y <= max.y; y++) for (byte z = min.z; z <= max.z; z++) {
+        const byte3 p = { x, y, z };
+        if (!zox_tst_box_shell(min, max, p)) {
+            continue;
+        }
+        if (generated) {
+            set_clean_VoxelNode(voxels, depth, p, value);
+        } else {
+            zox_tst_room_set(world, chunk, p, value, 0);
+        }
+    }
+    if (lock) {
+        zox_octree_lock_end(lock);
+    }
+}
+
+// a box's light: its shell's and its inside's brightest, and how many voxels over darklight
+typedef struct {
+    byte walls;
+    byte inside;
+    int walls_lit;
+    int inside_lit;
+    int inside_count;
+} zox_tst_box_light;
+
+static inline zox_tst_box_light zox_tst_box_lights(ecs* world, entity chunk, byte3 min, byte3 max, byte channel) {
+    zox_tst_box_light out = { 0 };
+    const byte depth = zox_getv(chunk, NodeDepth);
+    const LightOctree* lights = channel == zox_tst_light_both ? NULL : chunk_lights(world, chunk, channel);
+    for (byte x = min.x; x <= max.x; x++) for (byte y = min.y; y <= max.y; y++) for (byte z = min.z; z <= max.z; z++) {
+        const byte3 p = { x, y, z };
+        const byte light = channel == zox_tst_light_both ? chunk_light_brightest(world, chunk, depth, p) :
+            lights ? getv_LightOctree(lights, depth, p) : 0;
+        if (zox_tst_box_shell(min, max, p)) {
+            out.walls = light > out.walls ? light : out.walls;
+            out.walls_lit += light > darklight;
+        } else {
+            out.inside = light > out.inside ? light : out.inside;
+            out.inside_lit += light > darklight;
+            out.inside_count++;
+        }
+    }
+    return out;
+}
+
+// a chunk sent through its light stage, as its generation ends (GenerateChunk at zox_generate_terrain_sunlight: its
+//  lights cleared, sunbeams and its neighbours' light into it, lights3 generated.c); done once GenerateChunk's off
+static inline void zox_tst_chunk_light_stage(ecs* world, entity chunk) {
+    zox_setv(chunk, GenerateChunk, zox_generate_terrain_sunlight);
+}
+
+static inline byte zox_tst_chunk_light_stage_done(ecs* world, entity chunk) {
+    return !zox_has(chunk, GenerateChunk) || !zox_getv(chunk, GenerateChunk);
+}
+
+// a mesh face as drawn: its 4 corners in voxels (the chunk's, full detail), its brightest corner lights, sky's and
+//  blocks', and the chunk it's in
+typedef struct {
+    entity chunk;
+    int3 origin;        // its chunk's first voxel in the terrain
+    float3 corners[4];
+    byte sky;
+    byte block;
+} zox_tst_mesh_face;
+
+typedef void (*zox_tst_mesh_face_fun)(ecs* world, entity terrain, const zox_tst_mesh_face* face, void* data);
+
+// each face of a chunk's full detail meshes (shown, at the terrain's depth), read from what's drawn: gpu its vertex
+//  buffer and its vertex lights (a uint the sky's 4 corners, then blocks'), cpu its vertices and colours (r the sky's,
+//  g blocks'); returns the faces read
+static inline int zox_tst_chunk_mesh_faces(ecs* world, entity terrain, entity chunk, zox_tst_mesh_face_fun fun, void* data) {
+    const byte depth = zox_getv(terrain, NodeDepth);
+    const int side = octree_size(depth);
+    const int3 cp = zox_getv(chunk, ChunkPosition);
+    zox_tst_mesh_face face = { .chunk = chunk, .origin = { cp.x * side, cp.y * side, cp.z * side } };
+    const float block_scale = zox_getv(terrain, BlockScale);
+    entity meshes[zox_chunk_meshes_max];
+    const uint count = get_chunk_meshes(world, chunk, meshes);
+    int read = 0;
+    for (uint i = 0; i < count; i++) {
+        const entity mesh = meshes[i];
+        if (zox_has(mesh, Disabled) || zox_getv(mesh, RenderDepth) != depth) {
+            continue;
+        }
+        if (zox_has(mesh, GpuMesh)) {
+            if (!zox_getv(mesh, MeshRenderCount) || !zox_getv(mesh, VaoGPULink)) {
+                continue;
+            }
+            uint indices = 0;
+            if (!zox_gpu_storage_read(zox_getv(mesh, MeshCommandGPULink).x, 0, sizeof(uint), &indices)) {
+                continue;
+            }
+            uint n = indices / 6;
+            n = n > zox_getv(mesh, MeshFaceRoom) ? zox_getv(mesh, MeshFaceRoom) : n;
+            float4* vertices = n ? malloc((size_t) n * 4 * sizeof(float4)) : NULL;
+            uint* lights = n ? malloc((size_t) n * 4 * 2 * sizeof(uint)) : NULL;
+            if (vertices && lights &&
+                zox_gpu_storage_read(zox_getv(mesh, MeshGPULink).y, 0, (size_t) n * 4 * sizeof(float4), vertices) &&
+                zox_gpu_storage_read(zox_getv(mesh, ColorsGPULink), 0, (size_t) n * 4 * 2 * sizeof(uint), lights))
+            {
+                for (uint f = 0; f < n; f++) {
+                    face.sky = face.block = 0;
+                    for (byte k = 0; k < 4; k++) {
+                        const float4 v = vertices[f * 4 + k];
+                        face.corners[k] = (float3) { v.x, v.y, v.z };
+                        // each vertex holds its face's 4 corners, a byte each
+                        const byte s = (lights[f * 4 * 2] >> (k * 8)) & 255, b = (lights[f * 4 * 2 + 1] >> (k * 8)) & 255;
+                        face.sky = s > face.sky ? s : face.sky;
+                        face.block = b > face.block ? b : face.block;
+                    }
+                    fun(world, terrain, &face, data);
+                    read++;
+                }
+            }
+            free(vertices);
+            free(lights);
+            continue;
+        }
+        const MeshVertices* vertices = zox_has(mesh, MeshVertices) ? zox_get(mesh, MeshVertices) : NULL;
+        const MeshColors* colors = zox_has(mesh, MeshColors) ? zox_get(mesh, MeshColors) : NULL;
+        if (!vertices || !colors || colors->length < vertices->length) {
+            continue;
+        }
+        for (int f = 0; f < vertices->length / 4; f++) {
+            face.sky = face.block = 0;
+            for (byte k = 0; k < 4; k++) {
+                const float3 v = vertices->value[f * 4 + k];
+                face.corners[k] = (float3) { v.x / block_scale, v.y / block_scale, v.z / block_scale };
+                const color c = colors->value[f * 4 + k];
+                face.sky = c.r > face.sky ? c.r : face.sky;
+                face.block = c.g > face.block ? c.g : face.block;
+            }
+            fun(world, terrain, &face, data);
+            read++;
+        }
+    }
+    return read;
+}
+
+// a face's axis (its corners all alike along it, 3 if none) and the two cells either side of it, in the terrain:
+//  a cell of the face's side + along its axis is a, the other b
+static inline byte zox_tst_mesh_face_cells(const zox_tst_mesh_face* face, int3* a, int3* b) {
+    const float3* c = face->corners;
+    byte axis = 3;
+    for (byte i = 0; i < 3; i++) {
+        const float v = i == 0 ? c[0].x : i == 1 ? c[0].y : c[0].z;
+        byte same = 1;
+        for (byte k = 1; k < 4; k++) {
+            same &= (i == 0 ? c[k].x : i == 1 ? c[k].y : c[k].z) == v;
+        }
+        if (same) {
+            axis = i;
+        }
+    }
+    if (axis == 3) {
+        return 3;
+    }
+    const float3 mid = { (c[0].x + c[2].x) * 0.5f, (c[0].y + c[2].y) * 0.5f, (c[0].z + c[2].z) * 0.5f };
+    *a = (int3) { face->origin.x + (int) floorf(mid.x), face->origin.y + (int) floorf(mid.y), face->origin.z + (int) floorf(mid.z) };
+    *b = *a;
+    if (axis == 0) b->x -= 1;
+    else if (axis == 1) b->y -= 1;
+    else b->z -= 1;
+    return axis;
+}
+
+// the brightest of the 3x3 air cells in front of a face (its plane through front, across axis): a corner's light is
+//  an average of those, never brighter; a solid's light isn't seen (it lit corners beside it: tst generated_dark)
+static inline byte zox_tst_face_light_bound(ecs* world, entity terrain, int3 front, byte axis, byte channel) {
+    byte most = 0;
+    for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
+        int3 p = front;
+        if (axis == 0) { p.y += a; p.z += b; }
+        else if (axis == 1) { p.x += a; p.z += b; }
+        else { p.x += a; p.y += b; }
+        if (terrain_voxel_at(world, terrain, p) != 0) {
+            continue;
+        }
+        const byte l = zox_tst_light_at(world, terrain, p, channel);
+        most = l > most ? l : most;
+    }
+    return most;
+}

@@ -109,6 +109,13 @@ void zox_tsts_my_module() {
   model from 4 viewports on gray (`spawn_viewport_camera`, `CameraFilter`, see [src/models/tst/model_views.c](../src/models/tst/model_views.c)).
   `zox_tst_model_variants=1` shows a model group's first 4 variants side by side instead (i.e. `zox_tst_model=chook`).
 
+- **Chunk lighting**: [src/terrains/voxel/tst/light_helpers.c](../../src/terrains/voxel/tst/light_helpers.c), with the
+  room helpers in glow_relight.c: a block's light by channel (`zox_tst_light_at`), a hollow box written as an edit or
+  as generation writes (`zox_tst_box_write`), its walls' and inside's light (`zox_tst_box_lights`), a chunk's light
+  stage (`zox_tst_chunk_light_stage`), each drawn face with its corner lights, gpu or cpu (`zox_tst_chunk_mesh_faces`),
+  and the most light a face may have (`zox_tst_face_light_bound`). Start from the air chunk fixture (air_chunk.c), as
+  tst generated_dark does.
+
 ## Game tests
 
 A game test plays the game as a player would: a whole game, input, a flow through several modules (right click an

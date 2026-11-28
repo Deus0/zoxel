@@ -18,11 +18,7 @@ byte zox_tst_sdark_ready(ecs* world, byte floor) {
     if (zox_tst_sdark_stage == 0) {
         zox_tst_sdark_floor = floor;
         const byte bricks = zox_getv(zox_tst_air_block(world, zox_id(BlockBricks)), BlockIndex);
-        for (byte x = 4; x <= 10; x++) for (byte y = floor; y <= floor + 6; y++) for (byte z = 4; z <= 10; z++) {
-            if (!(x >= 5 && x <= 9 && y > floor && y < floor + 6 && z >= 5 && z <= 9)) {
-                zox_tst_room_set(world, chunk, (byte3) { x, y, z }, bricks, 0);
-            }
-        }
+        zox_tst_box_write(world, chunk, (byte3) { 4, floor, 4 }, (byte3) { 10, floor + 6, 10 }, bricks, 0);
         zox_tst_sdark_stage = 1;
         return 0;
     }
@@ -82,12 +78,7 @@ void zox_tst_sealed_dark_check(ecs* world) {
 //  - run: bash bsh/tst.sh generated_dark
 byte zox_tst_gdark_stage = 0;
 int zox_tst_gdark_settled = 0;
-#define zox_tst_gdark_floor 3
-
-static inline byte zox_tst_gdark_wall(byte x, byte y, byte z) {
-    const byte f = zox_tst_gdark_floor;
-    return !(x >= 5 && x <= 9 && y > f && y < f + 6 && z >= 5 && z <= 9);
-}
+static const byte3 zox_tst_gdark_min = { 4, 3, 4 }, zox_tst_gdark_max = { 10, 9, 10 };
 
 byte zox_tst_generated_dark_ready(ecs* world) {
     const entity chunk = zox_tst_streamed_air_chunk(world);
@@ -100,23 +91,14 @@ byte zox_tst_generated_dark_ready(ecs* world) {
             return 0;
         }
         const byte bricks = zox_getv(zox_tst_air_block(world, zox_id(BlockBricks)), BlockIndex);
-        const byte depth = zox_getv(chunk, NodeDepth);
-        spinlock* lock = zox_octree_lock(world, chunk);
-        zox_octree_lock_begin(lock);
-        VoxelNode* voxels = zox_getm(chunk, VoxelNode);
-        for (byte x = 4; x <= 10; x++) for (byte y = zox_tst_gdark_floor; y <= zox_tst_gdark_floor + 6; y++) for (byte z = 4; z <= 10; z++) {
-            if (zox_tst_gdark_wall(x, y, z)) {
-                set_clean_VoxelNode(voxels, depth, (byte3) { x, y, z }, bricks);
-            }
-        }
-        zox_octree_lock_end(lock);
-        zox_setv(chunk, GenerateChunk, zox_generate_terrain_sunlight);
+        zox_tst_box_write(world, chunk, zox_tst_gdark_min, zox_tst_gdark_max, bricks, 1);
+        zox_tst_chunk_light_stage(world, chunk);
         zox_tst_gdark_settled = 0;
         zox_tst_gdark_stage = 1;
         return 0;
     }
     zox_tst_waiting = "its light stage done and its lights settled";
-    if (zox_has(chunk, GenerateChunk) && zox_getv(chunk, GenerateChunk)) {
+    if (!zox_tst_chunk_light_stage_done(world, chunk)) {
         zox_tst_gdark_settled = 0;
         return 0;
     }
@@ -124,20 +106,12 @@ byte zox_tst_generated_dark_ready(ecs* world) {
 }
 
 void zox_tst_generated_dark_check(ecs* world) {
-    const entity chunk = zox_tst_air_found;
-    int walls = 0, inside = 0, walls_lit = 0, inside_lit = 0;
-    for (byte x = 4; x <= 10; x++) for (byte y = zox_tst_gdark_floor; y <= zox_tst_gdark_floor + 6; y++) for (byte z = 4; z <= 10; z++) {
-        const int light = zox_tst_room_light(world, chunk, (byte3) { x, y, z });
-        if (zox_tst_gdark_wall(x, y, z)) {
-            walls = light > walls ? light : walls;
-            walls_lit += light > darklight;
-        } else {
-            inside = light > inside ? light : inside;
-            inside_lit += light > darklight;
-        }
-    }
-    zox_log("[tst] generated_dark: walls brightest [%i] ([%i] lit), inside brightest [%i] ([%i] of 125 lit), darklight [%i]",
-        walls, walls_lit, inside, inside_lit, darklight);
-    zox_tst_check(walls <= darklight, "its walls hold light from before they were made: brightest [%i], [%i] lit", walls, walls_lit);
-    zox_tst_check(inside <= darklight, "its closed room is lit: brightest [%i], [%i] of 125 lit", inside, inside_lit);
+    const zox_tst_box_light box = zox_tst_box_lights(world, zox_tst_air_found, zox_tst_gdark_min, zox_tst_gdark_max,
+        zox_tst_light_both);
+    zox_log("[tst] generated_dark: walls brightest [%i] ([%i] lit), inside brightest [%i] ([%i] of [%i] lit), darklight [%i]",
+        box.walls, box.walls_lit, box.inside, box.inside_lit, box.inside_count, darklight);
+    zox_tst_check(box.walls <= darklight, "its walls hold light from before they were made: brightest [%i], [%i] lit",
+        box.walls, box.walls_lit);
+    zox_tst_check(box.inside <= darklight, "its closed room is lit: brightest [%i], [%i] of [%i] lit", box.inside,
+        box.inside_lit, box.inside_count);
 }

@@ -7,23 +7,6 @@
 //    so does removing the ground under one, or under grass and flowers (block_needs_ground)
 //  - main thread only: they write other chunks' queues
 
-// the chunk holding a world block position, and its local position there, 0 if it isn't loaded
-static inline entity terrain_chunk_local(ecs* world, entity terrain, int3 block, byte3* local) {
-    if (!zox_valid(terrain) || !zox_has(terrain, ChunkLinks)) {
-        return 0;
-    }
-    const byte depth = zox_getv(terrain, NodeDepth);
-    const int length = octree_size(depth);
-    const int3 chunk_position = block_position_to_chunk_position(block, depth);
-    const entity chunk = int3_hashmap_get(zox_get(terrain, ChunkLinks)->value, chunk_position);
-    if (!zox_valid(chunk) || !zox_has(chunk, VoxelNodeQueue)) {
-        return 0;
-    }
-    *local = (byte3) { block.x - chunk_position.x * length, block.y - chunk_position.y * length,
-        block.z - chunk_position.z * length };
-    return chunk;
-}
-
 // a voxel's world block position from its chunk
 static inline int3 chunk_block_position(ecs* world, entity chunk, byte3 local) {
     const int length = octree_size(zox_getv(chunk, NodeDepth));

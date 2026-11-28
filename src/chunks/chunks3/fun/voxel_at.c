@@ -1,3 +1,20 @@
+// the chunk holding a world block position, and its local position there, 0 if it isn't loaded
+static inline entity terrain_chunk_local(ecs* world, entity terrain, int3 block, byte3* local) {
+    if (!zox_valid(terrain) || !zox_has(terrain, ChunkLinks)) {
+        return 0;
+    }
+    const byte depth = zox_getv(terrain, NodeDepth);
+    const int length = octree_size(depth);
+    const int3 chunk_position = block_position_to_chunk_position(block, depth);
+    const entity chunk = int3_hashmap_get(zox_get(terrain, ChunkLinks)->value, chunk_position);
+    if (!zox_valid(chunk) || !zox_has(chunk, VoxelNodeQueue)) {
+        return 0;
+    }
+    *local = (byte3) { block.x - chunk_position.x * length, block.y - chunk_position.y * length,
+        block.z - chunk_position.z * length };
+    return chunk;
+}
+
 // the voxel at a world block position in a terrain, -1 if its chunk isn't loaded (its octree locked while read)
 //  - footsteps (the block underfoot), tests (the ground under the player)
 static inline int terrain_voxel_at(ecs* world, entity terrain, int3 block) {

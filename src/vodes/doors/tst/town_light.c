@@ -27,13 +27,13 @@ int zox_tst_tlight_home = 0;
 byte zox_tst_tlight_stage = 0;
 double zox_tst_tlight_time = 0;
 int zox_tst_tlight_over = 0, zox_tst_tlight_faces = 0, zox_tst_tlight_homes = 0;
-int zox_tst_tlight_outside[2];
+int zox_tst_tlight_outside[2];      // a home's faces against air outside it, and those over their light
 int zox_tst_tlight_over_outside = 0;
 byte zox_tst_tlight_quiet = 0;      // a check while waiting: no logs, no totals
 double zox_tst_tlight_checked = 0;  // the last quiet check's time
 entity zox_tst_tlight_realm = 0;
 byte zox_tst_tlight_forced = 0;     // stale at 20s: its chunks' meshes relit by hand, rechecked (missed trigger or not)
-float zox_tst_tlight_stale_most = 0;    // the longest a home's faces stayed brighter than their light      // a home's faces against air outside it, and those over their light
+float zox_tst_tlight_stale_most = 0;    // the longest a home's faces stayed brighter than their light
 
 static inline byte zox_tst_tlight_in(const zox_tst_tlight_inside* room, int3 p) {
     for (int i = 0; i < room->count; i++) {
@@ -42,14 +42,6 @@ static inline byte zox_tst_tlight_in(const zox_tst_tlight_inside* room, int3 p) 
         }
     }
     return 0;
-}
-
-// a block's light in a channel's tree (zox_light_sky, zox_light_block)
-static inline byte zox_tst_tlight_at(ecs* world, entity terrain, int3 block, byte channel) {
-    byte3 local;
-    const entity chunk = terrain_chunk_local(world, terrain, block, &local);
-    const LightOctree* lights = zox_valid(chunk) ? chunk_lights(world, chunk, channel) : NULL;
-    return lights ? getv_LightOctree(lights, zox_getv(chunk, NodeDepth), local) : 0;
 }
 
 // its inside: air from start, 6 ways, false if it floods past the cap (open to outside)
@@ -75,55 +67,59 @@ static inline byte zox_tst_tlight_flood(ecs* world, entity terrain, int3 start, 
     return 1;
 }
 
-// the most light a solid in the homes' chunks holds, by channel (light lives in air: a solid's should be darklight)
+// the most light a solid beside a checked face holds, by channel (light lives in air: a solid's should be darklight)
 byte zox_tst_tlight_solid_most[2];
 
-// the brightest of the 3x3 air cells in front of a face (its plane through front, across axis): light is the air's, a
-//  solid's light isn't seen (its sky light lit corners next to it: the bug)
-static inline byte zox_tst_tlight_bound(ecs* world, entity terrain, int3 front, byte axis, byte channel) {
-    byte most = 0;
-    for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
-        int3 p = front;
-        if (axis == 0) { p.y += a; p.z += b; }
-        else if (axis == 1) { p.x += a; p.z += b; }
-        else { p.x += a; p.y += b; }
-        const byte l = zox_tst_tlight_at(world, terrain, p, channel);
-        if (terrain_voxel_at(world, terrain, p) != 0) {
-            const byte c = channel == zox_light_block;
-            zox_tst_tlight_solid_most[c] = l > zox_tst_tlight_solid_most[c] ? l : zox_tst_tlight_solid_most[c];
-            continue;
-        }
-        most = l > most ? l : most;
-    }
-    return most;
+// a 3x3 in front of a face, across axis: its cell at a, b
+static inline int3 zox_tst_tlight_plane(int3 front, byte axis, int a, int b) {
+    if (axis == 0) return (int3) { front.x, front.y + a, front.z + b };
+    if (axis == 1) return (int3) { front.x + a, front.y, front.z + b };
+    return (int3) { front.x + a, front.y + b, front.z };
 }
 
-// a face from its 4 corners (cells, the chunk's) and its brightest corners, sky's and blocks': checked if in front of
-//  the inside
-static inline void zox_tst_tlight_face(ecs* world, entity terrain, int3 origin, const float3* c, byte sky, byte block,
-    int* faces, int* over, byte* most_sky, byte* most_block)
-{
-    byte axis = 3;
-    for (byte a = 0; a < 3; a++) {
-        const float v = a == 0 ? c[0].x : a == 1 ? c[0].y : c[0].z;
-        byte same = 1;
-        for (byte k = 1; k < 4; k++) {
-            same &= (a == 0 ? c[k].x : a == 1 ? c[k].y : c[k].z) == v;
+// an offender's 3x3 in front, logged: sky light, # solid, its chunk's drawn depth; and the blocks in it
+static inline void zox_tst_tlight_log_plane(ecs* world, entity terrain, int3 front, byte axis) {
+    char cells[256];
+    int m = 0;
+    for (int a = -1; a <= 1; a++) {
+        for (int b = -1; b <= 1; b++) {
+            const int3 q = zox_tst_tlight_plane(front, axis, a, b);
+            byte3 ql;
+            const entity qc = terrain_chunk_local(world, terrain, q, &ql);
+            m += snprintf(cells + m, sizeof(cells) - m, " %3i%s/d%i", zox_tst_light_at(world, terrain, q, zox_light_sky),
+                terrain_voxel_at(world, terrain, q) ? "#" : "", zox_valid(qc) ? zox_getv(qc, RenderDepth) : -1);
         }
-        if (same) {
-            axis = a;
+        m += snprintf(cells + m, sizeof(cells) - m, " |");
+    }
+    zox_log("[tst] town_light:     3x3 sky (# solid, /d its chunk's drawn depth):%s", cells);
+    for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
+        const int3 q = zox_tst_tlight_plane(front, axis, a, b);
+        const int v = terrain_voxel_at(world, terrain, q);
+        if (v) {
+            const entity blk = realm_voxel_block(world, zox_tst_tlight_realm, v);
+            zox_log("[tst] town_light:       [%i %i %i] voxel [%i] [%s] open [%i] sky [%i]", q.x, q.y, q.z, v,
+                zox_valid(blk) ? zox_getn(blk) : "?", terrain_active_at(world, terrain, q),
+                zox_tst_light_at(world, terrain, q, zox_light_sky));
         }
     }
+}
+
+// a home's faces counted: in front of its inside, their brightest corners, those over their light
+typedef struct {
+    int faces;
+    int over;
+    byte most_sky;
+    byte most_block;
+} zox_tst_tlight_count;
+
+// a face (zox_tst_chunk_mesh_faces): checked if against the inside, or against air outside it (counted apart)
+static void zox_tst_tlight_face(ecs* world, entity terrain, const zox_tst_mesh_face* face, void* data) {
+    zox_tst_tlight_count* count = data;
+    int3 cell, behind;
+    const byte axis = zox_tst_mesh_face_cells(face, &cell, &behind);
     if (axis == 3) {
         return;
     }
-    const float3 mid = { (c[0].x + c[2].x) * 0.5f, (c[0].y + c[2].y) * 0.5f, (c[0].z + c[2].z) * 0.5f };
-    int3 cell = { origin.x + (int) floorf(mid.x), origin.y + (int) floorf(mid.y), origin.z + (int) floorf(mid.z) };
-    // the face lies on a cell boundary along its axis: the cells either side, the inside one its front
-    int3 behind = cell;
-    if (axis == 0) behind.x -= 1;
-    else if (axis == 1) behind.y -= 1;
-    else behind.z -= 1;
     // its front: the inside's cell, else the air either side (outside: every face in the home's chunks)
     const byte inside = zox_tst_tlight_in(&zox_tst_tlight_room, cell) || zox_tst_tlight_in(&zox_tst_tlight_room, behind);
     int3 front = zox_tst_tlight_in(&zox_tst_tlight_room, cell) ? cell : behind;
@@ -134,131 +130,38 @@ static inline void zox_tst_tlight_face(ecs* world, entity terrain, int3 origin, 
         }
         front = cell_air ? cell : behind;
     }
-    int* counts = inside ? faces : zox_tst_tlight_outside;
-    counts[0]++;
-    *most_sky = sky > *most_sky ? sky : *most_sky;
-    *most_block = block > *most_block ? block : *most_block;
-    const byte bound_sky = zox_tst_tlight_bound(world, terrain, front, axis, zox_light_sky);
-    const byte bound_block = zox_tst_tlight_bound(world, terrain, front, axis, zox_light_block);
-    if (sky > bound_sky + 1 || block > bound_block + 1) {
-        int* overs = inside ? over : &zox_tst_tlight_outside[1];
-        if (*overs < 8 && !zox_tst_tlight_quiet) {
-            // where in its chunk (an edge: its neighbour's light), the meshed and the trees' values round it
-            byte3 local;
-            terrain_chunk_local(world, terrain, front, &local);
-            zox_log("[tst] town_light:   %s: a face in front of [%i %i %i] (local %i %i %i, axis %c): sky [%i] over its "
-                "air's [%i], blocks' [%i] over [%i]", inside ? "inside" : "outside", front.x, front.y, front.z, local.x,
-                local.y, local.z, "xyz"[axis], sky, bound_sky, block, bound_block);
-            // its 3x3 in front: sky light, # solid; and each cell's chunk's drawn depth
-            char cells[256];
-            int m = 0;
-            for (int a = -1; a <= 1; a++) {
-                for (int b = -1; b <= 1; b++) {
-                    int3 q = front;
-                    if (axis == 0) { q.y += a; q.z += b; }
-                    else if (axis == 1) { q.x += a; q.z += b; }
-                    else { q.x += a; q.y += b; }
-                    byte3 ql;
-                    const entity qc = terrain_chunk_local(world, terrain, q, &ql);
-                    m += snprintf(cells + m, sizeof(cells) - m, " %3i%s/d%i", zox_tst_tlight_at(world, terrain, q, zox_light_sky),
-                        terrain_voxel_at(world, terrain, q) ? "#" : "", zox_valid(qc) ? zox_getv(qc, RenderDepth) : -1);
-                }
-                m += snprintf(cells + m, sizeof(cells) - m, " |");
-            }
-            zox_log("[tst] town_light:     3x3 sky (# solid, /d its chunk's drawn depth):%s", cells);
-            // the blocks in it: which, open (doors), lit
-            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
-                int3 q = front;
-                if (axis == 0) { q.y += a; q.z += b; }
-                else if (axis == 1) { q.x += a; q.z += b; }
-                else { q.x += a; q.y += b; }
-                const int v = terrain_voxel_at(world, terrain, q);
-                if (v) {
-                    const entity blk = realm_voxel_block(world, zox_tst_tlight_realm, v);
-                    zox_log("[tst] town_light:       [%i %i %i] voxel [%i] [%s] open [%i] sky [%i]", q.x, q.y, q.z, v,
-                        zox_valid(blk) ? zox_getn(blk) : "?", terrain_active_at(world, terrain, q),
-                        zox_tst_tlight_at(world, terrain, q, zox_light_sky));
-                }
-            }
-        }
-        (*overs)++;
+    if (inside) {
+        count->faces++;
+        count->most_sky = face->sky > count->most_sky ? face->sky : count->most_sky;
+        count->most_block = face->block > count->most_block ? face->block : count->most_block;
+    } else {
+        zox_tst_tlight_outside[0]++;
     }
-}
-
-// the faces of a chunk's full detail meshes in front of the inside
-static inline void zox_tst_tlight_chunk(ecs* world, entity terrain, entity chunk, int* faces, int* over, byte* most_sky,
-    byte* most_block)
-{
-    const byte depth = zox_getv(terrain, NodeDepth);
-    const int side = octree_size(depth);
-    const int3 cp = zox_getv(chunk, ChunkPosition);
-    const int3 origin = { cp.x * side, cp.y * side, cp.z * side };
-    const float block_scale = zox_getv(terrain, BlockScale);
-    entity meshes[zox_chunk_meshes_max];
-    const uint count = get_chunk_meshes(world, chunk, meshes);
-    for (uint i = 0; i < count; i++) {
-        const entity mesh = meshes[i];
-        if (zox_has(mesh, Disabled) || zox_getv(mesh, RenderDepth) != depth) {
-            continue;
-        }
-        if (zox_has(mesh, GpuMesh)) {
-            if (!zox_getv(mesh, MeshRenderCount) || !zox_getv(mesh, VaoGPULink)) {
-                continue;
+    for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
+        const int3 q = zox_tst_tlight_plane(front, axis, a, b);
+        if (terrain_voxel_at(world, terrain, q)) {
+            for (byte c = 0; c < 2; c++) {
+                const byte l = zox_tst_light_at(world, terrain, q, c ? zox_light_block : zox_light_sky);
+                zox_tst_tlight_solid_most[c] = l > zox_tst_tlight_solid_most[c] ? l : zox_tst_tlight_solid_most[c];
             }
-            uint indices = 0;
-            if (!zox_gpu_storage_read(zox_getv(mesh, MeshCommandGPULink).x, 0, sizeof(uint), &indices)) {
-                continue;
-            }
-            uint n = indices / 6;
-            n = n > zox_getv(mesh, MeshFaceRoom) ? zox_getv(mesh, MeshFaceRoom) : n;
-            float4* vertices = n ? malloc((size_t) n * 4 * sizeof(float4)) : NULL;
-            uint* lights = n ? malloc((size_t) n * 4 * 2 * sizeof(uint)) : NULL;
-            const int over_before = *over;
-            if (vertices && lights && zox_gpu_storage_read(zox_getv(mesh, MeshGPULink).y, 0, (size_t) n * 4 * sizeof(float4), vertices) &&
-                zox_gpu_storage_read(zox_getv(mesh, ColorsGPULink), 0, (size_t) n * 4 * 2 * sizeof(uint), lights)) {
-                for (uint f = 0; f < n; f++) {
-                    float3 c[4];
-                    for (byte k = 0; k < 4; k++) {
-                        c[k] = (float3) { vertices[f * 4 + k].x, vertices[f * 4 + k].y, vertices[f * 4 + k].z };
-                    }
-                    // each vertex holds its face's 4 corners, a byte each: the sky's uint then blocks'
-                    byte sky = 0, block = 0;
-                    for (byte k = 0; k < 4; k++) {
-                        const byte s = (lights[f * 4 * 2] >> (k * 8)) & 255, b = (lights[f * 4 * 2 + 1] >> (k * 8)) & 255;
-                        sky = s > sky ? s : sky;
-                        block = b > block ? b : block;
-                    }
-                    zox_tst_tlight_face(world, terrain, origin, c, sky, block, faces, over, most_sky, most_block);
-                }
-            }
-            if (*over > over_before && !zox_tst_tlight_quiet) {
-                // the neighbours its grid had lights for when built (27 bits, 13 itself): a missing one's border cells
-                //  were restored from its last build (smooth_grid_keep_border)
-                zox_log("[tst] town_light:   its chunk [%i %i %i] gpu mesh: lights present [%x] of [7ffffff]", cp.x, cp.y,
-                    cp.z, zox_getv(mesh, GridLightsPresent));
-            }
-            free(vertices);
-            free(lights);
-            continue;
-        }
-        const MeshVertices* vertices = zox_has(mesh, MeshVertices) ? zox_get(mesh, MeshVertices) : NULL;
-        const MeshColors* colors = zox_has(mesh, MeshColors) ? zox_get(mesh, MeshColors) : NULL;
-        if (!vertices || !colors || colors->length < vertices->length) {
-            continue;
-        }
-        for (int f = 0; f < vertices->length / 4; f++) {
-            float3 c[4];
-            byte sky = 0, block = 0;
-            for (byte k = 0; k < 4; k++) {
-                const float3 v = vertices->value[f * 4 + k];
-                c[k] = (float3) { v.x / block_scale, v.y / block_scale, v.z / block_scale };
-                const color col = colors->value[f * 4 + k];
-                sky = col.r > sky ? col.r : sky;
-                block = col.g > block ? col.g : block;
-            }
-            zox_tst_tlight_face(world, terrain, origin, c, sky, block, faces, over, most_sky, most_block);
         }
     }
+    const byte bound_sky = zox_tst_face_light_bound(world, terrain, front, axis, zox_light_sky);
+    const byte bound_block = zox_tst_face_light_bound(world, terrain, front, axis, zox_light_block);
+    if (face->sky <= bound_sky + 1 && face->block <= bound_block + 1) {
+        return;
+    }
+    int* overs = inside ? &count->over : &zox_tst_tlight_outside[1];
+    if (*overs < 8 && !zox_tst_tlight_quiet) {
+        // where in its chunk (an edge: its neighbour's light), the trees' values round it
+        byte3 local;
+        terrain_chunk_local(world, terrain, front, &local);
+        zox_log("[tst] town_light:   %s: a face in front of [%i %i %i] (local %i %i %i, axis %c): sky [%i] over its "
+            "air's [%i], blocks' [%i] over [%i]", inside ? "inside" : "outside", front.x, front.y, front.z, local.x,
+            local.y, local.z, "xyz"[axis], face->sky, bound_sky, face->block, bound_block);
+        zox_tst_tlight_log_plane(world, terrain, front, axis);
+    }
+    (*overs)++;
 }
 
 // a home checked: its inside's air and the faces in front of it; returns its faces over their light (-1 open)
@@ -274,8 +177,8 @@ static inline int zox_tst_tlight_check_home(ecs* world, entity terrain, int inde
     }
     byte air_sky = 0, air_block = 0;
     for (int i = 0; i < zox_tst_tlight_room.count; i++) {
-        const byte s = zox_tst_tlight_at(world, terrain, zox_tst_tlight_room.cells[i], zox_light_sky);
-        const byte b = zox_tst_tlight_at(world, terrain, zox_tst_tlight_room.cells[i], zox_light_block);
+        const byte s = zox_tst_light_at(world, terrain, zox_tst_tlight_room.cells[i], zox_light_sky);
+        const byte b = zox_tst_light_at(world, terrain, zox_tst_tlight_room.cells[i], zox_light_block);
         air_sky = s > air_sky ? s : air_sky;
         air_block = b > air_block ? b : air_block;
     }
@@ -298,12 +201,13 @@ static inline int zox_tst_tlight_check_home(ecs* world, entity terrain, int inde
             }
         }
     }
-    int faces = 0, over = 0;
-    byte most_sky = 0, most_block = 0;
+    zox_tst_tlight_count count = { 0 };
     zox_tst_tlight_outside[0] = zox_tst_tlight_outside[1] = 0;
     for (int j = 0; j < chunks_count; j++) {
-        zox_tst_tlight_chunk(world, terrain, chunks[j], &faces, &over, &most_sky, &most_block);
+        zox_tst_chunk_mesh_faces(world, terrain, chunks[j], zox_tst_tlight_face, &count);
     }
+    const int faces = count.faces, over = count.over;
+    const byte most_sky = count.most_sky, most_block = count.most_block;
     if (zox_tst_tlight_quiet) {
         return over + zox_tst_tlight_outside[1];
     }
