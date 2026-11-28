@@ -45,6 +45,11 @@ void zox_systems_editor(ecs *world) {
     );
     zox_on_add(hierarchy_child_event, (ChildOf, *));
     zox_observer(hierarchy_child_event, EcsOnRemove, (ChildOf, *));
+    zox_system(
+        hierarchy_refresh_system,
+        zoxp_update,
+        [none] elements2.VirtualList
+    );
     zox_on_add(hierarchy_slot_event, [none] editor.HierarchySlot, [none] core.Dirty);
     zox_on_add(inspector_search_event, [none] containers.ListVisible, [none] core.Dirty);
     zox_on_add(
@@ -54,11 +59,6 @@ void zox_systems_editor(ecs *world) {
         [none] editor.InspectorDirty
     );
     // main thread: it spawns uis
-    zox_system_1(
-        hierarchy_refresh_system,
-        zoxp_spawn,
-        [none] players.Player
-    );
     zox_system_1(
         fps_display_show_system,
         zoxp_spawn,

@@ -91,9 +91,20 @@ static void virtual_list_slot_event(iter* it) {
         const entity slot = it->entities[i];
         const byte hidden = !zox_get_link(world, slot, RowTargetLink);
         // an empty slot hides all of it, children spawned since included (a respawned slot's fold arrow); a shown
-        //  slot only when it was hidden (its owner shows or hides its own children after, i.e. the fold arrow)
-        if (hidden || zox_getv(slot, RenderDisabled)) {
-            set_children_render_disabled(world, slot, hidden);
+        //  slot only when it was hidden, and not its fold arrow: its owner shows that, whichever of their events runs
+        //  first (shown here after, a leaf's arrow showed)
+        if (hidden) {
+            set_children_render_disabled(world, slot, 1);
+        } else if (zox_getv(slot, RenderDisabled)) {
+            zox_setv(slot, RenderDisabled, 0);
+            iter children = zox_children(world, slot);
+            while (zox_children_next(children)) {
+                for (int j = 0; j < children.count; j++) {
+                    if (!zox_has(children.entities[j], FoldArrow)) {
+                        set_children_render_disabled(world, children.entities[j], 0);
+                    }
+                }
+            }
         }
     }
 }

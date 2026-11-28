@@ -1,6 +1,9 @@
 # Done
 
 ## 2026-11-28
+-x hierarchy_refresh_system was main thread out of habit (it only adds Dirty): multithreaded in zoxp_update now, over
+  the hierarchy's list. Applied at the merge, it showed a leaf's fold arrow: the virtual list's slot event showed a
+  slot's children after the hierarchy's had hidden its arrow; it leaves the arrow to the owner now
 -x Resizing the game with options open moved its list and scrollbar below the window: the layout sized the shown tab's
   scrollview as the whole body, left where it was under the tab strip. A tabs window is body > strip, pages >
   scrollviews now; pages fills the body under the strip and the shown tab fills pages (window_tab_pages_fit), a tab

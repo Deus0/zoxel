@@ -136,16 +136,40 @@ static void hierarchy_slots(ecs* world, entity window, entity list, VirtualListP
     }
 }
 
+// its arrow: shown, open or closed, when its entity has rows under it
+static void hierarchy_slot_fold(ecs* world, entity list, entity fold, entity target) {
+    byte has_children = 0;
+    if (target) {
+        iter children = zox_children(world, target);
+        while (zox_children_next(children)) {
+            for (int j = 0; j < children.count && !has_children; j++) {
+                has_children = hierarchy_row_entity(world, list, children.entities[j]);
+            }
+            if (has_children) {
+                zox_children_end(children);
+                break;
+            }
+        }
+    }
+    set_fold_arrow(world, fold, has_children ? target : 0,
+        has_children && zox_is_linked(world, list, Unfolded, target), !has_children);
+}
+
+// a slot filled: its label and its arrow, each once it's there (a respawned slot's arrive later, in the same merge or
+//  after: its arrow's arrival fills it again, fold_arrow_added_event)
 static void hierarchy_slot_event(iter* it) {
     zox_sys_world();
     for (int i = 0; i < it->count; i++) {
         const entity row = it->entities[i];
         const entity target = zox_get_link(world, row, RowTargetLink);
         const entity list = zox_get_parent(world, row);
-        const entity label = zox_get_child_by_id(world, row, zox_id(TextData));
         const entity fold = zox_get_child_by_id(world, row, zox_id(FoldArrow));
-        if (!label || !fold) {
-            continue;   // still spawning: its arrow's arrival fills it (fold_arrow_added_event)
+        if (fold) {
+            hierarchy_slot_fold(world, list, fold, target);
+        }
+        const entity label = zox_get_child_by_id(world, row, zox_id(TextData));
+        if (!label) {
+            continue;
         }
         zox_muter(label, TextData, data);
         if (!data->value) {
@@ -154,7 +178,6 @@ static void hierarchy_slot_event(iter* it) {
             data->length = 0;
         }
         if (!target || !data->value) {
-            set_fold_arrow(world, fold, 0, 0, 1);
             continue;
         }
         char text[hierarchy_max_line_characters];
@@ -173,19 +196,6 @@ static void hierarchy_slot_event(iter* it) {
             zox_setv(row, LayoutSize, size);
             zox_add(row, LayoutSizeDirty);
         }
-        byte has_children = 0;
-        iter children = zox_children(world, target);
-        while (zox_children_next(children)) {
-            for (int j = 0; j < children.count && !has_children; j++) {
-                has_children = hierarchy_row_entity(world, list, children.entities[j]);
-            }
-            if (has_children) {
-                zox_children_end(children);
-                break;
-            }
-        }
-        set_fold_arrow(world, fold, has_children ? target : 0,
-            zox_is_linked(world, list, Unfolded, target), !has_children);
     }
 }
 
@@ -242,14 +252,14 @@ static void hierarchy_child_event(iter* it) {
     }
 }
 
-// main thread (it respawns rows): the open hierarchy refreshes once a frame when its tree changed
+// the open hierarchy's list refreshes once a frame when its tree changed: its Dirty is applied at the merge, its
+//  observer respawns the rows there (multi threaded: it only adds a tag)
 void hierarchy_refresh_system(iter* it) {
     zox_sys_world();
-    if (!hierarchy_changed) {
-        return;
-    }
-    hierarchy_changed = 0;
-    if (zox_valid(hierarchy_list_open)) {
-        zox_add(hierarchy_list_open, Dirty);
+    for (int i = 0; i < it->count; i++) {
+        if (hierarchy_changed && it->entities[i] == hierarchy_list_open) {
+            hierarchy_changed = 0;
+            zox_add(it->entities[i], Dirty);
+        }
     }
 } zoxd_system(hierarchy_refresh_system);
