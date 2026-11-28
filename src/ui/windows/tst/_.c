@@ -6,6 +6,7 @@
 #include "grid.c"
 #include "resize_layout.c"
 #include "title.c"
+#include "past_edge.c"
 
 static void zox_tsts_windows(void) {
     zox_tst_add("window_search", zox_tst_window_search_ready, zox_tst_ui_fixture_check, 20);
@@ -24,4 +25,6 @@ static void zox_tsts_windows(void) {
     zox_tst_set_setup("scrollview_overlap", NULL, 1);
     zox_tst_add("scroll_corner", zox_tst_scroll_corner_ready, zox_tst_ui_fixture_check, 10);
     zox_tst_set_setup("scroll_corner", NULL, 1);
+    zox_tst_add("window_past_edge", zox_tst_window_past_edge_ready, zox_tst_ui_fixture_check, 10);
+    zox_tst_set_setup("window_past_edge", NULL, 1);
 }

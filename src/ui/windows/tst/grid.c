@@ -1,10 +1,10 @@
 // tst: window_grid_resize, a grid window (an inventory's slots) resized: its columns fit its width, its rows follow and
-//  scroll in its body, it stays on its canvas (sys/layout.c window_grid_fit, window_canvas_fit)
+//  scroll in its body, it stays reachable on its canvas (sys/layout.c window_grid_fit, window_canvas_fit)
 //  - a grid window (ins/grid.c: its body a scroll view, the grid its list, a vertical bar while its rows don't fit)
 //  - a window of 16 cells, 4 by 4, made narrow by its right handle: fewer columns, more rows, the same height, the
 //      rows that don't fit past its body (its Mask clips them); the fake mouse's wheel over it scrolls a row down
 //  - its bottom right corner dragged to the minimum (a window's, 120 x 80): one row shows; then wide past the canvas: as wide as the canvas,
-//      every row shown, its scrollbar hidden, the window on it
+//      every row shown, its scrollbar hidden, the window reachable on it
 //  - before: the window grew taller to fit its rows, round its centre, so it moved about as they reflowed (play test
 //      2026-11-27); before that its cells spilled out of a narrow window
 //  - run: bash bsh/tst.sh window_grid_resize
@@ -17,7 +17,7 @@ static byte zox_tst_grid_bar_shown(ecs* world, entity body) {
     return bar && !zox_getv(bar, RenderDisabled);
 }
 
-// the shown rows' cells inside its body, the scrolled away ones past it, and the window inside its canvas
+// the shown rows' cells inside its body, the scrolled away ones past it, and the window reachable on its canvas
 static void zox_tst_grid_inside(ecs* world, entity canvas, entity window, entity body, const char* when) {
     const int2 body_size = zox_getv(body, LayoutSize);
     const byte2 grid = zox_getv(body, GridSize);
@@ -40,9 +40,13 @@ static void zox_tst_grid_inside(ecs* world, entity canvas, entity window, entity
     const int2 canvas_size = zox_getv(canvas, LayoutSize);
     const int2 size = zox_getv(window, LayoutSize);
     const int2 position = zox_getv(window, LayoutPosition);
-    zox_tst_check(abs(position.x) + size.x / 2 <= canvas_size.x / 2 && abs(position.y) + size.y / 2 <= canvas_size.y / 2,
-        "%s: the [%ix%i] window at [%ix%i] is off its [%ix%i] canvas", when, size.x, size.y, position.x, position.y,
-        canvas_size.x, canvas_size.y);
+    // reachable on it, as a desktop's (bound_to_parent): its top on it, bound_parent_keep of it at the sides and bottom
+    const int2 half = int2_half(canvas_size);
+    const int keep = bound_parent_keep - 1;
+    const int top = position.y + size.y / 2;
+    zox_tst_check(top <= half.y + 1 && top >= -half.y + keep && position.x + size.x / 2 >= -half.x + keep &&
+        position.x - size.x / 2 <= half.x - keep, "%s: the [%ix%i] window at [%ix%i] isn't reachable on its [%ix%i] canvas",
+        when, size.x, size.y, position.x, position.y, canvas_size.x, canvas_size.y);
 }
 
 static byte zox_tst_window_grid_resize_ready(ecs* world) {

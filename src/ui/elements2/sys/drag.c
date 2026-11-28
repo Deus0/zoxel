@@ -66,22 +66,13 @@ void element_drag_system(iter* it) {
         // Limits position
         if (zox_has(e2, BoundToParent)) {
             entity dragged_parent = zox_get_parent(world, e2);
-            int2 size = zox_getv(e2, LayoutSize);
-            float2 anchor = zox_getv(e2, Anchor);
-            int2 parent_size = zox_getv(dragged_parent, LayoutSize);
-            float2 value_reverse = (float2) { 1 - anchor.x, 1 - anchor.y };
-            int4 constraints =  (int4) {
-                - parent_size.x * anchor.x + size.x / 2,
-                parent_size.x * value_reverse.x - size.x / 2,
-                - parent_size.y * anchor.y + size.y / 2,
-                parent_size.y * value_reverse.y - size.y / 2
-            };
+            const int4 constraints = bound_to_parent(zox_getv(dragged_parent, LayoutSize), zox_getv(e2, LayoutSize),
+                zox_getv(e2, Anchor));
             bound_position2(&new_position, constraints);
             if (dbg_log) {
                 zox_log("[%s] is Parent Bound [%s] by x[%i-%i] y[%i-%i]", zox_getn(e2), zox_getn(dragged_parent), constraints.x, constraints.y, constraints.z, constraints.w);
             }
-        }
-        if (zox_has(e2, LayoutConstraints)) {
+        } else if (zox_has(e2, LayoutConstraints)) {
             int4 constraints = zox_getv(e2, LayoutConstraints);
             bound_position2(&new_position, constraints);
             if (dbg_log) {

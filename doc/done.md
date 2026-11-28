@@ -1,6 +1,9 @@
 # Done
 
 ## 2026-11-28
+-x Windows were held fully on their canvas; desktops let them go past the edges. A floating window's centre range is
+  bound_to_parent now (layouts/fun/limits.c): its top edge stays on the canvas (its header grabbable) and 48 pixels of
+  it at the sides and bottom; dragging, the canvas bounds and window_canvas_fit share it. tst window_past_edge
 -x The game's pause is darker (its overlay 0.72, a player's game menus stay 0.5) and blurrier: a camera's blur above 1
   widens it (a second ring of taps, blur times wider) in the render texture shaders; resuming fades back from the
   overlay's own darkness

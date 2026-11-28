@@ -255,7 +255,7 @@ static void window_grown_keeps_side(ecs* world, entity window, int2 asked, int2 
     position->value.y += sign.y * (size.y - asked.y) / 2;
 }
 
-// a floating window stays on its canvas: no larger than it, its edges on it
+// a floating window stays reachable on its canvas: no larger than it, its header on it (bound_to_parent)
 static void window_canvas_fit(ecs* world, entity window, int2* size) {
     const entity canvas = zox_get_parent_by_id(world, window, zox_id(Canvas));
     if (zox_has(window, Docked) || !zox_has(window, BoundToParent) || !zox_valid(canvas)) {
@@ -267,12 +267,10 @@ static void window_canvas_fit(ecs* world, entity window, int2* size) {
         *size = fit;
         zox_setv(window, LayoutSize, fit);
     }
-    // as canvas_bounds_system's constraints: its centre's range for its anchor
-    const float2 anchor = zox_getv(window, Anchor);
+    // its centre's range for its anchor: it can go past the edges, its header stays on (bound_to_parent)
     const int2 position = zox_getv(window, LayoutPosition);
-    const int2 kept = {
-        int_clamp(position.x, -canvas_size.x * anchor.x + fit.x / 2, canvas_size.x * (1 - anchor.x) - fit.x / 2),
-        int_clamp(position.y, -canvas_size.y * anchor.y + fit.y / 2, canvas_size.y * (1 - anchor.y) - fit.y / 2) };
+    int2 kept = position;
+    bound_position2(&kept, bound_to_parent(canvas_size, fit, zox_getv(window, Anchor)));
     if (!int2_equals(kept, position)) {
         zox_setv(window, LayoutPosition, kept);
     }

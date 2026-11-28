@@ -5,7 +5,7 @@
 //  - each is dragged by a table of handles and deltas: smaller, bigger, to the minimum, past the canvas
 //  - after each: nothing drawn outside its window (but its resize handles), the header across its top, the body under
 //      it to the footer or bottom, the scroll view on the body, the header's buttons in it, the 8 handles just outside
-//      its edges, the window on its canvas
+//      its edges, the window reachable on its canvas (its header on it)
 //  - the edges away from the dragged handle stay where they were (but past the canvas): growing to fit its rows spread
 //      round its centre, both sides moved
 //  - the tests before only checked a window's own size: a grid's body never resized (window_grid_resize)
@@ -75,11 +75,12 @@ static void zox_tst_rl_check(ecs* world, entity canvas, entity window, const cha
         zox_tst_check(0, "[%s] drag [%i]: no bounds", kind, drag);
         return;
     }
-    // on its canvas
-    const int4 canvas_bounds = { viewport.position.x, viewport.position.x + viewport.size.x,
+    // reachable on its canvas, as a desktop's (bound_to_parent): its top on it, bound_parent_keep of it at each side
+    const int4 c = { viewport.position.x, viewport.position.x + viewport.size.x,
         viewport.position.y, viewport.position.y + viewport.size.y };
-    zox_tst_check(zox_tst_rl_within(w, canvas_bounds), "[%s] drag [%i]: the window [%i %i %i %i] is off its canvas",
-        kind, drag, w.x, w.y, w.z, w.w);
+    const int keep = bound_parent_keep - 1;
+    zox_tst_check(w.w <= c.w + 1 && w.w >= c.z + keep && w.y >= c.x + keep && w.x <= c.y - keep,
+        "[%s] drag [%i]: the window [%i %i %i %i] isn't reachable on its canvas", kind, drag, w.x, w.y, w.z, w.w);
     // nothing drawn outside it
     entity first = 0;
     const int outside = zox_tst_rl_outside(world, &viewport, window, w, &first);

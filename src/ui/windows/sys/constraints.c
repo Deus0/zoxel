@@ -22,14 +22,7 @@ void canvas_bounds_system(iter* it) {
             continue;
         }
         // set_window_bounds_to_canvas(world, e, zox_getv(canvas, LayoutSize), size, anchor->value);
-        int2 canvas_size = zox_getv(canvas, LayoutSize);
-        float2 value_reverse = (float2) { 1 - anchor->value.x, 1 - anchor->value.y };
-        constraints->value = (int4) {
-            - canvas_size.x * anchor->value.x + size->value.x / 2,
-            canvas_size.x * value_reverse.x - size->value.x / 2,
-            - canvas_size.y * anchor->value.y + size->value.y / 2,
-            canvas_size.y * value_reverse.y - size->value.y / 2
-        };
+        constraints->value = bound_to_parent(zox_getv(canvas, LayoutSize), size->value, anchor->value);
     }
     zox_sys_on_end();
 } zoxd_system(canvas_bounds_system);
