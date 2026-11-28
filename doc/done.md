@@ -10,8 +10,10 @@
 -x Seam tests count hidden faces apart: water's (seen through it), between lods, and borders with water both sides;
   stream_seams fails on water's and on hidden faces between chunks at one depth. tst water_border sets a pool two
   deep across 18 chunks exactly (the chunk3 parent fixture, no game): water draws its 1024 top cells and nothing
-  upright, no hidden faces at its 54 borders, gpu and cpu both clean (the play test's water between chunks not
-  reproduced yet: lods or flowing water next)
+  upright, no hidden faces at its 54 borders, gpu and cpu both clean. Cases: water_border_lod (chunks drawn with
+  bigger blocks beside, the pool lined up with them), water_border_late (chunks arriving after the pool meshed, as
+  streaming), both clean; water_border_flow fails (todo, Test Fixes). The chunk fixture takes a depth a chunk
+  (zox_tst_chunks_depth), the face helper reads lower detail meshes too
 -x HDR stayed greyed on a pc with HDR on (vulkan): only the window's sdl hdr flag was asked, once as it was made. The
   screen counts as hdr if the window's or its display's flag says so, read again as the window's shown or moves
   screens; HDR also needs the surface to offer hdr10 or scrgb (vk_hdr_offered). tst hdr_output_screen

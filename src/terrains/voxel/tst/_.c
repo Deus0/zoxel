@@ -55,8 +55,7 @@ void zox_tsts_terrain(ecs* world) {
     zox_tst_add("block_frames", zox_tst_block_frames_ready, zox_tst_block_frames_check, 90);
     zox_tst_set_setup("block_frames", NULL, 1);
     zox_tst_add("water_tile", zox_tst_water_tile_ready, zox_tst_water_tile_check, 60);
-    zox_tst_add("water_border", zox_tst_water_border_ready, zox_tst_water_border_check, 90);
-    zox_tst_set_setup("water_border", NULL, 1);
+    zox_tsts_water_border(world);
     zox_tst_set_setup("water_tile", NULL, 1);
     zox_tsts_streamers(world);
     zox_tsts_lod_chunk_lights(world);

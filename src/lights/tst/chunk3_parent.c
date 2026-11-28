@@ -5,7 +5,11 @@
 //  - its realm zox_tst_chunks_realm, a chunk by position zox_tst_chunk_at; the top layer (y 1) is under the sky
 //  - edit a chunk with its VoxelNodeQueue, as a player's hits do
 //  - its seed: zox_tst_seed, else 666
+//  - a chunk drawn coarser: zox_tst_chunks_depth (its voxels that deep, edits at its depth)
 entity zox_tst_chunks_realm = 0;
+// a chunk's depth by its position, set before the fixture spawns (a test of lods: one drawn coarser, its voxels that
+//  deep too); NULL all terrain_depth
+byte (*zox_tst_chunks_depth)(int3 position) = NULL;
 entity zox_tst_chunks_parent = 0;
 int zox_tst_chunks_frames = 0;
 
@@ -106,8 +110,9 @@ entity zox_tst_chunk3_parent_ready(ecs* world) {
         zox_tst_chunks_parent = spawn_chunk3_parent_textured(world, prefab_chunk3_parent, zox_tst_chunks_realm,
             zox_tst_chunks_realm, zox_get_link(world, zox_tst_chunks_realm, Tilemap), terrain_depth, 0.5f);
         for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
-            const entity chunk = spawn_chunk3_parent_chunk(world, prefab_chunk_lit, zox_tst_chunks_parent, (int3) { x, y, z },
-                terrain_depth);
+            const int3 position = { x, y, z };
+            const entity chunk = spawn_chunk3_parent_chunk(world, prefab_chunk_lit, zox_tst_chunks_parent, position,
+                zox_tst_chunks_depth ? zox_tst_chunks_depth(position) : terrain_depth);
             // the sky over the top layer, beams end at the bottom (they'd wait for a chunk below)
             if (y == 1) {
                 zox_add(chunk, SunnyChunk);

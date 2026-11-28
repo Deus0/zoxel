@@ -100,9 +100,9 @@ typedef struct {
 
 typedef void (*zox_tst_mesh_face_fun)(ecs* world, entity terrain, const zox_tst_mesh_face* face, void* data);
 
-// each face of a chunk's full detail meshes (shown, at the terrain's depth), read from what's drawn: gpu its vertex
-//  buffer and its vertex lights (a uint the sky's 4 corners, then blocks'), cpu its vertices and colours (r the sky's,
-//  g blocks'); returns the faces read
+// each face of a chunk's shown meshes (its lod's: RenderDepth its chunk's, not Disabled), read from what's drawn: gpu
+//  its vertex buffer and its vertex lights (a uint the sky's 4 corners, then blocks'), cpu its vertices and colours (r
+//  the sky's, g blocks'); corners in full detail voxels (the terrain's depth) whatever its lod; returns the faces read
 static inline int zox_tst_chunk_mesh_faces(ecs* world, entity terrain, entity chunk, zox_tst_mesh_face_fun fun, void* data) {
     const byte depth = zox_getv(terrain, NodeDepth);
     const int side = octree_size(depth);
@@ -114,9 +114,11 @@ static inline int zox_tst_chunk_mesh_faces(ecs* world, entity terrain, entity ch
     int read = 0;
     for (uint i = 0; i < count; i++) {
         const entity mesh = meshes[i];
-        if (zox_has(mesh, Disabled) || zox_getv(mesh, RenderDepth) != depth) {
+        const byte mesh_depth = zox_getv(mesh, RenderDepth);
+        if (zox_has(mesh, Disabled) || mesh_depth != zox_getv(chunk, RenderDepth) || mesh_depth > depth) {
             continue;
         }
+        const float to_cells = (float) (1 << (depth - mesh_depth));     // a gpu vertex is in voxels at its depth
         const entity material = zox_get_parent(world, mesh);
         face.liquid = zox_valid(material) && zox_has(material, BlockMaterial) && block_material_liquid(zox_getv(material, BlockMaterial));
         if (zox_has(mesh, GpuMesh)) {
@@ -139,7 +141,7 @@ static inline int zox_tst_chunk_mesh_faces(ecs* world, entity terrain, entity ch
                     face.sky = face.block = 0;
                     for (byte k = 0; k < 4; k++) {
                         const float4 v = vertices[f * 4 + k];
-                        face.corners[k] = (float3) { v.x, v.y, v.z };
+                        face.corners[k] = (float3) { v.x * to_cells, v.y * to_cells, v.z * to_cells };
                         // each vertex holds its face's 4 corners, a byte each
                         const byte s = (lights[f * 4 * 2] >> (k * 8)) & 255, b = (lights[f * 4 * 2 + 1] >> (k * 8)) & 255;
                         face.sky = s > face.sky ? s : face.sky;
