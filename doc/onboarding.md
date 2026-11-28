@@ -242,7 +242,17 @@ These matter more than they first look:
   on threads. [States](tech/states.md) has which form to use for a change.
 - **Don't depend on frame rate.** Scale by `zox_delta_time`, or use rates per second, not "N per frame".
   Several streaming bugs came from this.
-- **Systems are multithreaded.** Flecs pipelines order them; don't add locks to dodge a race.
+- **Systems are multithreaded: `zox_system`, not `zox_system_1`.** This mistake keeps happening, so check every
+  system you add:
+  - `zox_system_1` (main thread) only when the system **itself** creates or deletes entities. Adding a tag, setting a
+    component or reading a global doesn't need it: those are deferred from workers and applied at the merge, and the
+    observers they set off (an event spawning rows) run there anyway.
+  - "It's in `zoxp_spawn`" or "it leads to spawning" isn't a reason. A system that only adds `Dirty` for an observer to
+    spawn from is multithreaded (hierarchy_refresh_system was made main thread out of habit, 2026-11-28).
+  - Each main thread system can cost 2 merges and idles the other cores. Run `bash bsh/tst.sh pipeline_syncs` after
+    adding one, and say why it needs the main thread in a comment above it.
+  - Flecs pipelines order systems; don't add locks to dodge a race. More in [Thread Safety](engine/thread_safety.md)
+    and [Systems](engine/systems.md).
 
 ## 6. Logs
 
