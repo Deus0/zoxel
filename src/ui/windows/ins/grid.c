@@ -15,3 +15,9 @@ entity3 spawn_window_grid(ecs* world, entity prefab, entity canvas, const char* 
     zox_set_link(world, e3.x, ScrollviewLink, scrollview);
     return (entity3) { e3.x, e3.y, grid };
 }
+
+// a grid window's grid (its scroll view's list), its cells are the grid's children
+entity get_window_grid(ecs* world, entity window) {
+    const entity scrollview = zox_get_link(world, window, ScrollviewLink);
+    return zox_valid(scrollview) ? zox_get_link(world, scrollview, ListUILink) : 0;
+}

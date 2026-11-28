@@ -48,36 +48,34 @@ void set_character_action(
         zox_loge("[set_character_action] Invalid [actionbar_ui]");
         return;
     }
-    entity body = zox_get_child_by_id(
-        world,
-        actionbar_ui,
-        zox_id(WindowBody));
-    if (!zox_valid(body)) {
-        zox_loge("[set_character_action] Invalid [actionbar_ui.body]");
+    // its frames are its grid's children (its body holds a scroll view, the grid its list)
+    entity grid = get_window_grid(world, actionbar_ui);
+    if (!zox_valid(grid)) {
+        zox_loge("[set_character_action] Invalid [actionbar_ui.grid]");
         return;
     }
-    entity body_children[layouts2_children_capacity];
-    uint body_children_length = zox_get_children(
+    entity frames[layouts2_children_capacity];
+    uint frames_length = zox_get_children(
         world,
-        body,
-        body_children,
+        grid,
+        frames,
         layouts2_children_capacity);
-    if (body_children_length <= index) {
-        zox_loge("[set_character_action] Invalid Frames - ui [%s] - body [%s] - %i (frames) <= %i (index)",
+    if (frames_length <= index) {
+        zox_loge("[set_character_action] Invalid Frames - ui [%s] - grid [%s] - %i (frames) <= %i (index)",
             zox_getn(actionbar_ui),
-            zox_getn(body),
-            body_children_length,
+            zox_getn(grid),
+            frames_length,
             index);
     }
     // deselect first
-    for (uint i = 0; i < body_children_length; i++) {
-        entity child = body_children[i];
+    for (uint i = 0; i < frames_length; i++) {
+        entity child = frames[i];
         if (!zox_has(child, ActiveState) ||
             !zox_has(child, ChildIndex)
         ) {
             zox_loge("[%i] has no ActiveState", i);
             zox_loge("  - child [%s]", zox_getn(child));
-            zox_loge("  - body [%s]", zox_getn(body));
+            zox_loge("  - grid [%s]", zox_getn(grid));
             continue;
         }
         byte state = zox_getv(child, ActiveState);
@@ -92,7 +90,7 @@ void set_character_action(
         if (dbg_log) {
             zox_log("[%i] ActiveState", i);
             zox_log("  - child [%s]", zox_getn(child));
-            zox_log("  - body [%s]", zox_getn(body));
+            zox_log("  - grid [%s]", zox_getn(grid));
         }
     }
 }

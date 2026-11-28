@@ -1,6 +1,9 @@
 # Done
 
 ## 2026-11-28
+-x The action bar stayed lit on its first action: set_character_action looked for frames in the window's body, which
+  holds a scroll view since grid windows scroll (edf50d2d5). It finds the grid (get_window_grid) now; tst action_wheel
+  checks the frame lit
 -x Window titles: an icon left of the title (window_header_icon; the editor's hierarchy, inspector and files draw
   theirs, fun/icons.c); a title shrinks to two thirds of its font, then hides (TextFitMinSize) and the icon stays; a
   window is never narrower than its header's icon and buttons. tst title_icon

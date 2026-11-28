@@ -1,6 +1,6 @@
 // tst: action_wheel, the mouse wheel switches the player's action only while the mouse is locked
 //  - starts in a game (--autostart), playing with the mouse locked
-//  - a wheel notch switches the character's ActionIndex
+//  - a wheel notch switches the character's ActionIndex, and the action bar lights that frame alone
 //  - with the mouse unlocked (i.e. free roam, dialogue, an open window), a notch doesn't,
 //      the wheel scrolls ui then instead (see scrollview_wheel_system)
 //  - run: bash bsh/tst.sh action_wheel
@@ -12,6 +12,24 @@ int zox_tst_wheel_action = 0;
 static inline int zox_tst_wheel_action_index(ecs* world, entity player) {
     const entity character = zox_get_link(world, player, CharacterLink);
     return zox_valid(character) && zox_has(character, ActionIndex) ? zox_getv(character, ActionIndex) : -1;
+}
+
+// the action bar's frame at index is the only one lit (ActiveState)
+static inline byte zox_tst_wheel_lit_only(ecs* world, entity player, int index) {
+    const entity canvas = zox_get_link(world, player, CanvasLink);
+    const entity menu = zox_get_child_by_id(world, canvas, zox_id(MenuActions));
+    const entity grid = get_window_grid(world, menu);
+    entity frames[layouts2_children_capacity];
+    const uint count = zox_valid(grid) ? zox_get_children(world, grid, frames, layouts2_children_capacity) : 0;
+    byte lit = 0;
+    for (uint i = 0; i < count; i++) {
+        const byte on = zox_getv(frames[i], ActiveState);
+        if (on && (int) zox_getv(frames[i], ChildIndex) != index) {
+            return 0;
+        }
+        lit |= on;
+    }
+    return lit;
 }
 
 static inline void zox_tst_wheel_set_lock(ecs* world, entity player, byte lock) {
@@ -54,6 +72,7 @@ byte zox_tst_action_wheel_ready(ecs* world) {
             }
             if (zox_tst_wheel_stage == 1) {
                 zox_tst_check(action != zox_tst_wheel_action, "mouse locked: a wheel notch didn't switch the action from [%i]", zox_tst_wheel_action);
+                zox_tst_check(zox_tst_wheel_lit_only(world, player, action), "the action bar doesn't light action [%i] alone", action);
             } else {
                 zox_tst_check(action == zox_tst_wheel_action, "mouse unlocked: a wheel notch switched the action [%i] to [%i]", zox_tst_wheel_action, action);
                 zox_tst_wheel_set_lock(world, player, 1);
