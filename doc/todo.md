@@ -89,6 +89,8 @@ Bugs from the full test run 2026-11-21 (Bugs above): end_game_cleanup, lod_swap,
 # Test Fixes
 Failing tests from full runs, worked through slowly; making tests smaller and faster is ongoing too (onboarding
 section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what's known.
+- game test npc_talk: the fake mouse's right button (zox_tst_mouse_right) never sets TriggerActionB while playing
+  (player3d_trigger_system's ZevicePointerRight), so it sets the trigger itself; find why, then press it
 - 2026-11-24 full runs: 391 of 395 pass (the rest pass alone, flaky under load: stream_seams, tables_stream,
   punch_wind_up, map_pixel, door_save, town_furniture)
 - block_vox_lights --vulkan (2026-11-28, solo): stalls waiting on settled minivoxes, before the light split too

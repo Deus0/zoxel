@@ -34,6 +34,7 @@ typedef struct {
     zox_tst_setup_fun setup;    // optional, runs with the terminal arguments, before boot
     byte menus;                 // runs through the menus, ignoring --autostart
     byte exits;                 // passes when the app closes itself (the main loop ends cleanly)
+    byte game;                  // a game test: plays the game as a player would, kept out of tst.sh all (bsh/game_tests)
 } zox_tst;
 
 #define zox_tsts_max 1024   // over it, tests were dropped with only a log line (128 was full by 2026-11-13)
@@ -196,7 +197,19 @@ void zox_tst_add(
         zox_loge("[tst] too many tests, raise zox_tsts_max");
         return;
     }
-    zox_tsts[zox_tsts_count++] = (zox_tst) { name, ready, check, timeout, NULL, 0, 0 };
+    zox_tsts[zox_tsts_count++] = (zox_tst) { name, ready, check, timeout, NULL, 0, 0, 0 };
+}
+
+// Makes a test a game test: it plays as a player would (input, a whole game), slow and broad, so it's listed apart
+//  ("[tst] game: <name>") and run by bsh/game_tests/run.sh, not tst.sh all; the logic under it gets its own tests
+void zox_tst_set_game(const char* name) {
+    for (int i = 0; i < zox_tsts_count; i++) {
+        if (strcmp(zox_tsts[i].name, name) == 0) {
+            zox_tsts[i].game = 1;
+            return;
+        }
+    }
+    zox_loge("[tst] can't make a game test, no test [%s]", name);
 }
 
 // Adds a setup step (before boot) to a test, and whether it runs through the menus
@@ -331,9 +344,9 @@ void zox_tst_start() {
         zox_loge("[tst] unknown test [%s]", zox_tst_name);
         zox_exit_code = 1;
     }
-    // NOTE: bsh/tst.sh parses "[tst] test: <name>"
+    // NOTE: bsh/tst.sh parses "[tst] test: <name>", bsh/game_tests/run.sh "[tst] game: <name>"
     for (int i = 0; i < zox_tsts_count; i++) {
-        zox_log("[tst] test: %s", zox_tsts[i].name);
+        zox_log("[tst] %s: %s", zox_tsts[i].game ? "game" : "test", zox_tsts[i].name);
     }
     fflush(stdout);
     zox_sample_write(); // ZOX_SAMPLE, _exit skips atexit

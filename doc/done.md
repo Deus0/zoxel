@@ -1,6 +1,10 @@
 # Done
 
 ## 2026-11-28
+-x Game tests: tests that play the game as a player does, kept out of tst.sh all (zox_tst_set_game, listed as
+  "[tst] game:", run by bsh/game_tests/run.sh). The first, npc_talk: an npc ahead, a right click, Next clicked till
+  the dialogue ends (it found the right click crash). Its right click sets the trigger: the fake mouse's right button
+  doesn't reach player3d_trigger_system yet (doc/todo.md)
 -x A dialogue window resized pushed its text out: the text kept its spawn place and wrap. It sits at its body's top
   left now, and when the body is laid out (LayoutSizeDirty) dialogue_ui_layout_event fits its box and wraps the line
   said again, typed as far as it was. Its first version crashed right clicking an npc (the body's first layout came

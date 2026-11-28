@@ -10,6 +10,7 @@
 #include "furniture_rotation.c"
 #include "quest_dialogue.c"
 #include "dialogue_aim.c"
+#include "npc_talk.c"
 #include "find_quest.c"
 
 #include "npc_attacks.c"
@@ -100,6 +101,8 @@ void zox_tst_population_check(ecs* world) {
 
 void zox_tsts_npcs(ecs* world) {
     zox_tsts_dialogue_aim(world);
+    zox_tst_add("npc_talk", zox_tst_npc_talk_ready, zox_tst_npc_talk_check, 90);
+    zox_tst_set_game("npc_talk");
     zox_tst_add("population", zox_tst_population_ready, zox_tst_population_check, 30);
     zox_tsts_npc_attacks(world);
     zox_tsts_monsters(world);

@@ -109,6 +109,16 @@ void zox_tsts_my_module() {
   model from 4 viewports on gray (`spawn_viewport_camera`, `CameraFilter`, see [src/models/tst/model_views.c](../src/models/tst/model_views.c)).
   `zox_tst_model_variants=1` shows a model group's first 4 variants side by side instead (i.e. `zox_tst_model=chook`).
 
+## Game tests
+
+A game test plays the game as a player would: a whole game, input, a flow through several modules (right click an
+npc, talk it through). They're slow and broad, so they're kept out of `bash bsh/tst.sh all` and pre release runs:
+
+- `zox_tst_set_game(name)` after `zox_tst_add` makes one; it's listed as `[tst] game: <name>`, not `[tst] test:`
+- `bash bsh/game_tests/run.sh` runs them all, `run.sh list` lists them, `run.sh <name> [tst.sh options]` runs one
+- the logic under each keeps its own small tests in the regular suite (a game test finds a bug, a small test pins it)
+- today: `npc_talk` (src/npcs/tst/npc_talk.c)
+
 ## When you fix a bug
 
 Add a test that would have caught it, small: when the bug is in one function, call it on data set by hand
