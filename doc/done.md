@@ -1,6 +1,9 @@
 # Done
 
 ## 2026-11-28
+-x Seam tests count hidden faces apart: water's (seen through it) and between lods; tst water_border checks water across
+  a chunk border draws no faces between its halves, and no hidden faces between chunks at one depth (gpu and cpu
+  both clean; the play test's water between chunks not reproduced yet)
 -x HDR stayed greyed on a pc with HDR on (vulkan): only the window's sdl hdr flag was asked, once as it was made. The
   screen counts as hdr if the window's or its display's flag says so, read again as the window's shown or moves
   screens; HDR also needs the surface to offer hdr10 or scrgb (vk_hdr_offered). tst hdr_output_screen

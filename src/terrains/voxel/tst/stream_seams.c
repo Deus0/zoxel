@@ -24,8 +24,10 @@ static void zox_tst_seams_check_step(ecs* world, entity terrain) {
     zox_tst_seam_result step = { 0 };
     zox_tst_seam_check(world, terrain, 0, &step);
     zox_log("[tst] step [%i]: [%i] borders ([%i] between lods), [%i] seams in [%i] of them ([%i] between lods), "
-        "[%i] hidden faces drawn, [%i] beside a chunk not ready (generating [%i], no materials [%i], a material unbuilt [%i])",
-        zox_tst_seams_step, step.pairs, step.lod_pairs, step.missing, step.seam_pairs, step.missing_lod, step.extra, step.unready,
+        "[%i] hidden faces drawn ([%i] water, [%i] between lods), [%i] beside a chunk not ready (generating [%i], no "
+        "materials [%i], a material unbuilt [%i])",
+        zox_tst_seams_step, step.pairs, step.lod_pairs, step.missing, step.seam_pairs, step.missing_lod, step.extra,
+        step.extra_liquid, step.extra_lod, step.unready,
         step.unready_why[1], step.unready_why[2], step.unready_why[3]);
     zox_tst_seams_bad_steps += step.missing > 0;
     zox_tst_seams_total.pairs += step.pairs;
@@ -33,6 +35,8 @@ static void zox_tst_seams_check_step(ecs* world, entity terrain) {
     zox_tst_seams_total.missing += step.missing;
     zox_tst_seams_total.missing_lod += step.missing_lod;
     zox_tst_seams_total.extra += step.extra;
+    zox_tst_seams_total.extra_liquid += step.extra_liquid;
+    zox_tst_seams_total.extra_lod += step.extra_lod;
     zox_tst_seams_total.unready += step.unready;
     zox_tst_seams_total.unknown += step.unknown;
     zox_tst_seams_total.seam_pairs += step.seam_pairs;
@@ -76,9 +80,11 @@ void zox_tst_stream_seams_check(ecs* world) {
     (void) world;
     const zox_tst_seam_result* t = &zox_tst_seams_total;
     zox_log("[tst] [metric] stream_seams [%s meshing] [%i] borders checked, [%i] between lods: [%i] seams ([%i] between lods) "
-        "in [%i] borders over [%i] of [%i] checks, [%i] hidden faces drawn, [%i] beside chunks not ready, [%i] mid upload",
+        "in [%i] borders over [%i] of [%i] checks, [%i] hidden faces drawn ([%i] water, [%i] between lods), [%i] beside "
+        "chunks not ready, [%i] mid upload",
         zox_chunks3_gpu_meshing ? "gpu" : "cpu", t->pairs, t->lod_pairs, t->missing, t->missing_lod, t->seam_pairs,
-        zox_tst_seams_bad_steps, zox_tst_seams_steps_count + 1, t->extra, t->unready, t->unknown);
+        zox_tst_seams_bad_steps, zox_tst_seams_steps_count + 1, t->extra, t->extra_liquid, t->extra_lod, t->unready,
+        t->unknown);
     zox_tst_check(zox_tst_seams_step >= zox_tst_seams_steps_count, "the stream stopped at step [%i]", zox_tst_seams_step);
     zox_tst_check(t->pairs > 1000, "only [%i] borders checked", t->pairs);
     zox_tst_check(t->lod_pairs > 100, "only [%i] borders between lods, the lods weren't tested", t->lod_pairs);

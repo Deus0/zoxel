@@ -33,6 +33,8 @@ typedef struct {
     int missing;        // cells owed a face and not drawn: seams
     int missing_lod;    // ... where the two sides draw at different depths
     int extra;          // faces drawn where the other side hides them
+    int extra_liquid;   // ... of see through water (seen through it, between two chunks' water: play test 2026-11-28)
+    int extra_lod;      // ... where the two sides draw at different depths
     int unready;        // chunks beside another that weren't ready (not compared)
     int unready_why[4]; // ... by why (zox_tst_seam_drawn)
     int unknown;        // chunks mid upload (not compared)
@@ -337,6 +339,12 @@ static inline void zox_tst_seam_side(ecs* world, entity cx, entity cy, const zox
                     }
                 } else if (hidden && covered) {
                     result->extra++;
+                    result->extra_liquid += block_material_liquid(x->material[i]);
+                    byte lod = 0;
+                    for (byte j = 0; j < y->count; j++) {
+                        lod |= y->depth[j] != x->depth[i];
+                    }
+                    result->extra_lod += lod;
                 }
             }
         }
