@@ -7,6 +7,28 @@
 //  - run: bash bsh/tst.sh xr_sim_eyes
 int zox_tst_xr_sim_frames = 0;
 byte zox_tst_xr_sim_shot = 0;
+int zox_tst_xr_sim_shots = 0;
+int zox_tst_xr_sim_last[2] = { -1, -1 };  // the last screenshot's coloured pixels, top and bottom of the left eye
+#define zox_tst_xr_sim_shots_max 16
+
+// the left eye's coloured pixels (the ground's, the sky's grey has none) over and under its horizon, -1 without it
+static inline void zox_tst_xr_sim_coloured(const char* path, int coloured[2]) {
+    coloured[0] = coloured[1] = -1;
+    int2 size;
+    byte* pixels = zox_tst_load_ppm(path, &size);
+    if (!pixels) {
+        return;
+    }
+    coloured[0] = coloured[1] = 0;
+    for (int y = 0; y < size.y; y++) {
+        for (int x = 0; x < size.x / 2; x++) {
+            const byte* p = zox_tst_ppm_pixel(pixels, size, x, y);
+            const int saturation = int_max(p[0], int_max(p[1], p[2])) - int_min(p[0], int_min(p[1], p[2]));
+            coloured[y >= size.y / 2] += saturation > 40;
+        }
+    }
+    free(pixels);
+}
 
 void zox_tst_xr_sim_setup() {
     zox_tst_level_setup();
@@ -30,10 +52,30 @@ byte zox_tst_xr_sim_eyes_ready(ecs* world) {
         zox_setv(xr_camera, Rotation3D, float4_identity);
         xr_sim_head_euler = float3_zero;
     }
-    if (zox_tst_xr_sim_frames == 240) {
-        snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("xr_sim.ppm"));
+    // screenshots every 30 frames from 120 till two running show the same: the ground streamed in and drawn (a fixed
+    //  240 frames caught ci's slow streaming half way, "not upright"); a wrong picture that's settled still fails
+    if (zox_screenshot_request[0]) {
+        return 0;
     }
-    return zox_tst_xr_sim_frames > 240 && !zox_screenshot_request[0];
+    if (zox_tst_xr_sim_shot) {
+        zox_tst_xr_sim_shot = 0;
+        zox_tst_xr_sim_shots++;
+        int coloured[2];
+        zox_tst_xr_sim_coloured(zox_tst_path("xr_sim.ppm"), coloured);
+        zox_tst_progress(zox_tst_xr_sim_shots);
+        const byte same = coloured[0] >= 0 && abs(coloured[0] - zox_tst_xr_sim_last[0]) <= 50 &&
+            abs(coloured[1] - zox_tst_xr_sim_last[1]) <= coloured[1] / 100 + 50;
+        zox_tst_xr_sim_last[0] = coloured[0];
+        zox_tst_xr_sim_last[1] = coloured[1];
+        if (same || zox_tst_xr_sim_shots >= zox_tst_xr_sim_shots_max) {
+            return 1;
+        }
+    }
+    if (zox_tst_xr_sim_frames >= 120 && zox_tst_xr_sim_frames % 30 == 0) {
+        snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("xr_sim.ppm"));
+        zox_tst_xr_sim_shot = 1;
+    }
+    return 0;
 }
 
 void zox_tst_xr_sim_eyes_check(ecs* world) {
