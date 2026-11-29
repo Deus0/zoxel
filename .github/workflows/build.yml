@@ -65,15 +65,15 @@ jobs:
           - target: windows_x64
             runner: ubuntu-latest
             deps: --windows
-            build: bash bsh/windows.sh --release
+            build: bash bsh/windows.sh --release --opengl
           - target: linux_x64
             runner: ubuntu-latest
             deps: ''
-            build: bash bsh/build.sh --release --package --x64 --docker
+            build: bash bsh/build.sh --release --package --x64 --docker --opengl
           - target: linux_arm
             runner: ubuntu-24.04-arm
             deps: ''
-            build: bash bsh/build.sh --release --package --arm --docker
+            build: bash bsh/build.sh --release --package --arm --docker --opengl
     steps:
       - uses: actions/checkout@v7
       - name: packages

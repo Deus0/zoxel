@@ -46,7 +46,7 @@ jobs:
             build: bash bsh/build.sh --release --package --x64 --docker --vulkan
           - target: windows_x64
             deps: --windows
-            build: bash bsh/windows.sh --release
+            build: bash bsh/windows.sh --release --opengl
     steps:
       - uses: https://data.forgejo.org/actions/checkout@v4
       - name: packages

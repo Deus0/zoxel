@@ -11,8 +11,9 @@ need them.
 - Zoxel is a procedural voxel RPG written in **C (gnu99)**.
 - It's built on **[Flecs](https://www.flecs.dev)**, an ECS (Entity Component System) library.
 - It uses **SDL3** for windows, input and audio, and renders with **OpenGL / OpenGL ES** or **Vulkan**:
-  both backends draw everything and their screenshots match. OpenGL is the default,
-  build with `--vulkan` for Vulkan ([Vulkan](tech/vulkan.md)).
+  both backends draw everything and their screenshots match. Vulkan is the default (the flagship),
+  build with `--opengl` for OpenGL, the fallback ([Vulkan](tech/vulkan.md)). Tests stay on OpenGL, `tst.sh --vulkan`
+  for Vulkan.
 - One codebase builds several games. The games live in [gam](../gam), and `zoxel` is the main one.
 
 ### ECS in 60 seconds

@@ -51,7 +51,7 @@ is_time_systems="0"
 # Libs
 libs="-lpthread"            # shared
 is_static="1"
-graphics_lib="opengl"       # headless, opengl or vulkan
+graphics_lib="vulkan"       # headless, opengl or vulkan (vulkan the flagship, --opengl the fallback)
 window_lib="sdl"            # sdl, glut
 is_sdl3="1"                 # sdl2, sdl3
 is_glew="0"

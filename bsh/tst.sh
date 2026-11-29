@@ -149,7 +149,7 @@ out_name="${zox_tst_out:-}"
 [[ ${vulkan} == "1" && -z "${out_name}" ]] && out_name="tst_vulkan"
 out_args=()
 [[ -n "${out_name}" ]] && out_args=(--out "${out_name}")
-[[ ${vulkan} == "1" ]] && out_args+=(--vulkan)
+[[ ${vulkan} == "1" ]] && out_args+=(--vulkan) || out_args+=(--opengl)
 mkdir -p "${log_dir}"
 export zox_tst_dir="${log_dir}"
 # lint_* tests are scripts (bsh/<name>.sh), not the game: conventions, i.e. lint_systems
@@ -171,7 +171,7 @@ mkdir -p "${log_dir}"
 
 # the release build with tests, its own folder for vulkan
 release_name="tst_release"
-release_args=()
+release_args=(--opengl)
 [[ ${vulkan} == "1" ]] && release_name="tst_release_vulkan" && release_args=(--vulkan)
 if [[ ${build} == "1" && ${release} == "1" ]]; then
     echo "> building release, with the tests"
