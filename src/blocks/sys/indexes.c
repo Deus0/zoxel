@@ -36,15 +36,10 @@ void realm_blocks_dirty_system(iter* it) {
     byte dbg_log = 0;
     zox_sys_world();
     zox_sys_begin();
-    //zox_sys_out(BlocksDirty);
     zox_sys_out(BlockLinks);
     for (int i = 0; i < it->count; i++) {
         zox_sys_e();
-        //zox_sys_o(BlocksDirty, dirty);
         zox_sys_o(BlockLinks, blocks);
-        /*if (dirty->value != zox_blocks_dirty_indexes) {
-            continue;
-        }*/
         resize_BlockLinks(blocks, 0);
         fetch_children_blocks(world, blocks, e, dbg_log);
         if (dbg_log) {
@@ -64,7 +59,6 @@ void realm_blocks_dirty_system(iter* it) {
         zox_remove(e, BlocksDirty);
         zox_add(e, BlocksTilemapUpdate);
         zox_add(e, BlockTableDirty);
-        // dirty->value = zox_blocks_dirty_tilemaps;
     }
     zox_sys_on_end();
 } zoxd_system(realm_blocks_dirty_system);

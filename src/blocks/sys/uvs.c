@@ -163,22 +163,3 @@ void tilemap_uv_system(iter* it) {
     zox_sys_on_end();
 } zoxd_system(tilemap_uv_system);
 
-
-/*uvs->value[uv_index + 0] = float2_add(tile_uv, float2_mul1(voxel_face_uvs[face_index][0], unit_sizef));
- u vs->value[uv_index + 1] = float2_add(tile_uv, float2_mul1(voxel_face_uvs[face_index][1], unit_sizef));  *
- uvs->value[uv_index + 2] = float2_add(tile_uv, float2_mul1(voxel_face_uvs[face_index][2], unit_sizef));
- uvs->value[uv_index + 3] = float2_add(tile_uv, float2_mul1(voxel_face_uvs[face_index][3], unit_sizef));*/
-
-/* iter texture_it2 = zox_links(e, TextureLink);
- w hile (zox_*query_next(texture_it2)) {
- for (int j = 0; j < texture_it2.count; j++) {
-     entity texture = zox_pair_target(texture_it2, j);*/
-/*
- f or (int y *= 0; y < map_size->value.y; y++) {
- for (int x = 0; x < map_size->value.x; x++) {
-     entity texture = textures->value[texture_index];
-     if (!zox_valid(texture)) {
-         zox_loge("Texture[%i] Invalid", texture_index);
-         texture_index++;
-         continue;
-         }*/
