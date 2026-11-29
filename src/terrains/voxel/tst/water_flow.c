@@ -21,6 +21,22 @@ static inline byte zox_tst_flow_level(ecs* world, const WaterLevels* levels, byt
     return levels->level[voxel];
 }
 
+// the flow chunk's edits applied and its meshes built: what its mesh check reads is its voxels'
+static inline byte zox_tst_flow_meshed(ecs* world) {
+    const entity chunk = zox_tst_flow_chunk;
+    if (zox_get(chunk, VoxelNodeQueue)->count || zox_has(chunk, VoxelNodeDirty) || zox_has(chunk, ChunkUpdate)) {
+        return 0;
+    }
+    entity meshes[zox_chunk_meshes_max];
+    const uint count = get_chunk_meshes(world, chunk, meshes);
+    for (uint i = 0; i < count; i++) {
+        if (zox_has(meshes[i], BuildMesh) || zox_has(meshes[i], MeshDirty)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 byte zox_tst_water_flow_ready(ecs* world) {
     zox_tst_world_ready(world);
     const entity terrain = zox_tst_world_terrain;
@@ -59,8 +75,10 @@ byte zox_tst_water_flow_ready(ecs* world) {
     WaterLevels levels;
     water_levels_get(world, zox_tst_world_realm, &levels);
     if (zox_tst_flow_stage == 2) {
-        zox_tst_waiting = "the water to fall and spread";
-        if (zox_current_time - zox_tst_flow_time < 5) {
+        // till it's spread as it should and meshed (a fixed 5s read ci's mesh before it was rebuilt: no levels drawn),
+        //  20s at most, then its checks say what's wrong
+        zox_tst_waiting = "the water to fall and spread, then its mesh";
+        if (zox_current_time - zox_tst_flow_time < 1) {
             return 0;
         }
         zox_tst_flow_wrong = zox_tst_flow_outside = zox_tst_flow_above = 0;
@@ -80,6 +98,10 @@ byte zox_tst_water_flow_ready(ecs* world) {
             for (int y = 5; y <= 8; y++) {
                 zox_tst_flow_above += !(x == 7 && z == 7) && zox_tst_flow_level(world, &levels, (byte3) { x, y, z });
             }
+        }
+        const byte spread = !zox_tst_flow_wrong && !zox_tst_flow_outside && !zox_tst_flow_above;
+        if ((!spread || !zox_tst_flow_meshed(world)) && zox_current_time - zox_tst_flow_time < 20) {
+            return 0;
         }
         // the water's mesh: its tops at their levels
         const float scale = zox_getv(zox_tst_world_terrain, BlockScale);
@@ -108,12 +130,13 @@ byte zox_tst_water_flow_ready(ecs* world) {
         return 0;
     }
     if (zox_tst_flow_stage == 3) {
+        // till it's in the hole and down to the bottom, 20s at most (not a fixed 3s)
         zox_tst_waiting = "the water to fall down the hole";
-        if (zox_current_time - zox_tst_flow_time < 3) {
-            return 0;
-        }
         zox_tst_flow_hole = zox_tst_flow_level(world, &levels, (byte3) { 7, 3, 9 }) > 0;
         zox_tst_flow_under = zox_tst_flow_level(world, &levels, (byte3) { 7, 2, 9 }) > 0 && zox_tst_flow_level(world, &levels, (byte3) { 7, 0, 9 }) > 0;
+        if ((!zox_tst_flow_hole || !zox_tst_flow_under) && zox_current_time - zox_tst_flow_time < 20) {
+            return 0;
+        }
         // the source taken out: it all drains
         a_VoxelNodeQueue(zox_getm(zox_tst_flow_chunk, VoxelNodeQueue), (VoxelNodeUpdate) { .value = 0, .position = (byte3) { 7, 6, 7 } });
         zox_tst_flow_stage = 4;
