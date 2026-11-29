@@ -1,6 +1,8 @@
 # Done
 
 ## 2026-11-30
+-x furniture_place stalled on ci ("air in the player's chunk"): it searched the world for a strip of air, some
+  seeds have none there. It clears its own at the player's feet (x 2 to 11, two high), the same on every seed
 -x lod_coarsen and lod_refine_border timed out on ci: chunk_lod_system swaps chunk3s (since 32b50f4e4), their
   chunks were only TerrainChunks. They're chunk3s too, as a terrain's are
 -x game_states crashed on ci (get_octree_value < getv_LightOctree < chunk_relight_border_light): a chunk generated

@@ -1,5 +1,6 @@
 // tst: furniture_place, a bed and a door placed in the world are bigger than a block (doc/plans/multi_block_vox.md)
-//  - places a flower, a bed and a door in the air of the player's chunk, 4 voxels apart
+//  - places a flower, a bed and a door in the player's chunk, 4 voxels apart, in air it clears for them at the player's
+//    feet (x 2 to 11, two high, z 8): set, not searched for, a world without such air there stalled it (ci)
 //  - each spawns one block vox at its voxel; the bed's and door's sit half a block further along every axis than a
 //      one block model would (their cube's corner at the base voxel's), and draw a mesh two blocks long or tall
 //      starting at the base voxel's corner, at a block's detail (their render depth a depth past the chunk's)
@@ -34,33 +35,27 @@ byte zox_tst_furniture_place_ready(ecs* world) {
     const entity realm = zox_get_link(world, character, RealmLink);
     zox_tst_progress(zox_tst_fplace_stage);
     if (zox_tst_fplace_stage == 0) {
-        zox_tst_waiting = "air in the player's chunk";
+        zox_tst_waiting = "the player's chunk's block voxes";
         const byte depth = zox_getv(terrain, NodeDepth);
         const int length = octree_size(depth);
-        int3 chunk_position = real_position_to_chunk_position(zox_getv(character, Position3D), length, zox_getv(terrain, BlockScale));
-        // three voxels of air with air over them (x 2, 6, 10), in the player's chunk or the one under it, whichever
-        //  has spawned its block voxes
-        entity chunk = 0;
-        int y = -1;
-        for (byte below = 0; below < 2 && y < 0; below++, chunk_position.y--) {
-            chunk = int3_hashmap_get(zox_get(terrain, ChunkLinks)->value, chunk_position);
-            if (!zox_valid(chunk) || !zox_has(chunk, VoxelNodeQueue) || !zox_has(chunk, BlocksSpawned)) {
-                continue;
-            }
-            const VoxelNode* voxels = zox_get(chunk, VoxelNode);
-            for (int j = 1; j < length - 2 && y < 0; j++) {
-                int solid = 0;
-                for (int x = 2; x <= 11; x++) for (int h = 0; h < 2; h++) {
-                    solid += getv_VoxelNode(voxels, depth, (byte3) { x, j + h, 8 }) != 0;
-                }
-                y = solid ? -1 : j;
-            }
-        }
-        if (y < 0) {
+        const float scale = zox_getv(terrain, BlockScale);
+        const float3 feet = zox_getv(character, Position3D);
+        const int3 chunk_position = real_position_to_chunk_position(feet, length, scale);
+        const entity chunk = int3_hashmap_get(zox_get(terrain, ChunkLinks)->value, chunk_position);
+        if (!zox_valid(chunk) || !zox_has(chunk, VoxelNodeQueue) || !zox_has(chunk, BlocksSpawned)) {
             return 0;
         }
+        // its row at the player's feet (two high, under the chunk's top), cleared to air but where the three go
+        int y = (int) floorf(feet.y / scale) - chunk_position.y * length;
+        y = y < 1 ? 1 : y > length - 3 ? length - 3 : y;
         zox_tst_fplace_at = (byte3) { 2, y, 8 };
         VoxelNodeQueue* queue = zox_getm(chunk, VoxelNodeQueue);
+        for (int x = 2; x <= 11; x++) for (int h = 0; h < 2; h++) {
+            if (!h && (x - 2) % 4 == 0 && x <= 10) {
+                continue;
+            }
+            a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = 0, .position = (byte3) { x, y + h, 8 } });
+        }
         const entity blocks[3] = { zox_tst_fplace_block(world, realm, zox_id(BlockFlower)), zox_tst_fplace_block(world, realm, zox_id(BlockBed)),
             zox_tst_fplace_block(world, realm, zox_id(BlockDoor)) };
         for (byte i = 0; i < 3; i++) {
