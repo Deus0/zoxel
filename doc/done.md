@@ -35,6 +35,10 @@
   (VoxelDrawn's remove observer). tst block_health checks each frame something draws the block
 -x Grids (the action bar, inventories) showed a horizontal scrollbar: every scroll view spawned one, grid windows too.
   A grid fits its columns to its width, so `spawn_scrollview` spawns it only when asked (`horizontal_bar`), lists do
+-x Navigators moved a selection round the action bar while playing: a navigator's Target kept from the menus was
+  still stepped by the stick. Its player's navigators get `NavigatorDisabled` while playing (huds/eve/navigator.c),
+  the navigation systems skip it, its selection cleared; element_navigation_begin_system no longer reads the player
+  state. tst navigator_inventory checks the stick selects nothing in play
 -x Block cracks as a vox: a hit block's own model (its ModelLink, the one its textures bake from) is cloned into a
   crack vox (prefab_block_crack, from prefab_vox, spawn_block_vox) drawn in its place, the chunk's meshes leaving the
   voxel out while it's there (VoxelDrawn: air in both meshers' grids at full detail, chunks3 fun/drawn.c; the chunk

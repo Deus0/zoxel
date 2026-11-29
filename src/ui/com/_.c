@@ -14,6 +14,7 @@ zox_tag(CanvasOverlay);
 zox_tag(NavigationElement);
 zoxc_byte(NavigatorState);
 zoxc_double(NavigatorTimer);
+zox_tag(NavigatorDisabled);     // a navigator off while its player plays (huds/eve/navigator.c): in game nothing's selected
 // Bars
 zoxc_float(BarLevel);
 zoxc_byte(FontSize);
@@ -49,6 +50,7 @@ void zox_components_elements(ecs *world) {
     zoxd_tag(NavigationElement);
     zoxd_double(NavigatorTimer);
     zoxd_byte(NavigatorState);
+    zoxd_tag(NavigatorDisabled);
     // Misc
     zoxd_byte(FontSize);
     zoxd_tag(MouseElement);

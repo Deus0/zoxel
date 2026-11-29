@@ -8,6 +8,7 @@
 //  - A's pick up puts the item on the player's held icon (DataMouse, every player's canvas has one: the second's had
 //      none, it couldn't pick up), top right of its screen (data_mouse_corner_system: no mouse to follow)
 //  - Y closes the game menus and its uis with them, the action bar kept (a navigator can't move them out of the way)
+//  - playing, the stick selects nothing (its navigator's off: NavigatorDisabled, huds/eve/navigator.c)
 //  - Y opens them again, the player dies: its open ui closes (left open on the respawn screen)
 //  - run: bash bsh/tst.sh navigator_inventory
 // tst: coop_navigator, the same for split screen's second player (its viewport part way along the screen: its
@@ -40,6 +41,8 @@ byte zox_tst_navinv_corner = 0;     // the held icon top right of its screen
 byte zox_tst_navinv_resumed = 0;    // Y closed the inventory, the action bar left
 byte zox_tst_navinv_death = 0;      // the open ui closed on death
 entity zox_tst_navinv_open = 0;     // the ui open as it died
+entity zox_tst_navinv_play_selected = 0;    // what the stick selected while playing (nothing)
+byte zox_tst_navinv_play_off = 0;           // its navigator off while playing
 
 int zox_tst_navinv_moves = 0;
 int zox_tst_navinv_tips = 0;            // tooltips looked at, every step
@@ -331,6 +334,24 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
             }
             return f > 600;
         case 9:
+            // playing: its navigator's off (NavigatorDisabled), the stick moves the player, no selection round the
+            //  action bar
+            zox_tst_waiting = "the stick in play selecting nothing";
+            {
+                const int at = (f - 1) % 30;
+                zox_tst_pad_stick = at < 6 ? (float2) { (f / 30) % 2 ? 1 : -1, 0 } : float2_zero;
+                const entity target = zox_getv(zox_tst_pad, Target);
+                if (zox_valid(target) && !zox_tst_navinv_play_selected) {
+                    zox_tst_navinv_play_selected = target;
+                    zox_log("[tst] playing, the navigator selected [%s]", zox_get_name(target));
+                }
+                zox_tst_navinv_play_off = zox_has(zox_tst_pad, NavigatorDisabled);
+                if (f >= 30 * 4) {
+                    zox_tst_nav2_next();
+                }
+                return 0;
+            }
+        case 10:
             zox_tst_waiting = "Y opening the game menus, then dying";
             zox_tst_pad_held[zox_btn_y] = f >= 20 && f < 24;
             if (f > 60 && zox_getv(player, PlayerState) == zox_player_state_paused && zox_valid(navigator_opened)) {
@@ -344,7 +365,7 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
                 zox_tst_nav2_next();
             }
             return f > 600;
-        case 10:
+        case 11:
             zox_tst_waiting = "its open ui closed on death";
             if (zox_valid(zox_get_child_by_id(world, canvas, zox_id(RespawnUI)))) {
                 zox_tst_navinv_death = !zox_valid(zox_tst_navinv_open);
@@ -374,6 +395,9 @@ void zox_tst_navigator_inventory_check(ecs* world) {
     zox_tst_check(zox_tst_navinv_corner, "the held icon isn't top right of the player's screen");
     zox_tst_check(zox_tst_navinv_resumed, "Y closing the game menus left its ui open (or closed the action bar)");
     zox_tst_check(zox_tst_navinv_death, "the game ui stayed open on death");
+    zox_tst_check(zox_tst_navinv_play_off, "the navigator wasn't off while playing");
+    zox_tst_check(!zox_tst_navinv_play_selected, "the stick selected [%s] while playing",
+        zox_valid(zox_tst_navinv_play_selected) ? zox_get_name(zox_tst_navinv_play_selected) : "none");
     zox_tst_check(zox_tst_navinv_actionbar, "the stick down from the inventory never reached the action bar, last in [%s]",
         zox_tst_navinv_last);
 }

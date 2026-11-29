@@ -2,6 +2,7 @@
 #include "fader.c"
 #include "end.c"
 #include "pause.c"
+#include "navigator.c"
 // Player
 #include "respawn.c"
 #include "load.c"
@@ -29,6 +30,7 @@ void game_state_huds_event(iter* it) {
 // the player state changed (its core Dirty)
 void player_state_huds_event(iter* it) {
     player_state_each(it, player_state_pause_ui);
+    player_state_each(it, player_state_navigators);
     player_state_each(it, player_state_respawn_ui);
 }
 

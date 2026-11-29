@@ -57,8 +57,8 @@ void element_navigation_begin_system(iter* it) {
         if (keyboard_navigation_mode && device_mode == zox_device_mode_keyboardmouse) {
             device_mode = zox_device_mode_gamepad;
         }
-        // not while playing: in game nothing's selected (the action bar was), its menus, a dialogue or a bed's window are
-        if (device_mode != zox_device_mode_gamepad || zox_getv(player, PlayerState) == zox_player_state_playing) {
+        // not while playing (NavigatorDisabled then): its menus, a dialogue or a bed's window are selected in
+        if (device_mode != zox_device_mode_gamepad) {
             continue;
         }
         // its canvases (CanvasLink, many): one it shares with every player first (not its own: its PlayerLink isn't the

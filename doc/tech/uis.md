@@ -118,9 +118,11 @@ follows (list3's own) is history, kept for its learnings: the list systems, scro
 - On 3D huds the taskbar is a 3D row above the menus (`spawn_taskbar3`): the same frames (`taskbar_spawn_frames`),
   its panel the `WindowBody` so `link_window_to_taskbar` and `taskbar_begin_system` find frames the same way.
 - `element_navigation_begin_system`: a gamepad with nothing selected starts in an open window with something to
-  select (a `NavigationElement`), not one closing (`UIClosing`): any `Window`, no tag needed. Never while its player
-  is playing (`zox_player_state_playing`: in game it selected the action bar); its menus (paused), a dialogue and a
-  bed (`zox_player_state_sleeping`, its "Wake") are other player states, so their windows are navigated.
+  select (a `NavigationElement`), not one closing (`UIClosing`): any `Window`, no tag needed.
+- Off while its player plays: `NavigatorDisabled` on its navigators (huds/eve/navigator.c, on the player state's
+  `Dirty`), which every navigation system skips, its selection cleared (in game the stick moved one round the action
+  bar). The ui doesn't read the player state; its menus (paused), a dialogue and a bed (`zox_player_state_sleeping`,
+  its "Wake") are other states, so their windows are navigated.
 
 # Grids
 
