@@ -22,6 +22,11 @@ static inline byte chunk_relight_border_light(const LightOctree* lights, byte th
     return getv_LightOctree(lights, their_depth, (byte3) { p[0], p[1], p[2] });
 }
 
+// a chunk's light lock (its sky's and blocks' trees), NULL if it has none: light passes write them under it on workers
+static inline spinlock* chunk_light_lock(ecs* world, entity e) {
+    return zox_valid(e) && zox_has(e, LightLock) ? &(zox_mut(e, LightLock)->value) : NULL;
+}
+
 // a chunk's lights cleared dark, its sky's and blocks' trees: as a lod's voxels regenerate (terrains render_depth.c),
 //  and at its light stage (lights3 generated.c), so light that came in while its voxels were still made (a neighbour's
 //  flood before its town's walls and roofs were written over it) isn't kept in what's solid now: it lit house corners
@@ -57,10 +62,11 @@ void chunk_relight_from_neighbors(ecs* world, entity chunk) {
         const LightOctree* lights = zox_get(above, LightOctree);
         const byte their_depth = zox_getv(above, NodeDepth);
         const int their_length = octree_size(their_depth);
-        // its bottom row copied under its octree lock (its light passes write it on workers: read unlocked it crashed,
-        //  tst vegetation_chunks), the queue filled after (never an octree lock while holding another)
+        // its bottom row copied under its light lock (its light passes write it on workers: read unlocked it crashed,
+        //  tst vegetation_chunks; under its voxels' lock, not the one they write under, it crashed still, ci's
+        //  game_states), the queue filled after (never a lock while holding another)
         byte row[their_length * their_length];
-        spinlock* lock = zox_octree_lock(world, above);
+        spinlock* lock = chunk_light_lock(world, above);
         zox_octree_lock_begin(lock);
         for (int x = 0; x < their_length; x++) {
             for (int z = 0; z < their_length; z++) {
@@ -96,9 +102,9 @@ void chunk_relight_from_neighbors(ecs* world, entity chunk) {
         const int3 dir = get_direction_int3(d);
         const byte axis = dir.x ? 0 : dir.y ? 1 : 2;
         const byte positive = (dir.x + dir.y + dir.z) > 0;
-        // its border copied under its octree lock, then queued
+        // its border copied under its light lock, then queued
         byte border[length * length];
-        spinlock* lock = zox_octree_lock(world, neighbor);
+        spinlock* lock = chunk_light_lock(world, neighbor);
         zox_octree_lock_begin(lock);
         for (int u = 0; u < length; u++) {
             for (int v = 0; v < length; v++) {

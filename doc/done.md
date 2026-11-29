@@ -1,6 +1,9 @@
 # Done
 
 ## 2026-11-30
+-x game_states crashed on ci (get_octree_value < getv_LightOctree < chunk_relight_border_light): a chunk generated
+  read its neighbours' light at their borders under their voxels' lock, light passes write it under LightLock on
+  workers. It reads under their LightLock (chunk_light_lock)
 -x Lod swaps flashed at borders: a swap showed its mesh once its own chunk was lit, a neighbour regenerating (its
   lights cleared) read dark at its border, then lit. chunk_mesh_ready waits on the lights round it settled too
   (zox_chunk_lights_settling; they never wait on a swap, it can't lock). tst lod_stream_borders 0 flashes on gl and
