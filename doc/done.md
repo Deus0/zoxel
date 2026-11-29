@@ -1,6 +1,10 @@
 # Done
 
 ## 2026-11-29
+-x lod_chunk_lights failed now and then (ci: [2.76%] dark vertices in a coarse lod): it read a random world, its
+  homes' dark rooms counted as stale lights. tst lod_floor_lights sets its data by hand: a chunk3 parent's chunks at
+  three lods, a floor across them under the open sky, its top lit the same at each (least [135], the same every
+  run, 4s). lod_chunk_lights a game test, a tool on a real world
 -x resume_no_punch's pause menu never came, every run: it paused once the player played, the game still in play
   begin, and button_event_pause_game ignores that. Its minimal test, tst pause_menu (3.5s): the void player, the
   game set paused straight (GameState, its target, LastGameState, Dirty), the menu and the player paused, its Return

@@ -111,4 +111,7 @@ void zox_tst_lod_chunk_lights_check(ecs* world) {
 
 void zox_tsts_lod_chunk_lights(ecs* world) {
     zox_tst_add("lod_chunk_lights", zox_tst_lod_chunk_lights_ready, zox_tst_lod_chunk_lights_check, 120);
+    // a random world's: its homes' dark rooms in a coarse lod failed it now and then. A game test, a tool to look at a
+    //  world with; its checks are tst lod_floor_lights' (set by hand) and lod_lights' (the stale read)
+    zox_tst_set_game("lod_chunk_lights");
 }

@@ -25,6 +25,7 @@
 #include "seams.c"
 #include "stream_seams.c"
 #include "water_border.c"
+#include "lod_floor_lights.c"
 #include "chunk_mesh_flicker.c"
 #include "lod_flyby.c"
 
@@ -59,6 +60,8 @@ void zox_tsts_terrain(ecs* world) {
     zox_tst_set_setup("water_tile", NULL, 1);
     zox_tsts_streamers(world);
     zox_tsts_lod_chunk_lights(world);
+    zox_tst_add("lod_floor_lights", zox_tst_lod_floor_lights_ready, zox_tst_lod_floor_lights_check, 60);
+    zox_tst_set_setup("lod_floor_lights", zox_tst_lod_floor_lights_setup, 1);
     zox_tsts_lod_swap(world);
     zox_tsts_perf(world);
     zox_tsts_terrain_gpu_mesh(world);
