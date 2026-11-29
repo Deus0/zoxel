@@ -93,6 +93,8 @@ section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what
   the heap reads [0.0mb] every round (not measured there), but flecs' tables grow each round ([7617] to [7677])
 - chunk_mesh_flicker (ci, 2026-11-29, once): segfaulted; locally 1 run in 3 fails a check. The next ci crash's
   reason names its functions (tst.sh crash_where)
+- water_flow, water_splash (ci, 2026-11-29, now and then; pass here and in ci's runs before and after): "the water's
+  mesh draws levels [0x0] at their heights, not 1 to 6", "[0] splashes falling into the water, not one"
 - lod_light_flash (2026-11-29, windows, gpu meshing, 4 runs in 5; ci passes): [12] to [62] of ~150000 faces "shown
   dark then lit", i.e. chunk [3x1x1] distance [1] dir [3]: light [195] to [255] after [13] frames, near the streamer;
   dips start while a chunk's lights settle ([64] to [16], lights settling [1]). A face meshed before its chunk's
@@ -175,6 +177,10 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
   camera's turn from a drag set by hand, its sign and size, no level or player spawn
 - town_view (ci, and some seeds, Test Fixes below): "no town in the player's region". A seed with a town by its
   start (zox_tst_seed), or the town's generation checked on a region set by hand, then its view
+- particles_render (ci, once): "the particles weren't drawn: [782] magenta pixels, [782] before". Particles
+  spawned in front of a camera in the void, their pixels read, no game or player
+- realm_pause (ci, once): "resumed, the screen's middle is black [32.7]". A realm's clock paused and resumed on its
+  own (realm_clock), what draws after, without the pause menu's flow
 
 # Bugs
 - tst navigator_grid flaky (2/3, 2026-11-28): the stick right stepped two cells once (its repeat timing)

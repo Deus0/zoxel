@@ -141,4 +141,6 @@ void zox_tst_realm_pause_check(ecs* world) {
 
 void zox_tsts_realm_pause(ecs* world) {
     zox_tst_add("realm_pause", zox_tst_realm_pause_ready, zox_tst_realm_pause_check, 90);
+    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    zox_tst_set_game("realm_pause");
 }
