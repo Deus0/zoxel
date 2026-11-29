@@ -572,7 +572,11 @@ failure_reason() {
     fi
     if [[ -z "${line}" ]]; then
         case "${code}" in
-            124|137) line="killed after ${timeout_seconds}s, hung" ;;
+            # what it last said it waited for (the heartbeat, every few seconds), else nothing tells what hung
+            124|137) line="killed after ${timeout_seconds}s, hung"
+                local waiting
+                waiting=$(grep -a "\[tst\] still waiting" "${log}" 2> /dev/null | tail -n 1 | sed -E 's/.*still waiting \[[0-9]+s\] for: //; s/ \(gpu buffers.*//')
+                [[ -n "${waiting}" ]] && line="${line}, waiting for: ${waiting}" ;;
             125) line="killed, its log passed ${log_max} bytes" ;;
             126) line="killed, system memory ran low" ;;
             3) line="exited without a PASSED line" ;;
