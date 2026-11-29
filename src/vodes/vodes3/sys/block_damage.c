@@ -97,7 +97,8 @@ void block_damage_queue_system(iter* it) {
                 zox_muter(chunk, VoxelNodeQueue, queue);
                 a_VoxelNodeQueue(queue, (VoxelNodeUpdate) {
                     .value = 0,
-                    .position = position
+                    .position = position,
+                    .origin = zox_voxel_origin_player,  // broken by a hit: shared with its room
                 });
                 did_destroy_block = 1;
             } else if (!zox_valid(world_block)) {
