@@ -4,7 +4,9 @@
 //    no camera: chunk3_raycast_system casts from its own position along its facing)
 //  - out of reach (its range under the distance) a click does nothing; in reach it opens the door (both parts'
 //    on in its ActiveOctree); turned away onto a bed behind it: it sleeps there (Sleeping, SleepBlock the bed's base), the
-//    door left open; woken and put back, facing the door again it closes
+//    door left open; woken and put back, facing the door's swung panel it closes
+//  - each turn waits for its ray along the new facing before it clicks (a click as it turned used the old ray), down
+//    to the bed's mattress (rays hit its own voxels)
 //  - run: bash bsh/tst.sh block_activate
 byte zox_tst_bact_stage = 0;
 int zox_tst_bact_frames = 0;
@@ -26,6 +28,19 @@ static inline float4 zox_tst_bact_facing(float z) {
         }
     }
     return quaternion_identity;
+}
+
+// turns it without clicking: the click waits for its ray along the new facing (zox_tst_bact_aimed)
+static inline void zox_tst_bact_aim(ecs* world, float range, float facing) {
+    zox_setv(zox_tst_bact_clicker, RaycastRange, range);
+    zox_setv(zox_tst_bact_clicker, Rotation3D, zox_tst_bact_facing(facing));
+    zox_tst_bact_frames = 0;
+}
+
+// its ray cast along its facing onto a block at z: a click the frame it turned used the ray from before (still on
+//  the door, the bed never slept in, every run here)
+static inline byte zox_tst_bact_aimed(const RaycastVoxelData* ray, int z) {
+    return ray->result && ray->positionv.z == z;
 }
 
 static inline void zox_tst_bact_click(ecs* world, float range, float facing) {
@@ -95,6 +110,17 @@ byte zox_tst_block_activate_ready(ecs* world) {
         zox_tst_check(zox_tst_bact_open(world, terrain, 0) && zox_tst_bact_open(world, terrain, 1),
             "a click in reach on the door's top didn't open it, base [%i] top [%i]", zox_tst_bact_open(world, terrain, 0),
             zox_tst_bact_open(world, terrain, 1));
+        // down to the mattress: rays hit a bed's own voxels (vrays, 2bd5d370d), at the door top's middle it passed over
+        zox_setv(zox_tst_bact_clicker, Position3D, float3_add(zox_tst_bact_at, (float3) { 0, -0.3f * block, 0 }));
+        zox_tst_bact_aim(world, 4 * block, -1);
+        zox_tst_bact_stage = 31;
+        return 0;
+    }
+    if (zox_tst_bact_stage == 31) {
+        zox_tst_waiting = "turned round, its ray on the bed";
+        if (!zox_tst_bact_aimed(ray, zox_tst_bact_bed.z)) {
+            return zox_tst_bact_frames > 300;
+        }
         zox_tst_bact_click(world, 4 * block, -1);
         zox_tst_bact_stage = 4;
         return 0;
@@ -116,7 +142,19 @@ byte zox_tst_block_activate_ready(ecs* world) {
             return zox_tst_bact_frames > 600;
         }
         zox_tst_check(!zox_has(zox_tst_bact_clicker, Sleeping), "woken, it's still asleep");
-        zox_setv(zox_tst_bact_clicker, Position3D, zox_tst_bact_at);
+        // onto its swung panel: open, it lies along its block's x 0 side (as tst door_rays), through its doorway the ray
+        //  found nothing (the click before only closed it on the ray left from the door's first click)
+        zox_setv(zox_tst_bact_clicker, Position3D, ((float3) { (zox_tst_bact_base.x + 0.02f) * block, zox_tst_bact_at.y,
+            zox_tst_bact_at.z }));
+        zox_tst_bact_aim(world, 4 * block, 1);
+        zox_tst_bact_stage = 51;
+        return 0;
+    }
+    if (zox_tst_bact_stage == 51) {
+        zox_tst_waiting = "back in front of the door, its ray on its panel";
+        if (!ray->result) {
+            return zox_tst_bact_frames > 300;
+        }
         zox_tst_bact_click(world, 4 * block, 1);
         zox_tst_bact_stage = 6;
         return 0;
