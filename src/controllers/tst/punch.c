@@ -27,7 +27,10 @@ byte zox_tst_resume_no_punch_ready(ecs* world) {
     switch (zox_tst_punch_stage) {
         case 0:
             zox_tst_waiting = "playing";
-            if (zox_getv(player, PlayerState) != zox_player_state_playing || zox_tst_punch_frames < 10) {
+            // the game playing too: still in play begin, a pause is ignored (button_event_pause_game) and the menu
+            //  never came, every run
+            if (zox_getv(player, PlayerState) != zox_player_state_playing || zox_tst_punch_frames < 10 ||
+                zox_getv(zox_get_link(world, player, GameLink), GameState) != zox_game_state_playing) {
                 return 0;
             }
             button_event_pause_game(world, (ClickEventData) { .clicker = player });
@@ -73,7 +76,9 @@ byte zox_tst_resume_no_punch_ready(ecs* world) {
                 zox_log("[tst] pressing return to game at [%ix%i], over [%s]", zox_tst_punch_on_return.x, zox_tst_punch_on_return.y,
                     zox_valid(target) ? zox_getn(target) : "nothing");
             }
-            zox_tst_check(zox_getv(player, PlayerState) == zox_player_state_paused, "pressing return to game resumed before release");
+            // by the game's target (as tst pause_menu): the player can still be easing in, pause begin, not resumed
+            zox_tst_check(zox_getv(zox_get_link(world, player, GameLink), GameStateTarget) == zox_game_state_paused,
+                "pressing return to game resumed before release");
             break;
         case 4:
             zox_tst_waiting = "releasing return to game, then playing";

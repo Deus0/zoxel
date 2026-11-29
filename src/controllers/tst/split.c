@@ -56,7 +56,9 @@ byte zox_tst_item_split_ready(ecs* world) {
         case 0: {
             zox_tst_waiting = "playing, with an inventory";
             const entity inventory = zox_valid(character) ? zox_get_child_by_id(world, character, zox_id(Inventory)) : 0;
-            if (zox_getv(player, PlayerState) != zox_player_state_playing || !zox_valid(inventory) || zox_tst_split_frames < 10) {
+            // the game playing too: still in play begin, a pause is ignored (button_event_pause_game)
+            if (zox_getv(player, PlayerState) != zox_player_state_playing || !zox_valid(inventory) || zox_tst_split_frames < 10 ||
+                zox_getv(zox_get_link(world, player, GameLink), GameState) != zox_game_state_playing) {
                 return 0;
             }
             // a stackable item from the realm

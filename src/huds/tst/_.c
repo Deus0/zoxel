@@ -11,6 +11,7 @@
 #include "options_disabled.c"
 #include "options_resize.c"
 #include "scroll.c"
+#include "pause_menu.c"
 #include "exit.c"
 #include "list.c"
 #include "layout.c"
@@ -33,6 +34,8 @@
 #include "game_log.c"
 
 void zox_tsts_huds(ecs* world) {
+    zox_tst_add("pause_menu", zox_tst_pause_menu_ready, zox_tst_pause_menu_check, 60);
+    zox_tst_set_setup("pause_menu", zox_tst_void_setup, 1);
     zox_tst_add("taskbar_lifecycle", zox_tst_taskbar_ready, zox_tst_ui_fixture_check, 30);
     zox_tst_add("taskbar_icons", zox_tst_taskbar_icons_ready, zox_tst_taskbar_icons_check, 20);
     zox_tst_set_setup("taskbar_icons", NULL, 1);

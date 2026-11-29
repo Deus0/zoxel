@@ -133,9 +133,8 @@ section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what
 Game flow tests failing in full runs (local or ci), made game tests (`zox_tst_set_game`, out of `tst.sh all`,
 `bash bsh/game_tests/run.sh <name>` runs one). Each needs a minimal test of the same check (doc/plans/tests.md,
 doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or goes if the minimal one covers it.
-- item_split, resume_no_punch (local and ci, every run): play, pause, then "timed out waiting for: the pause menu",
-  it never spawns. A bug, not the tests: a void player paused through its player state, its pause menu spawned and
-  its Return button resuming it (no realm needed); item_split's stack split then on an inventory window alone
+- item_split: its stack split on an inventory window alone (no pause, no game). Its pause never came (every run):
+  it paused while the game was still in play begin, ignored; it now waits for the game playing
 - end_game_cleanup: "entities left after ending a game [4099], the game before [4096] (+3)". Find which 3 (their
   tags or prefabs), then a test spawning just what owns them and ending it
 - lod_swap: "[1] times a chunk drew nothing the frame after it drew (a hole)". One chunk in a chunk3 parent

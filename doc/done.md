@@ -1,6 +1,11 @@
 # Done
 
 ## 2026-11-29
+-x resume_no_punch's pause menu never came, every run: it paused once the player played, the game still in play
+  begin, and button_event_pause_game ignores that. Its minimal test, tst pause_menu (3.5s): the void player, the
+  game set paused straight (GameState, its target, LastGameState, Dirty), the menu and the player paused, its Return
+  button pressed and released by the fake mouse on its own canvas (the shared one), resuming on release with no
+  attack. The game tests resume_no_punch and item_split wait for the game playing too
 -x Water's step: a source beside lower flowing water drew no side above the flow (water hides water whatever its
   level), you saw into it. Both meshers draw the step, a hidden side over a lower neighbour of the material from its
   top up to this one's (build_grid.c build_textured_grid_steps, gpu_mesh.c's main): tst water_border_flow upright 16
