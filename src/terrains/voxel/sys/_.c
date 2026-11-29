@@ -48,14 +48,17 @@ void zox_systems_terrain(ecs *world) {
         [out] chunks3.ChunkPosition,
         [none] chunks3.LinkChunk
     );
-    // Starts Building
+    // Starts Building: a chunk's lod swap for any chunk3 (a terrain's, or a chunk3 parent's: tst lod_swap_borders), not
+    //  only a TerrainChunk's: coarser re-meshes the voxels it has, finer generates them again (a terrain's chunks, the
+    //  only ones going finer than their voxels). Only streaming and a terrain chunk's prefab start one (ChunkLodDirty
+    //  start), so no other chunk changes
     zox_system(
         chunk_lod_system,
         zoxp_update,
         [in] rendering.RenderDepth,
         [out] chunks3.ChunkLodDirty,
         [out] chunks.NodeDepth,
-        [none] voxel_terrains.TerrainChunk,
+        [none] chunks3.Chunk3,
         [none] !core.Initialize,
     );
     // NOTE: Dies when out of range
