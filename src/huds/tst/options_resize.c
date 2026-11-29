@@ -48,6 +48,34 @@ static void zox_tst_ores_check(ecs* world, entity canvas, entity options, int2 s
     }
 }
 
+// settled: the options' body, pages, scrollview and scrollbar at the same bounds for a few frames running. A fixed
+//  10 frames checked a layout still moving at 864x864 (its pages or its scrollbar a few pixels out, a different one
+//  each run), it settles by ~60
+static byte zox_tst_ores_settled(ecs* world, entity canvas, entity options) {
+    static int4 last[4];
+    static int same = 0;
+    CanvasViewport viewport;
+    const entity view = zox_get_link(world, options, ScrollviewLink);
+    const entity parts[4] = {
+        zox_get_child_by_id(world, options, zox_id(WindowBody)),
+        zox_valid(view) ? zox_get_parent(world, view) : 0,
+        view,
+        zox_valid(view) ? zox_get_child_by_id(world, view, zox_id(Scrollbar)) : 0,
+    };
+    if (!get_canvas_viewport(world, canvas, &viewport)) {
+        return 0;
+    }
+    byte moved = 0;
+    for (int i = 0; i < 4; i++) {
+        int4 b = int4_zero;
+        zox_tst_ores_bounds(world, &viewport, parts[i], &b);
+        moved |= !int4_equals(b, last[i]);
+        last[i] = b;
+    }
+    same = moved ? 0 : same + 1;
+    return same >= 3;
+}
+
 byte zox_tst_options_resize_ready(ecs* world) {
     static int stage, frames;
     // within the test window's 460x460 (a hidden window's surface never grows)
@@ -80,8 +108,8 @@ byte zox_tst_options_resize_ready(ecs* world) {
             }
             break;
         case 2:
-            zox_tst_waiting = "the options menu";
-            if (!options || frames < 10) {
+            zox_tst_waiting = "the options menu laid out (the same bounds 3 frames running)";
+            if (!options || !zox_tst_ores_settled(world, canvas, options)) {
                 return 0;
             }
             zox_tst_ores_check(world, canvas, options, zox_getv(canvas, LayoutSize));
@@ -97,8 +125,8 @@ byte zox_tst_options_resize_ready(ecs* world) {
         case 4:
         case 6: {
             const int2 size = sizes[(stage - 4) / 2];
-            zox_tst_waiting = "the canvas resized, the options laid out";
-            if (!int2_equals(zox_getv(canvas, LayoutSize), size) || frames < 10) {
+            zox_tst_waiting = "the canvas resized, the options laid out (the same bounds 3 frames running)";
+            if (!int2_equals(zox_getv(canvas, LayoutSize), size) || !zox_tst_ores_settled(world, canvas, options)) {
                 return 0;
             }
             zox_tst_ores_check(world, canvas, options, size);
