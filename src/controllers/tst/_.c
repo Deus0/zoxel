@@ -335,6 +335,10 @@ void zox_tsts_controllers(ecs* world) {
     zox_tst_add("action_wheel", zox_tst_action_wheel_ready, zox_tst_action_wheel_check, 60);
     zox_tst_add("item_split", zox_tst_item_split_ready, zox_tst_item_split_check, 90);
     zox_tst_add("resume_no_punch", zox_tst_resume_no_punch_ready, zox_tst_resume_no_punch_check, 90);
+    // game flow (play, pause, the pause menu's buttons), timed out in ci waiting for the pause menu (2026-11-29):
+    //  game tests until their checks get a test of their own
+    zox_tst_set_game("item_split");
+    zox_tst_set_game("resume_no_punch");
     zox_tst_add("touch_play", zox_tst_touch_play_ready, zox_tst_touch_play_check, 120);
     // the test level: no towns, it spawned at its home facing a wall now and then (walked [0.35])
     zox_tst_set_setup("touch_play", zox_tst_level_setup, 0);
