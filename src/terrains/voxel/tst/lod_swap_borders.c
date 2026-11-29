@@ -21,8 +21,9 @@
 //    it (its 26, not its own) drew differently since it was drawn: the world round it changed, its light with it (a
 //    coarser neighbour draws coarse solids at the border, its corners shaded by them, finer they're lit as it is; or
 //    light comes in where it opened), a frame or more after as its sides rebuild and relight. Lit with nothing round it
-//    changed since is a flash, as is one drawn while the lights round it settled (zox_chunk_lights_settling): drawn
-//    before its lights were
+//    changed since is a flash, as is one drawn while the lights round it settled (zox_chunk_lights_settling, as the
+//    frame before its chunk drew it ended: a swap shown settled, a neighbour regenerating from later that frame, isn't;
+//    nor is it read till uploaded, a frame or more on): drawn before its lights were
 //  - run: bash bsh/tst.sh lod_swap_borders (lod_refine_borders, lod_refine_overlap, lod_stream_borders; --vulkan for
 //    gpu meshing)
 #define zox_tst_lsb_steps 6
@@ -44,8 +45,9 @@ typedef struct {
     byte least;         // ... its darkest since
     byte last;          // ... now
     byte index;         // its chunk's in zox_tst_lsb_chunk
-    int since;          // the frame it was drawn, or last lit by a lod's change
-    byte early;         // drawn while the lights round it settled
+    int since;          // the frame its chunk drew it (read a frame or more on, once uploaded), or it was last lit by a
+                        //  lod's change
+    byte early;         // drawn while the lights round it settled (as the frame before its chunk drew it ended)
     byte flashed;       // 40 lighter than its darkest, no lod changing round it
     int3 chunk;
     float3 corner;
@@ -56,6 +58,8 @@ zox_tst_lsb_face* zox_tst_lsb_face_map = NULL;
 int zox_tst_lsb_frame_count = 0, zox_tst_lsb_relods = 0, zox_tst_lsb_tracked = 0;
 int zox_tst_lsb_drawn_frame[zox_tst_lsb_chunks];
 uint zox_tst_lsb_drawn_count[zox_tst_lsb_chunks];
+#define zox_tst_lsb_history 16
+byte zox_tst_lsb_settling[zox_tst_lsb_chunks][zox_tst_lsb_history];    // the lights round each settling, by frame
 byte zox_tst_lsb_round[zox_tst_lsb_chunks][zox_tst_lsb_chunks];
 int zox_tst_lsb_step = 0, zox_tst_lsb_frames = 0, zox_tst_lsb_settled = 0;
 int zox_tst_lsb_holes = 0, zox_tst_lsb_dark = 0, zox_tst_lsb_swaps = 0;
@@ -171,8 +175,11 @@ static void zox_tst_lsb_face_seen(ecs* world, entity terrain, const zox_tst_mesh
             slot->corner = float3_add(face->corners[0], int3_to_float3(face->origin));
             slot->chunk = zox_getv(face->chunk, ChunkPosition);
             slot->index = chunk;
-            slot->since = zox_tst_lsb_frame_count;
-            slot->early = zox_chunk_lights_settling(world, face->chunk);
+            slot->since = zox_tst_lsb_drawn_frame[chunk];
+            // as the frame before its chunk drew it ended (drawn longer ago than kept: settled, as it's read since)
+            const int before = zox_tst_lsb_drawn_frame[chunk] - 1;
+            slot->early = zox_tst_lsb_frame_count - before < zox_tst_lsb_history &&
+                zox_tst_lsb_settling[chunk][before % zox_tst_lsb_history];
             zox_tst_lsb_tracked++;
             return;
         }

@@ -1,6 +1,10 @@
 # Done
 
 ## 2026-11-30
+-x lod_stream_borders failed on ci (31 flashes), passed here: ci's runners have 4 cores (zox_cores=4 runs a test so,
+  get_cpu_count). A face drawn early is judged by the lights round it as the frame before its chunk drew it ended (a
+  swap shown settled, a neighbour regenerating from later that frame, isn't), and since that frame, not when it's
+  first read (once uploaded). 12 of 12 at 2 and 4 cores, and at 1 and 16
 -x door_rays failed on ci (closed, a ray found nothing): rays hit characters, and the doors sat at a set spot of the
   player's chunk, wherever it stood. They're 4 blocks along x from the player, and the rays measure once each hits
   a block, not a character passing

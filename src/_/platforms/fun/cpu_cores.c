@@ -1,4 +1,9 @@
+// the cores its workers use: zox_cores=<n> sets them (ci's runners have 4: a test run as it is there)
 byte get_cpu_count() {
+    const char* set = getenv("zox_cores");
+    if (set && atoi(set) > 0) {
+        return atoi(set) > 255 ? 255 : (byte) atoi(set);
+    }
 #if defined(zox_web)
     int cores = SDL_GetNumLogicalCPUCores();
     return cores > 0 ? (byte) cores : 1;
