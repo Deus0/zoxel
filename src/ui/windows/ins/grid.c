@@ -7,7 +7,7 @@ entity3 spawn_window_grid(ecs* world, entity prefab, entity canvas, const char* 
 {
     const entity3 e3 = spawn_window(world, prefab, prefab_body, header, canvas, position, size, anchor,
         header_font_size, header_padding, on_closed);
-    const entity scrollview = spawn_scrollview(world, e3.z, int2_zero, size, float2_half, window_grid_bar_width, 1, 1, 0);
+    const entity scrollview = spawn_scrollview(world, e3.z, int2_zero, size, float2_half, window_grid_bar_width, 1, 1, 0, 0);
     const entity grid = spawn_uic(world, prefab_grid, scrollview, float2_half, int2_zero, size, size,
         (color) { 0, 0, 0, 0 }, (color) { 0, 0, 0, 0 });
     zox_set_link(world, scrollview, ListUILink, grid);

@@ -133,7 +133,7 @@ static inline entity2 spawn_window_list_view(ecs* world, entity canvas, entity b
 {
     // NOTE: Scrollview Has: 1: Scrollbar, 2: ListUI
     const entity scrollview = spawn_scrollview(world, body, position, scrollview_size, float2_centre, scrollbar_width,
-        list_data.visible_count, list_data.count, scrollbar_visible);
+        list_data.visible_count, list_data.count, scrollbar_visible, 1);
     ElementSpawnData list_element_data = {
         .prefab = prefab_list,
         .size = list_size,
@@ -264,7 +264,8 @@ entity4 spawn_window_list_at(
         scrollbar_width,
         list_data.visible_count,
         list_data.count,
-        scrollbar_visible);
+        scrollbar_visible,
+        1);
     zox_set_link(world, e, ScrollviewLink, scrollview);
     // Spawn our list
     ElementSpawnData list_element_data = {

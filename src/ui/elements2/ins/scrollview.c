@@ -1,5 +1,6 @@
 // Spawn a basic invisible panel and a scrollbar
 //  - used with list or grid entities
+//  - horizontal_bar: a list's, for rows wider than it (a grid fits its columns to its width, it has none)
 // TODO: Set scrollbar visible/invisible based on list count
 // TODO: spawn list panel, and scrollbar as children of list entity
 
@@ -13,7 +14,8 @@ entity spawn_scrollview(
     byte scrollbar_width,
     int visible_count,
     int max,
-    byte scrollbar_visible)
+    byte scrollbar_visible,
+    byte horizontal_bar)
 {
     zox_instance(ui_prefab_for(world, prefab_layout2, parent));    // its 3D twin under a 3D parent
     zox_name("scrollview");
@@ -40,7 +42,7 @@ entity spawn_scrollview(
             scrollbar_visible,
             e,
             0);
-        if (scrollbar_width && !ui_is3D(world, parent)) {
+        if (horizontal_bar && scrollbar_width && !ui_is3D(world, parent)) {
             spawn_scrollbar(world, e, (int2) { 0, (scrollbar_width + 1) / 2 },
                 (int2) { size.x, scrollbar_width }, 0, 0, 0, 0, e, 1);
         }

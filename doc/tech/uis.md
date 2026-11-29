@@ -213,6 +213,8 @@ The list is the scroll view's viewport (like Unity's): it has the `Mask`, sized 
 bars that show (`scrollview_fit_list`, `src/ui/elements2/fun/scroll.c`), so rows never draw or take the pointer under
 a scrollbar. Spawns pass their sizes (`scrollview_fit_list_size`, a deferred spawn can't read them yet). Window resizing and the
 horizontal bar showing or hiding refit it.
+A grid's scroll view has no horizontal bar (`spawn_scrollview`'s `horizontal_bar`): its columns fit its width
+(`window_grid_fit`), only its rows scroll. A list's has one, for rows wider than it.
 
 
 Scrollviews add `Mask`. Lists still disable rows outside their visible index

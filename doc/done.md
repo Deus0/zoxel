@@ -33,6 +33,8 @@
   again (block_crack_handoff_system; chunk_meshes_loading counts a gpu mesh's count still coming back, MeshFence),
   the crack vox a hair bigger so the two don't z fight; a chunk draws the voxel again however its entity goes
   (VoxelDrawn's remove observer). tst block_health checks each frame something draws the block
+-x Grids (the action bar, inventories) showed a horizontal scrollbar: every scroll view spawned one, grid windows too.
+  A grid fits its columns to its width, so `spawn_scrollview` spawns it only when asked (`horizontal_bar`), lists do
 -x Block cracks as a vox: a hit block's own model (its ModelLink, the one its textures bake from) is cloned into a
   crack vox (prefab_block_crack, from prefab_vox, spawn_block_vox) drawn in its place, the chunk's meshes leaving the
   voxel out while it's there (VoxelDrawn: air in both meshers' grids at full detail, chunks3 fun/drawn.c; the chunk
