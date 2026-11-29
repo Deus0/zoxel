@@ -40,9 +40,11 @@ byte zox_tst_oil_flow_ready(ecs* world) {
         return 0;
     }
     if (zox_tst_oil_stage == 1) {
+        // the floor placed (its edits applied), not a fixed 1s
         zox_tst_waiting = "the floor, then the oil and water dropped on it";
-        if (zox_current_time - zox_tst_oil_time < 1) {
-            return 0;
+        if (zox_get(zox_tst_oil_chunk, VoxelNodeQueue)->count || zox_has(zox_tst_oil_chunk, VoxelNodeDirty) ||
+            zox_has(zox_tst_oil_chunk, ChunkUpdate)) {
+            return zox_current_time - zox_tst_oil_time > 15;
         }
         VoxelNodeQueue* queue = zox_getm(zox_tst_oil_chunk, VoxelNodeQueue);
         a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = zox_getv(oil, BlockIndex), .position = (byte3) { 3, 6, 7 } });
@@ -51,10 +53,9 @@ byte zox_tst_oil_flow_ready(ecs* world) {
         zox_tst_oil_time = zox_current_time;
         return 0;
     }
+    // till both have spread to their levels, 20s at most (not a fixed 5s: the flow steps by the clock, a slow
+    //  machine's could still be going), then the checks say what's wrong
     zox_tst_waiting = "the oil and water to spread";
-    if (zox_current_time - zox_tst_oil_time < 5) {
-        return 0;
-    }
     WaterLevels levels;
     water_levels_get(world, realm, &levels);
     const byte oil_liquid = levels.liquid[zox_getv(oil, BlockIndex)];
@@ -75,6 +76,9 @@ byte zox_tst_oil_flow_ready(ecs* world) {
                 zox_tst_oil_mixed++;
             }
         }
+    }
+    if ((zox_tst_oil_wrong || zox_tst_oil_mixed) && zox_current_time - zox_tst_oil_time < 20) {
+        return 0;
     }
     zox_tst_oil_stage = 3;
     return 1;
