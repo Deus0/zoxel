@@ -89,10 +89,6 @@ Bugs from the full test run 2026-11-21 (Bugs above): end_game_cleanup, lod_swap,
 # Test Fixes
 Failing tests from full runs, worked through slowly; making tests smaller and faster is ongoing too (onboarding
 section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what's known.
-- gpu_restore fails about 5 runs in 7: it compares screenshots of the main menu ~70 frames apart, and the zoxel game's
-  menu vox (spawn_test_vox_at from chunks3/dbg, app_initialize_zoxel, a noise chunk with a random EternalRotation)
-  turns more than a restore changes. Test only what the rendering module has, its own simple geometry, nothing
-  spinning, nothing from the game. A vox model restore test too, in models, from voxels set by hand
 - glow_view fails: the glow stone's blue [149] isn't past white (its texture's ~142), the same at 45fc4a735 (before the
   vox ambient occlusion change); the soft tonemap's shoulder (on by default since 5e33a3dbb) may hold it under
 - window_resize_layout fails every run: shrinking the menu list to its least height (drag [4]) leaves its row buttons

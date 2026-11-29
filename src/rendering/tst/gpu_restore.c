@@ -104,6 +104,13 @@ byte zox_tst_gpu_restore_ready(ecs* world) {
     }
     zox_tst_gr_frames++;
     zox_tst_progress(zox_tst_gr_stage);
+    // time held still from the first screenshot (a delta of 0 each frame, as physics tests fix theirs): the menu's vox
+    //  spins (EternalRotation), its turn over the restore's ~75 frames changed the picture more than a restore did
+    //  (5 runs in 7 failed), now only the restore can
+    if (zox_tst_gr_stage >= 1) {
+        zox_delta_time_override = 0;
+        zox_delta_time_override_count = 2;
+    }
     if (zox_tst_gr_stage == 0) {
         // the main menu settled and rendering (a test's window may start frozen as minimized)
         zox_tst_waiting = "the main menu to settle";
