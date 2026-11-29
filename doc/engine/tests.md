@@ -18,7 +18,8 @@ bash bsh/tst.sh vulkan_clear --vulkan    # the vulkan build (bin/tst_vulkan), on
 
 - Exit code 0 is a pass. A failed run's log is kept: `tst/<name>_failed_*.log`.
 - `bash bsh/tst.sh all --shard 2/8` runs the second of eight even parts (by the times in [tests.md](../tests.md)),
-  `--skip <name>` leaves one out. `all` writes each result to `tst/results.tsv`: name, seconds, PASSED or FAILED.
+  `--skip <name>` leaves one out. `all` writes each result to `tst/results.tsv`: name, seconds, PASSED or FAILED,
+  and why a failure failed (its timeout or stall, else its first error, else how it was killed).
 - `bash bsh/tst.sh lint_builds` checks compilation and linking. On Windows it checks OpenGL and Vulkan.
   On Linux it checks headless, OpenGL, and Vulkan for each available Linux architecture, plus Windows
   through MinGW when installed. The Linux runner reports when Vulkan headers are missing.

@@ -21,7 +21,8 @@
 #   all --shard <i>/<n>: runs the i'th of n even parts (CI's runners), split by the times in doc/tests.md: the
 #     slowest first, each to the part with the least time so far; a test not in it counts 5s
 #   all --skip <name>: leaves a test out, more than once for more (CI: --skip lint_builds, its builds do that)
-#   all writes each test's result to tst/results.tsv (zox_tst_results=<file> elsewhere): name, seconds, PASSED/FAILED
+#   all writes each test's result to tst/results.tsv (zox_tst_results=<file> elsewhere): name, seconds, PASSED/FAILED,
+#     and why a failure failed (its timeout or stall, else its first error, else how it was killed)
 # Tests are added with zox_tst_add in a module's tst folder (see src/_/tst/_.c)
 # Safety: low priority, memory capped and killed on timeout, so a bad run can't freeze the pc
 #   override with zox_tst_timeout=<seconds> zox_tst_memory=<size> zox_tst_log_max=<bytes>
@@ -556,11 +557,35 @@ if [[ "${name}" == "all" ]]; then
     results_file="${zox_tst_results:-${log_dir}/results.tsv}"
     : > "${results_file}"
 fi
+# why a test failed, from its log: a timeout or stall, else its first error (a failed check's FAIL: line, or an error
+#   the game logged; not the "errors logged" or FAILED summaries, which name no cause), else its exit code's meaning
+failure_reason() {
+    local log="${log_dir}/${1}.log" code="${2}" line=""
+    if [[ -f "${log}" ]]; then
+        line=$(grep -a -m 1 -e "\[tst\] timed out waiting for" -e "\[tst\] stalled" "${log}")
+        [[ -z "${line}" ]] && line=$(grep -a "\[ERROR\]" "${log}" | grep -av -e "errors logged" -e "\] FAILED" | head -n 1)
+        [[ -z "${line}" ]] && grep -aq -e "Segfault Detected" -e "received signal" "${log}" && line="crashed (segfault)"
+    fi
+    if [[ -z "${line}" ]]; then
+        case "${code}" in
+            124|137) line="killed after ${timeout_seconds}s, hung" ;;
+            125) line="killed, its log passed ${log_max} bytes" ;;
+            126) line="killed, system memory ran low" ;;
+            3) line="exited without a PASSED line" ;;
+            *) line="exit ${code}" ;;
+        esac
+    fi
+    # the line's message: no timestamp or [ERROR], one line, no tabs, kept short
+    line=$(sed -E 's/^\[[0-9:.]+\] //; s/\[ERROR\] //' <<< "${line}" | tr '\t\r\n' '   ')
+    line="${line%"${line##*[![:space:]]}"}"
+    printf '%s' "${line:0:200}"
+}
 record_result() {
     [[ -z "${results_file}" ]] && return 0
-    local seconds
+    local seconds reason=""
     seconds=$(awk -v a="${2}" -v b="${EPOCHREALTIME}" 'BEGIN { printf "%.2f", b - a }')
-    printf '%s\t%s\t%s\n' "${1}" "${seconds}" "${3}" >> "${results_file}"
+    [[ "${3}" != "PASSED" ]] && reason=$(failure_reason "${1}" "${4:-1}")
+    printf '%s\t%s\t%s\t%s\n' "${1}" "${seconds}" "${3}" "${reason}" >> "${results_file}"
 }
 runs=$((${#tsts[@]} * repeat))
 echo "> running [${#tsts[@]}] tests x [${repeat}] (timeout ${timeout_seconds}s, memory ${memory_max})"
@@ -570,19 +595,19 @@ for ((r = 1; r <= repeat; r++)); do
     [[ ${repeat} != "1" ]] && echo "> repeat [${r}/${repeat}]"
     for tst in "${tsts[@]}"; do
         started="${EPOCHREALTIME}"
+        ok=0
+        code=0
         if [[ "${tst}" == lint_* ]]; then
-            ok=0
-            run_lint "${tst}" && ok=1
+            run_lint "${tst}" && ok=1 || code=$?
         else
-            ok=0
-            run_tst "${tst}" && ok=1
+            run_tst "${tst}" && ok=1 || code=$?
         fi
         if [[ ${ok} == "1" ]]; then
             passed+=("${tst}")
             record_result "${tst}" "${started}" PASSED
         else
             failed+=("${tst}")
-            record_result "${tst}" "${started}" FAILED
+            record_result "${tst}" "${started}" FAILED "${code}"
         fi
     done
 done

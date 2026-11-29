@@ -2,7 +2,7 @@
 # Merges bsh/tst.sh's results (one tsv per shard, tst.sh all --shard) into a report: CI's run summary, the files the
 #   readme's badges read (served by the pages site, deus.codeberg.page/tests/)
 #   bash bsh/tst_report.sh <results dir> <out dir>
-#   out: results.tsv (every test by name: name, seconds, PASSED/FAILED), badge.json and slow.json (shields.io's
+#   out: results.tsv (every test by name: name, seconds, PASSED/FAILED, why it failed), badge.json and slow.json (shields.io's
 #     endpoint badges), meta.json (counts, when, which commit), summary.md (markdown for the run's page)
 #   zox_tst_report_shards=<n>: the shards expected, fewer files fails the report (a runner died before writing)
 #   zox_tst_report_sha, zox_tst_report_url: the commit and run, put in meta.json and the summary
@@ -56,9 +56,10 @@ printf '{"date":"%s","sha":"%s","run":"%s","total":%s,"passed":%s,"failed":%s,"s
         echo
         echo "### Failed"
         echo
-        echo "| Test | Seconds |"
-        echo "|---|---:|"
-        awk -F'\t' '$3 != "PASSED" { printf "| `%s` | %s |\n", $1, $2 }' "${out}/results.tsv"
+        echo "| Test | Seconds | Why |"
+        echo "|---|---:|---|"
+        awk -F'\t' '$3 != "PASSED" { why = $4; gsub(/\|/, "\\|", why); printf "| `%s` | %s | %s |\n", $1, $2, why }' \
+            "${out}/results.tsv"
     fi
     echo
     echo "### Slowest"
