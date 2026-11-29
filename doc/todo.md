@@ -89,6 +89,10 @@ Bugs from the full test run 2026-11-21 (Bugs above): end_game_cleanup, lod_swap,
 # Test Fixes
 Failing tests from full runs, worked through slowly; making tests smaller and faster is ongoing too (onboarding
 section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what's known.
+- lod_light_flash (2026-11-29, windows, gpu meshing, 4 runs in 5; ci passes): [12] to [62] of ~150000 faces "shown
+  dark then lit", i.e. chunk [3x1x1] distance [1] dir [3]: light [195] to [255] after [13] frames, near the streamer;
+  dips start while a chunk's lights settle ([64] to [16], lights settling [1]). A face meshed before its chunk's
+  lights (or a neighbour's) settle, then remeshed lit: a mesh waiting on its lights, or the dip's own cause
 - game test npc_talk: the fake mouse's right button (zox_tst_mouse_right) never sets TriggerActionB while playing
   (player3d_trigger_system's ZevicePointerRight), so it sets the trigger itself; find why, then press it
 - 2026-11-24 full runs: 391 of 395 pass (the rest pass alone, flaky under load: stream_seams, tables_stream,
