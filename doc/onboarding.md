@@ -47,7 +47,7 @@ Then:
 | `make build` / `make run` | release build / build + run it |
 | `make dev` / `make rund` | debug build with logs, then runs it |
 | `make gdb` | debug build under gdb |
-| `bash bsh/build.sh zoxel --debug --logs` | debug build only, without running |
+| `bash bsh/build.sh zoxel --logs` | debug build only, without running (build.sh builds dev by default, `--release` for an optimised one) |
 | `make help` | all make targets, also in [help.md](help.md) |
 
 Binaries go in `bin/zoxel_<os>_<arch>_..._dev/` (debug) and similar folders for release.
@@ -61,8 +61,8 @@ The engine builds for these, all from the same code:
 
 | Platform | Arch | Rendering | Build |
 |---|---|---|---|
-| Linux (and SteamOS) | x64, arm | OpenGL, Vulkan | `bash bsh/build.sh` (`--vulkan`), release zips with `bash bsh/docker.sh` |
-| Windows | x64 | OpenGL, Vulkan | `bash bsh/windows.sh` in git bash (installs gcc with winget if it's missing) |
+| Linux (and SteamOS) | x64, arm | OpenGL, Vulkan | `bash bsh/build.sh` (dev, `--release`, `--opengl`), release zips with `bash bsh/docker.sh --release` |
+| Windows | x64 | OpenGL, Vulkan | `bash bsh/windows.sh` (`--release`) in git bash (installs gcc with winget if it's missing) |
 | Android | arm | OpenGL ES, Vulkan | `bash bsh/android.sh zoxel --release --signed` (`--vulkan`), see [Android](engine/android.md) |
 | Android XR (OpenXR) | arm | OpenGL ES, Vulkan | `bash bsh/android.sh zoxel --release --signed --xr` |
 | Web (emscripten) | wasm | WebGL 2 | `bash bsh/web.sh zoxel --release` |

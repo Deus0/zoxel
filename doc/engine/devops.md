@@ -11,7 +11,7 @@
 
 | target | command | output |
 |---|---|---|
-| linux x64, vulkan, dev | bash bsh/build.sh zoxel --debug (vulkan is build.sh's default) | bin/zoxel_linux_x64_vulkan_sdl_dev/ ([plans/vulkan.md](../plans/vulkan.md)) |
+| linux x64, vulkan, dev | bash bsh/build.sh (vulkan and dev are build.sh's defaults, --release for an optimised one) | bin/zoxel_linux_x64_vulkan_sdl_dev/ ([plans/vulkan.md](../plans/vulkan.md)) |
 | linux x64 / arm, vulkan | bash bsh/docker.sh --release --x64 --vulkan (CI: build.sh --release --package --docker --vulkan) | zip/zoxel_linux_x64_vulkan_sdl_<date>.zip (shaderc in it) |
 | android arm, vulkan | bash bsh/android.sh zoxel --release --signed --vulkan | zip/zoxel_android_arm_vulkan_<date>.apk |
 | android xr, vulkan | bash bsh/android.sh zoxel --release --signed --xr --vulkan (OpenXR's XR_KHR_vulkan_enable2) | zip/zoxel_android_arm_xr_vulkan_<date>.apk |

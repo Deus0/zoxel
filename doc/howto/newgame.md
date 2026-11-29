@@ -134,8 +134,8 @@ Every game should have a boot test (zedit_boot, zeland_boot): it catches engine 
 ## 6. Build and run
 
 ```bash
-bash bsh/build.sh <game> --run          # release
-bash bsh/build.sh <game> --debug --logs --run
+bash bsh/build.sh <game> --release --run   # release
+bash bsh/build.sh <game> --logs --run      # dev, the default
 ```
 
 The other targets (windows, android, web) take the game's name the same way (doc/engine/devops.md); android also

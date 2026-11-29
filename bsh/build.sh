@@ -31,7 +31,7 @@ arc="${on_arc}"         # x64 or arm
 # compiler="gcc"
 cflags="-std=gnu99 -fPIC"
 dflags="-Dflecssource"
-debug="0"
+debug="1"                   # dev builds by default, --release for an optimised one (players, packages)
 is_safety_checks="1"    # lets stay safe for now
 is_profiler="0"         # https://www.flecs.dev/explorer/?host=localhost
 is_fast_dev="0"         # -O3

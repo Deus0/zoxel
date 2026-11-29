@@ -8,4 +8,7 @@
 # Later: games could set their own build defaults (logs on for zedit) instead of this wrapper.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
-bash bsh/build.sh zedit --logs "$@"
+# release unless --debug is asked for (build.sh's default is a dev build, and --release would win over --debug)
+profile=(--release)
+[[ " $* " == *" --debug "* ]] && profile=()
+bash bsh/build.sh zedit "${profile[@]}" --logs "$@"
