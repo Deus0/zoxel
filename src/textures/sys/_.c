@@ -5,6 +5,7 @@
 #include "frame.c"
 #include "tilemap.c"
 #include "texture_animate.c"
+#include "crack.c"
 #include "water.c"
 #include "mouse.c"
 #include "icon.c"
@@ -94,6 +95,20 @@ void zox_systems_textures(ecs *world) {
         [in] textures.GenerateTexture,
         [out] textures.TextureFrame,
         [out] textures.TextureData
+    );
+    zox_system(
+        crack_texture_system,
+        zoxp_update,
+        [in] rendering.TextureSize,
+        [in] textures.VoxCracks,
+        [in] textures.TextureFrameTarget,
+        [in] textures.TextureFrameRate,
+        [in] core.Count,
+        [out] textures.TextureFrames,
+        [out] textures.TextureFrame,
+        [out] textures.TextureData,
+        [out] textures.AnimateTexture,
+        [none] textures.CrackTexture,
     );
     zox_system(
         water_texture_system,

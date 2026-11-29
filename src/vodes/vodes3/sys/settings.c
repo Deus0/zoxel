@@ -15,6 +15,8 @@ void vodes_settings_on_dirty(iter* it) {
             }
             if (zox_has(e, SettingNoVodes)) {
                 zox_disable_vodes = value;
+            } else if (zox_has(e, SettingVoxCracks)) {
+                block_vox_cracks = value;
             }
         }
     }

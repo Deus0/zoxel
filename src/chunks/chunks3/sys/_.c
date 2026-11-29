@@ -27,6 +27,8 @@
 #include "transition.c"
 
 void zox_systems_chunks3(ecs *world) {
+    // a voxel its entity stops drawing: its chunk draws it again (fun/drawn.c)
+    zox_observer(voxel_drawn_removed, EcsOnRemove, [in] blocks.VoxelLocalPosition, [none] chunks3.VoxelDrawn);
     zox_system(
         bake_vox_system,
         zoxp_update,

@@ -21,7 +21,7 @@ zoxc_byte(GenerateTexture);
 zoxc_byte(OutlineThickness);
 zoxc_byte(FrameCorner);
 zoxc_float(IconRadius);
-zoxc_double(AnimateTexture);
+zoxc_double(AnimateTexture);    // a time an animated texture last changed (cracks' last frame step)
 // zoxc_uint(TilemapIndex);
 zoxc_int2(TilemapSize);
 zoxc_color(FillColor);
@@ -34,6 +34,11 @@ zoxc_arrayd(TilemapUVs, float2)
 zoxc_arrayd(TextureFrames, color)
 zoxc_float(TextureFrameRate);   // frames a second
 zoxc_byte(TextureFrame);        // the frame it shows (texture_animate_system)
+zoxc_byte(TextureFrameTarget);  // the frame it heads for, a frame at a time (crack_texture_system)
+// cracks (gen/crack.c): a cube's voxels each the frame it cracks on (255 never), drawn as a crack vox (models) or on
+//  its faces' texture (CrackTexture, the low option)
+zoxc_arrayd(VoxCracks, byte)
+zox_tag(CrackTexture);
 
 // the frame an animation shows at a time
 static inline byte texture_frame_at(double time, float rate, int count) {
@@ -71,6 +76,9 @@ void zox_components_textures(ecs* world) {
     zoxd_arrayd(TextureFrames);
     zoxd_float(TextureFrameRate);
     zoxd_byte(TextureFrame);
+    zoxd_byte(TextureFrameTarget);
+    zoxd_arrayd(VoxCracks);
+    zoxd_tag(CrackTexture);
     // Generation Types (obsolete)
     zoxd_tag(NoiseTexture);
     zoxd_tag(IconTexture);

@@ -166,10 +166,9 @@ void zox_tst_gpu_vox_colors_check(ecs* world) {
         zox_tst_check(cpu_faces > 0 && cpu_faces == gpu_faces, "%s: the gpu drew [%i] faces, the cpu [%i]", names[k],
             gpu_faces, cpu_faces);
         int moved = 0, recoloured = 0, darkened = 0;
-        // a corner with nothing round it: the palette's times AO_MULTIPLIER
+        // a corner with nothing round it: the palette's own (ambient occlusion only darkens)
         const color_rgb c = palette[k];
-        const uint open = int_min(255, (int) (c.r * AO_MULTIPLIER)) | (int_min(255, (int) (c.g * AO_MULTIPLIER)) << 8) |
-            (int_min(255, (int) (c.b * AO_MULTIPLIER)) << 16);
+        const uint open = c.r | (c.g << 8) | (c.b << 16);
         if (cpu_faces == gpu_faces) {
             qsort(cpu, cpu_faces * 4, sizeof(zox_tst_gvc_corner), zox_tst_gvc_compare);
             qsort(gpu, gpu_faces * 4, sizeof(zox_tst_gvc_corner), zox_tst_gvc_compare);

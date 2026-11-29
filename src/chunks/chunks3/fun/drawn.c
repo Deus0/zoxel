@@ -45,3 +45,16 @@ static inline void voxel_drawn_dirty(ecs* world, entity chunk, byte3 position) {
         }
     }
 }
+
+// a voxel no longer drawn by its entity (its VoxelDrawn removed, or it deleted: healed, broken, despawned with its
+//  chunk's vodes): its chunk draws it again (a cleanup here, so no path that deletes it has to know)
+void voxel_drawn_removed(iter* it) {
+    zox_sys_world();
+    zox_sys_begin();
+    zox_sys_in(VoxelLocalPosition);
+    for (int i = 0; i < it->count; i++) {
+        zox_sys_e();
+        zox_sys_i(VoxelLocalPosition, position);
+        voxel_drawn_dirty(world, zox_get_parent(world, e), position->value);
+    }
+}

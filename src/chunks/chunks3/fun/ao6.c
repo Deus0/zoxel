@@ -66,11 +66,10 @@ void add_voxel_face_colors_ao6(color_array_d* color_rgbs, color_rgb voxel_color,
         byte n1 = naos[neighbor_indices[direction][a][0]];
         byte n2 = naos[neighbor_indices[direction][a][1]];
         float ao_factor = compute_ao_factor(n1, n2);
-        c.r = c.r * ao_factor * AO_MULTIPLIER > 255 ? 255 : c.r * ao_factor * AO_MULTIPLIER;
-        c.g = c.g * ao_factor * AO_MULTIPLIER > 255 ? 255 : c.g * ao_factor * AO_MULTIPLIER;
-        c.b = c.b * ao_factor * AO_MULTIPLIER > 255 ? 255 : c.b * ao_factor * AO_MULTIPLIER;
-        // color_rgb_multiply_float(&c, light_intensity * 2.0f);
-        // color_rgb_multiply_float(&c, ao_factor * AO_MULTIPLIER);
+        // darkened by it, never brightened
+        c.r = (byte) (c.r * ao_factor);
+        c.g = (byte) (c.g * ao_factor);
+        c.b = (byte) (c.b * ao_factor);
         color_array_d_add(color_rgbs, color_glow(c, glow));
     }
 }

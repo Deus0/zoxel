@@ -56,7 +56,10 @@ static inline byte chunk_meshes_loading(ecs* world, entity chunk) {
     const uint count = get_chunk_materials(world, chunk, materials);
     for (uint i = 0; i < count; i++) {
         const entity mesh = zox_get_link(world, materials[i], ActiveMesh);
-        if (zox_valid(mesh) && (zox_has(mesh, BuildMesh) || zox_has(mesh, MeshDirty))) {
+        // a gpu mesh's count still coming back (MeshFence): it draws its old faces till then
+        if (zox_valid(mesh) && (zox_has(mesh, BuildMesh) || zox_has(mesh, MeshDirty) ||
+            (zox_has(mesh, MeshFence) && zox_getv(mesh, MeshFence))))
+        {
             return 1;
         }
     }

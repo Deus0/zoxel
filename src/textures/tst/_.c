@@ -64,7 +64,10 @@ void zox_tst_texture_outline_check(ecs* world) {
     zox_tst_check(outlined == 20, "[%i] outline pixels, a 4x4 square's ring is 20", outlined);
 }
 
+#include "crack.c"
+
 void zox_tsts_textures() {
     zox_tst_add("texture_noise", zox_tst_textures_ready, zox_tst_texture_noise_check, 30);
     zox_tst_add("texture_outline", zox_tst_textures_ready, zox_tst_texture_outline_check, 30);
+    zox_tst_add("texture_crack", zox_tst_textures_ready, zox_tst_texture_crack_check, 30);
 }

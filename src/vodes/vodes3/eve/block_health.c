@@ -20,7 +20,7 @@ void block_health_event(iter* it) {
         }
         const entity crack = block_health_crack(world, block);
         if (zox_valid(crack)) {
-            zox_setv(crack, ModelFrameTarget, block_crack_frame_at(value->value, max->value));
+            block_crack_target(world, crack, block_crack_frame_at(value->value, max->value));
         }
     }
 }

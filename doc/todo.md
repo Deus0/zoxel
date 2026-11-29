@@ -93,6 +93,8 @@ section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what
   menu vox (spawn_test_vox_at from chunks3/dbg, app_initialize_zoxel, a noise chunk with a random EternalRotation)
   turns more than a restore changes. Test only what the rendering module has, its own simple geometry, nothing
   spinning, nothing from the game. A vox model restore test too, in models, from voxels set by hand
+- glow_view fails: the glow stone's blue [149] isn't past white (its texture's ~142), the same at 45fc4a735 (before the
+  vox ambient occlusion change); the soft tonemap's shoulder (on by default since 5e33a3dbb) may hold it under
 - window_resize_layout fails every run: shrinking the menu list to its least height (drag [4]) leaves its row buttons
   drawn below the window (rows not clipped or hidden). Fails at 620245608 too, where it was last changed
 - water_border_flow fails (both meshers): a water source beside lower flowing water draws no face for the part above
@@ -841,9 +843,6 @@ Code to restructure (refactors.md merged in here 2026-11-21). Done items go to [
 - Blocks: refactor them onto the realm, biomes pick theirs by random rules (still variety in dirts and others)
 - sway grass more when you walk through, and better foliage pass through sounds
 - new block destruction animations 
-    - a video setting for cracks: the crack vox (now) or textured cracks, a low option (2D look, cheaper): a see
-      through cube over the block, its 6 sides tiles of one texture, frames drawn as health picks (the first crack
-      work, 2026-11-29: textures gen/sys crack, textured_transparent_render_system, textured3_overlay.frag)
     - make particles spew out of the block in the color of the mini voxels of the block
     - when hitting side of block, make popups come out that way
     - make popups better, curves, or maths magic, and color changing? idk exactly, make leet

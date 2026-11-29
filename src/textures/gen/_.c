@@ -5,3 +5,4 @@
 #include "label.c"
 #include "icon.c"
 #include "water.c"
+#include "crack.c"

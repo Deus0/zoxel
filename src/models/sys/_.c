@@ -14,7 +14,7 @@ void zox_systems_models(ecs* world) {
     zox_system(
         vox_crack_system,
         zoxp_octree_write,
-        [in] models.VoxCracks,
+        [in] textures.VoxCracks,
         [in] models.ModelFrameTarget,
         [in] core.Rate,
         [in] core.Count,

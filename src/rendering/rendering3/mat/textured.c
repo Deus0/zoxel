@@ -9,6 +9,7 @@ typedef struct {
     gint texture;
     gint brightness;
     gint alpha_cutoff;
+    gint alpha;         // see through ones' (textured3_overlay.frag), -1 for the rest
 } MaterialTextured3D;
 zoxc_custom(MaterialTextured3D);
 
@@ -20,7 +21,8 @@ MaterialTextured3D create_MaterialTextured3D(guint material) {
         .mvp_matrix = zox_gpu_get_material_property(material, "mvp_matrix"),
         .texture = zox_gpu_get_material_property(material, "zexture"),
         .brightness = zox_gpu_get_material_property(material, "brightness"),
-        .alpha_cutoff = zox_gpu_get_material_property(material, "alpha_cutoff")
+        .alpha_cutoff = zox_gpu_get_material_property(material, "alpha_cutoff"),
+        .alpha = zox_gpu_get_material_property(material, "alpha")
     };
 }
 
@@ -36,6 +38,20 @@ entity spawn_shader_textured3D(ecs *world) {
         return 0;
     }
     zox_name("shader_textured3");
+    return e;
+}
+
+// a see through texture drawn over a surface, blended (a block's textured cracks, textured_transparent_render_system)
+entity spawn_shader_textured3_overlay(ecs *world) {
+    byte shader_index = get_new_shader_source_index();
+    shader_verts[shader_index] = get_shader_source(world, "textured3D.vert");
+    shader_frags[shader_index] = get_shader_source(world, "textured3_overlay.frag");
+    entity e = spawn_shader(world, shader_index);
+    if (!e) {
+        zox_loge("[shader_textured3_overlay] failed to spawn")
+        return 0;
+    }
+    zox_name("shader_textured3_overlay");
     return e;
 }
 

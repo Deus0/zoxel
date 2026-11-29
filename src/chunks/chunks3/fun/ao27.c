@@ -75,13 +75,10 @@ void add_voxel_face_colors_ao_27(color_array_d* color_rgbs, color_rgb voxel_colo
         byte n2 = neighbors[ neighbor_indices_27[direction][a][1] ];
         byte n3 = neighbors[ neighbor_indices_27[direction][a][2] ];
         float ao = compute_ao_factor_27(n1, n2, n3);
-        // apply AO * multiplier and clamp to 0..255
-        float fr = (float) c.r * ao * AO_MULTIPLIER;
-        float fg = (float) c.g * ao * AO_MULTIPLIER;
-        float fb = (float) c.b * ao * AO_MULTIPLIER;
-        c.r = (fr > 255.0f) ? 255 : (byte)fr;
-        c.g = (fg > 255.0f) ? 255 : (byte)fg;
-        c.b = (fb > 255.0f) ? 255 : (byte)fb;
+        // darkened by it, never brightened
+        c.r = (byte) (c.r * ao);
+        c.g = (byte) (c.g * ao);
+        c.b = (byte) (c.b * ao);
         color_array_d_add(color_rgbs, color_glow(c, glow));
     }
 }

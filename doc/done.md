@@ -1,6 +1,25 @@
 # Done
 
 ## 2026-11-29
+-x Vox ambient occlusion only darkens: open corners keep their palette colour (they were brightened 1.4, AO_MULTIPLIER,
+  so a vox of a block drew brighter than the block's baked texture), one voxel beside 0.8, an edge 0.65, a corner 0.5
+  (was 0.25); the gpu mesher's shader takes its levels from the same defines (chunks3 dat/_.c). Brighter models are
+  their palettes' to set. tst gpu_vox_colors
+-x Textured cracks, a video setting (Vox Cracks, block_vox_cracks): off draws a hit block's cracks the low way, a see
+  through cube over it, its 6 faces tiles of one texture (cube2_uvs_sides), blended after the terrain
+  (textured_transparent_render_system, textured3_overlay.frag); the chunk draws the block under it. Its cracks are a
+  crack vox's (VoxCracks, the walks and widening moved to textures gen/crack.c for both), each pixel the surface voxel
+  under it, so they wrap round its edges onto every face (they stayed on the face hit). Broken, it plays to black and
+  fades. tst texture_crack, block_crack_textured, coop_block_crack (either kind)
+-x Cracks go from nothing to black by their frames, the cracks themselves: they widen a voxel (a pixel) a frame round
+  their lines (vox_crack_widen, crack_widen), black all over on the last frame, which only a break reaches; no
+  darkening or palette swap of their own (the textured ones had a dark layer over them). More small cracks open as
+  health drops (vox_crack_spread), the hits' the biggest; crumble takes only crack lines' voxels. A block handed
+  between its chunk and its crack vox without a gap either way (it flickered out as it healed): the chunk leaves the
+  voxel out once the crack vox shows (block_crack_shown_system), the crack vox stays till the chunk has meshed it
+  again (block_crack_handoff_system; chunk_meshes_loading counts a gpu mesh's count still coming back, MeshFence),
+  the crack vox a hair bigger so the two don't z fight; a chunk draws the voxel again however its entity goes
+  (VoxelDrawn's remove observer). tst block_health checks each frame something draws the block
 -x Block cracks as a vox: a hit block's own model (its ModelLink, the one its textures bake from) is cloned into a
   crack vox (prefab_block_crack, from prefab_vox, spawn_block_vox) drawn in its place, the chunk's meshes leaving the
   voxel out while it's there (VoxelDrawn: air in both meshers' grids at full detail, chunks3 fun/drawn.c; the chunk

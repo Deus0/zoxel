@@ -3,12 +3,30 @@
 #include "spawn.c"
 #include "lods.c"
 #include "block_damage.c"
+#include "block_crack.c"
 #include "can.c"
 #include "settings.c"
 #include "lights.c"
 #include "animate.c"
 
 void zox_systems_vodes3(ecs* world) {
+    // a block handed between its chunk and its crack vox without a gap (sys/block_crack.c)
+    zox_system(
+        block_crack_shown_system,
+        zoxp_update,
+        [in] rendering.MeshRenderCount,
+        [in] models.ModelFrame,
+        [none] textures.VoxCracks,
+        [none] !chunks3.VoxelNodeDirty,
+        [none] !rendering.MeshDirty,
+        [none] !core.Busy,
+    );
+    zox_system(
+        block_crack_handoff_system,
+        zoxp_update,
+        [out] core.Busy,
+        [none] textures.VoxCracks,
+    );
     zox_system(
         vode_animate_system,
         zoxp_update,

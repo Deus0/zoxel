@@ -119,6 +119,25 @@ void zox_systems_basics3(ecs* world) {
         [in] rendering.TextureGPULink,
         [in] rendering3.MaterialTextured3D,
         [none] rendering3.TexturedMesh3,
+        [none] !rendering.TransparentMesh,
+        [none] !core.Initialize,
+    );
+    // see through ones (a block's textured cracks): after the solid things, blended
+    zox_render3_system(
+        2,
+        textured_transparent_render_system,
+        [in] transforms.TransformMatrix,
+        [in] rendering.MeshGPULink,
+        [in] rendering.UvsGPULink,
+        [in] rendering.ColorsGPULink,
+        [in] rendering.MeshIndicies,
+        [in] rendering.RenderDisabled,
+        [in] rendering.MaterialGPULink,
+        [in] rendering.TextureGPULink,
+        [in] rendering3.MaterialTextured3D,
+        [in] rendering.Alpha,
+        [none] rendering3.TexturedMesh3,
+        [none] rendering.TransparentMesh,
         [none] !core.Initialize,
     );
 #ifndef zox_disable_rendering_instances
