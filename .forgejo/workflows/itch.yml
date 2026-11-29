@@ -1,0 +1,35 @@
+# codeberg's backup push to itch.io: codeberg's own nightly release (.forgejo/workflows/build.yml) to every channel
+#  (bsh/itch.sh), for when github's nightly can't (github's itch job pushes daily, .github/workflows/build.yml)
+#   started by hand only (actions, itch, run workflow), so the two forges don't push over each other's builds
+#   needs the BUTLER_API_KEY secret (doc/engine/devops.md, The itch API key): the repo's settings, actions, secrets
+name: itch
+
+on:
+  workflow_dispatch:
+
+jobs:
+  push:
+    runs-on: codeberg-tiny
+    container: ghcr.io/catthehacker/ubuntu:act-24.04
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+      - name: download
+        run: |
+          set -euo pipefail
+          mkdir -p zips
+          curl -sf "${{ github.server_url }}/api/v1/repos/${{ github.repository }}/releases/tags/nightly" | \
+            jq -r '.assets[] | [.name, .browser_download_url] | @tsv' | while IFS=$'\t' read -r name url; do
+              [[ "${name}" == *.zip || "${name}" == *.apk ]] || continue
+              echo "downloading ${name}"
+              curl -sfL -o "zips/${name}" "${url}"
+            done
+          ls -l zips
+      - name: push
+        env:
+          itch_packages: zips
+        run: |
+          set -euo pipefail
+          [[ -z "${BUTLER_API_KEY}" ]] && { echo "no BUTLER_API_KEY secret"; exit 1; }
+          bash bsh/itch.sh zoxel all

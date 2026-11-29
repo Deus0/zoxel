@@ -1,7 +1,10 @@
 # builds vulkan first (the flagship): windows x64, linux x64, linux arm, android arm (phone and xr); then opengl (the fallback): windows x64,
 #  linux x64, linux arm, android arm (phone and xr); web (webgl 2, tested in a headless browser); in ubuntu 24.04, the same as bsh/docker.sh (packages from bsh/deps.sh)
-#   push / pull request: builds, zips are artifacts on the run's page
-#   once a day: builds master and replaces the nightly release, skipped if master didn't change
+#   tests first, the builds wait for them (doc/engine/devops.md, CI): bsh/tst.sh in 8 shards, web tests in chromium
+#   push / pull request: tests, then builds, zips are artifacts on the run's page; a report of the tests on the run's
+#     page, and on master the results as the tests release's files (the readme's badges, through deus.codeberg.page)
+#   once a day: tests and builds master, replaces the nightly release and pushes it to itch.io (BUTLER_API_KEY),
+#     skipped if master didn't change
 name: build
 
 on:
@@ -27,15 +30,154 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           changed=true
+          # a pull request from this repo's own branch: its pushes already run, only forks' pull requests run here
+          if [[ "${{ github.event_name }}" == "pull_request" && "${{ github.event.pull_request.head.repo.full_name }}" == "${{ github.repository }}" ]]; then
+            changed=false
+          fi
           if [[ "${{ github.event_name }}" == "schedule" ]]; then
             nightly="$(gh api "repos/${{ github.repository }}/git/ref/tags/nightly" --jq .object.sha 2>/dev/null || true)"
             [[ "${nightly}" == "${{ github.sha }}" ]] && changed=false
           fi
           echo "changed=${changed}" >> "$GITHUB_OUTPUT"
 
+  # every test (bsh/tst.sh all), split in 8 by doc/tests.md's times, on linux in software (llvmpipe, opengl es)
+  #  lint_builds is left out, the build jobs check the same; the shard count is also in report's zox_tst_report_shards
+  test:
+    name: tests ${{ matrix.shard }}/8
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v7
+      - name: packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y $(bash bsh/deps.sh --tests)
+      # the same libs as the linux x64 build (its cache key)
+      - name: cache libs
+        uses: actions/cache@v5
+        with:
+          path: |
+            ext
+            lib
+          key: libs-linux_x64-${{ hashFiles('bsh/libs-download.sh', 'bsh/libs-compile.sh', 'bsh/deps.sh') }}
+      - name: cache flecs
+        uses: actions/cache@v5
+        with:
+          path: inc/flecs
+          key: flecs-${{ hashFiles('bsh/flecs.sh', 'bsh/flecs_fix.sh', 'bsh/flecs_patches/*') }}
+      - name: flecs
+        run: bash bsh/flecs.sh
+      - name: tests
+        env:
+          zox_tst_results: tst/results_${{ matrix.shard }}.tsv
+        run: bash bsh/tst.sh all --shard ${{ matrix.shard }}/8 --skip lint_builds
+      # each shard's results for the report, also when tests failed
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: tst-results-${{ matrix.shard }}
+          path: tst/results_${{ matrix.shard }}.tsv
+          if-no-files-found: ignore
+          retention-days: 14
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tst-logs-${{ matrix.shard }}
+          path: |
+            tst/*_failed_*.log
+            tst/build.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # web tests (bsh/web_tst.sh, its default set) in a headless chromium, its own build (web.sh --tests)
+  web_test:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y $(bash bsh/deps.sh --web)
+      - name: cache emsdk
+        uses: actions/cache@v5
+        with:
+          path: |
+            web/emsdk
+            web/playwright
+          key: web-${{ hashFiles('bsh/web.sh', 'bsh/web_tst.sh') }}
+      - name: cache flecs
+        uses: actions/cache@v5
+        with:
+          path: inc/flecs
+          key: flecs-${{ hashFiles('bsh/flecs.sh', 'bsh/flecs_fix.sh', 'bsh/flecs_patches/*') }}
+      - name: flecs
+        run: bash bsh/flecs.sh
+      - name: tests
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: bash bsh/web_tst.sh
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-tst-logs
+          path: tst/
+          retention-days: 14
+
+  # the shards' results merged (bsh/tst_report.sh): a summary on the run's page, and on master the tests release's
+  #  files, which the pages site (codeberg.org/deus/pages) serves for the readme's badges, red days included
+  report:
+    needs: [check, test]
+    if: ${{ !cancelled() && needs.check.outputs.changed == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: tst-results-*
+          path: results
+          merge-multiple: true
+      - name: report
+        env:
+          zox_tst_report_shards: 8
+          zox_tst_report_sha: ${{ github.sha }}
+          zox_tst_report_url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          bash bsh/tst_report.sh results report || true
+          cat report/summary.md >> "$GITHUB_STEP_SUMMARY"
+      # one release (tag tests) with the latest master results, its files replaced, never committed anywhere
+      - name: publish
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha="${{ github.sha }}"
+          gh release view tests > /dev/null 2>&1 || \
+            gh release create tests --prerelease --target "${sha}" --title "zoxel-tests" --notes "first results"
+          gh release upload tests report/results.tsv report/badge.json report/slow.json report/meta.json --clobber
+          gh api -X PATCH "repos/${GH_REPO}/git/refs/tags/tests" -f sha="${sha}" -F force=true > /dev/null
+          gh release edit tests --title "zoxel-tests" \
+            --notes "test results of master, $(date -u +%Y-%m-%d), at ${sha}: ${{ github.server_url }}/${GH_REPO}/actions/runs/${{ github.run_id }}"
+
   build:
     name: ${{ matrix.target }}
-    needs: check
+    needs: [check, test, web_test]
     if: needs.check.outputs.changed == 'true'
     runs-on: ${{ matrix.runner }}
     container: ubuntu:24.04
@@ -107,7 +249,7 @@ jobs:
           retention-days: 14
 
   android:
-    needs: check
+    needs: [check, test, web_test]
     if: needs.check.outputs.changed == 'true'
     runs-on: ubuntu-latest
     container: ubuntu:24.04
@@ -189,9 +331,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # web (webgl 2, emscripten): the zip, then its tests in a headless browser (bsh/web_tst.sh, chromium)
+  # web (webgl 2, emscripten): the zip, after the tests (web_test runs bsh/web_tst.sh)
   web:
-    needs: check
+    needs: [check, test, web_test]
     if: needs.check.outputs.changed == 'true'
     runs-on: ubuntu-latest
     container: ubuntu:24.04
@@ -220,21 +362,11 @@ jobs:
         run: bash bsh/flecs.sh
       - name: build
         run: bash bsh/web.sh zoxel --release --package
-      - name: tests
-        env:
-          DEBIAN_FRONTEND: noninteractive
-        run: bash bsh/web_tst.sh
       - uses: actions/upload-artifact@v7
         with:
           path: zip/zoxel_web_*.zip
           archive: false
           if-no-files-found: error
-          retention-days: 14
-      - if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: web-tst-logs
-          path: tst/
           retention-days: 14
 
   nightly:
@@ -244,9 +376,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      # skip-decompress: the zips stay zips (it unzipped our game zips into zips/)
+      # skip-decompress: the zips stay zips (it unzipped our game zips into zips/); only the builds (zoxel_*), not
+      #  the tests' results and logs
       - uses: actions/download-artifact@v8
         with:
+          pattern: zoxel_*
           path: zips
           skip-decompress: true
           merge-multiple: true
@@ -267,3 +401,27 @@ jobs:
           done
           gh api -X PATCH "repos/${GH_REPO}/git/refs/tags/nightly" -f sha="${sha}" -F force=true > /dev/null
           gh release edit nightly --title "zoxel-nightly" --notes "daily build of master, $(date -u +%Y-%m-%d), at ${sha}"
+
+  # the nightly's builds to itch.io (bsh/itch.sh, every channel), skipped without the BUTLER_API_KEY secret
+  #  (doc/engine/devops.md, The itch API key)
+  itch:
+    needs: nightly
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: zoxel_*
+          path: zips
+          skip-decompress: true
+          merge-multiple: true
+      - name: push
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          itch_packages: zips
+        run: |
+          if [[ -z "${BUTLER_API_KEY}" ]]; then
+            echo "no BUTLER_API_KEY secret, not pushed"
+            exit 0
+          fi
+          bash bsh/itch.sh zoxel all

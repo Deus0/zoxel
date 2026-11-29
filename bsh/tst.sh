@@ -18,6 +18,10 @@
 #   --readme: publish aesthetic captures to doc/screenshot/ or doc/gifs/
 #   --keepsaves: saves to the real save folder, tests default to --nosaves (a /tmp folder, deleted after)
 #   --vulkan: the vulkan build (bin/tst_vulkan), on lavapipe (mesa's software vulkan) unless --gpu
+#   all --shard <i>/<n>: runs the i'th of n even parts (CI's runners), split by the times in doc/tests.md: the
+#     slowest first, each to the part with the least time so far; a test not in it counts 5s
+#   all --skip <name>: leaves a test out, more than once for more (CI: --skip lint_builds, its builds do that)
+#   all writes each test's result to tst/results.tsv (zox_tst_results=<file> elsewhere): name, seconds, PASSED/FAILED
 # Tests are added with zox_tst_add in a module's tst folder (see src/_/tst/_.c)
 # Safety: low priority, memory capped and killed on timeout, so a bad run can't freeze the pc
 #   override with zox_tst_timeout=<seconds> zox_tst_memory=<size> zox_tst_log_max=<bytes>
@@ -44,15 +48,29 @@ release=0
 repeat=1
 readme=0
 vulkan=0
+shard=""
+skips=()
 args=()
 user_size=0
 next_is_repeat=0
+next_is_shard=0
+next_is_skip=0
 for arg in "$@"; do
     if [[ ${next_is_repeat} == "1" ]]; then
         repeat="${arg}"
         next_is_repeat=0
+    elif [[ ${next_is_shard} == "1" ]]; then
+        shard="${arg}"
+        next_is_shard=0
+    elif [[ ${next_is_skip} == "1" ]]; then
+        skips+=("${arg}")
+        next_is_skip=0
     elif [[ "${arg}" == "--repeat" ]]; then
         next_is_repeat=1
+    elif [[ "${arg}" == "--shard" ]]; then
+        next_is_shard=1
+    elif [[ "${arg}" == "--skip" ]]; then
+        next_is_skip=1
     elif [[ "${arg}" == "--nobuild" ]]; then
         build=0
     elif [[ "${arg}" == "--readme" ]]; then
@@ -476,6 +494,10 @@ if ! [[ "${repeat}" =~ ^[1-9][0-9]*$ ]]; then
     exit 2
 fi
 
+if [[ "${name}" != "all" && ( -n "${shard}" || ${#skips[@]} != 0 ) ]]; then
+    echo "!! --shard and --skip are for all"
+    exit 2
+fi
 if [[ "${name}" != "all" ]]; then
     if [[ ${repeat} == "1" ]]; then
         run_tst "${name}"
@@ -491,11 +513,55 @@ else
         partners+=(-e "${paired}_client")
     done
     tsts=("${lints[@]}" $(list_tsts | grep -vxF -e aesthetic_town -e aesthetic_particles -e home_door_glow "${partners[@]}"))
+    if [[ ${#skips[@]} != 0 ]]; then
+        skip_args=()
+        for skip in "${skips[@]}"; do
+            skip_args+=(-e "${skip}")
+        done
+        mapfile -t tsts < <(printf '%s\n' "${tsts[@]}" | grep -vxF "${skip_args[@]}")
+    fi
+    if [[ -n "${shard}" ]]; then
+        shard_index="${shard%/*}"
+        shard_count="${shard#*/}"
+        if ! [[ "${shard_index}" =~ ^[1-9][0-9]*$ && "${shard_count}" =~ ^[1-9][0-9]*$ ]] || (( shard_index > shard_count )); then
+            echo "!! --shard needs <i>/<n>, i from 1 to n, got [${shard}]"
+            exit 2
+        fi
+        # each test's seconds from the last full run's table, the first time a name is listed
+        declare -A tst_seconds=()
+        while IFS=$'\t' read -r tst seconds; do
+            [[ -z "${tst_seconds[${tst}]+x}" ]] && tst_seconds[${tst}]="${seconds}"
+        done < <(grep -aoP '^\| `\K[^`]+` \| +[0-9.]+' "${root}/doc/tests.md" | sed -E 's/` \| +/\t/')
+        # the slowest first, each to the part with the least time so far (ties by name, the same split every run)
+        mapfile -t tsts < <(
+            for tst in "${tsts[@]}"; do
+                printf '%s %s\n' "${tst}" "${tst_seconds[${tst}]:-5}"
+            done | sort -k2,2rn -k1,1 | awk -v part="${shard_index}" -v parts="${shard_count}" '{
+                best = 1
+                for (k = 2; k <= parts; k++) if (load[k] < load[best]) best = k
+                load[best] += $2
+                if (best == part) print $1
+            }'
+        )
+        echo "> shard [${shard}]"
+    fi
 fi
 if [[ ${#tsts[@]} == 0 ]]; then
     echo "!! no tests found, see [tst/list.log]"
     exit 2
 fi
+# each test's result, for CI's report: name, seconds (from start to its result, the build aside), PASSED or FAILED
+results_file=""
+if [[ "${name}" == "all" ]]; then
+    results_file="${zox_tst_results:-${log_dir}/results.tsv}"
+    : > "${results_file}"
+fi
+record_result() {
+    [[ -z "${results_file}" ]] && return 0
+    local seconds
+    seconds=$(awk -v a="${2}" -v b="${EPOCHREALTIME}" 'BEGIN { printf "%.2f", b - a }')
+    printf '%s\t%s\t%s\n' "${1}" "${seconds}" "${3}" >> "${results_file}"
+}
 runs=$((${#tsts[@]} * repeat))
 echo "> running [${#tsts[@]}] tests x [${repeat}] (timeout ${timeout_seconds}s, memory ${memory_max})"
 passed=()
@@ -503,14 +569,20 @@ failed=()
 for ((r = 1; r <= repeat; r++)); do
     [[ ${repeat} != "1" ]] && echo "> repeat [${r}/${repeat}]"
     for tst in "${tsts[@]}"; do
+        started="${EPOCHREALTIME}"
         if [[ "${tst}" == lint_* ]]; then
-            run_lint "${tst}" && passed+=("${tst}") || failed+=("${tst}")
-            continue
+            ok=0
+            run_lint "${tst}" && ok=1
+        else
+            ok=0
+            run_tst "${tst}" && ok=1
         fi
-        if run_tst "${tst}"; then
+        if [[ ${ok} == "1" ]]; then
             passed+=("${tst}")
+            record_result "${tst}" "${started}" PASSED
         else
             failed+=("${tst}")
+            record_result "${tst}" "${started}" FAILED
         fi
     done
 done

@@ -7,8 +7,13 @@
 [![ECS: Flecs](https://img.shields.io/badge/ECS-Flecs-168AAD?style=flat-square)](https://github.com/SanderMertens/flecs)
 ![Platform library: SDL](https://img.shields.io/badge/Platform-SDL-345995?style=flat-square)
 ![License: GPL](https://img.shields.io/badge/License-GPL-6A994E?style=flat-square)
+[![Platforms: Windows, Linux, Android, XR, Web](https://img.shields.io/badge/Platforms-Windows_%7C_Linux_%7C_Android_%7C_XR_%7C_Web-345995?style=flat-square)](#platforms)
 
-[**Play**](#play) · [Explore](#the-world) · [Features](#features) · [Build](#build-from-source) · [Documentation](#documentation) · [Development](#development)
+[![Build](https://img.shields.io/github/actions/workflow/status/deus0/zoxel/build.yml?branch=master&style=flat-square&label=build&logo=github)](https://github.com/deus0/zoxel/actions/workflows/build.yml)
+[![Tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fdeus.codeberg.page%2Ftests%2Fbadge.json&style=flat-square)](https://deus.codeberg.page/tests/)
+[![Tests over 3s](https://img.shields.io/endpoint?url=https%3A%2F%2Fdeus.codeberg.page%2Ftests%2Fslow.json&style=flat-square)](https://deus.codeberg.page/tests/)
+
+[**Play**](#play) · [Platforms](#platforms) · [Explore](#the-world) · [Features](#features) · [Build](#build-from-source) · [Documentation](#documentation) · [Development](#development)
 
 ![A view from a town wall overlooking the town, flowers, and surrounding wilderness](doc/screenshot/wall.jpg)
 
@@ -41,6 +46,23 @@ Download the latest playable builds on itch.io.
 [![Download Zoxel](https://img.shields.io/badge/Download_Zoxel-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white)](https://deus0.itch.io/zoxel)
 
 Zoxel is in active development. The world is still growing.
+
+## Platforms
+
+One engine and one codebase, built for each of these every day. Vulkan is the flagship, OpenGL the fallback for
+older graphics cards.
+
+| Platform | Arch | Graphics | Get it |
+| :--- | :--- | :--- | :--- |
+| 🪟 **Windows** | x64 | Vulkan, OpenGL | [itch.io](https://deus0.itch.io/zoxel) · [nightly](https://codeberg.org/deus/zoxel/releases/tag/nightly) |
+| 🐧 **Linux, SteamOS** | x64, arm64 | Vulkan, OpenGL | [itch.io](https://deus0.itch.io/zoxel) · [nightly](https://codeberg.org/deus/zoxel/releases/tag/nightly) |
+| 🤖 **Android** | arm64 | Vulkan, OpenGL ES | [itch.io](https://deus0.itch.io/zoxel) · [nightly](https://codeberg.org/deus/zoxel/releases/tag/nightly) |
+| 🥽 **Android XR** (OpenXR headsets) | arm64 | Vulkan, OpenGL ES | [itch.io](https://deus0.itch.io/zoxel) · [nightly](https://codeberg.org/deus/zoxel/releases/tag/nightly) |
+| 🌐 **Web** | wasm | WebGL 2 | [play in your browser](https://deus.codeberg.page) |
+
+Every push runs the [tests](https://deus.codeberg.page/tests/) before anything is built: Linux on OpenGL (in
+software) and the web build in Chromium. Windows and Android are built, not yet tested on each push. Nightly builds
+are also on [GitHub](https://github.com/deus0/zoxel/releases/tag/nightly).
 
 ## Build from Source
 

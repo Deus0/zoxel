@@ -68,20 +68,42 @@ later Codeberg), so a leaked one can be revoked without the others.
    Actions, New repository secret. Name it `BUTLER_API_KEY`, paste the key as the secret, Add secret.
 	- or with the GitHub cli: `gh secret set BUTLER_API_KEY -R deus0/zoxel`, then paste it
 	- a secret can't be read back, only replaced, and pull requests from forks never get it
-4. For Codeberg's, later: the repo's Settings, Actions, Secrets, Add secret, the same name.
+4. For Codeberg's (its itch workflow, a backup started by hand): the repo's Settings, Actions, Secrets, Add secret,
+   the same name.
 
 A key can do anything on the itch account (upload builds, edit pages). If one leaks, revoke it on the same API keys
 page, make a new one and replace the secret.
 
+itch doesn't name keys, so note which is which as you make them: in a password manager or a private note, each
+place with its key's last few characters (`github: ...a1b2`, `codeberg: ...c3d4`, `pc: ...e5f6`). The API keys
+page shows each key, so the one to revoke is the one ending in those characters. On your pc,
+`tail -c 6 ~/.config/butler/env` shows its key's end.
+
 ## CI
 - github actions, .github/workflows/build.yml, ubuntu:24.04 containers (same as docker.sh)
-- every push and pull request: builds vulkan first, windows x64, linux x64, linux arm (github's arm runner,
+- tests first, the builds wait for them: a failing test means nothing is built or released
+	- `test`: every test in 8 shards, `bash bsh/tst.sh all --shard <i>/8 --skip lint_builds` (the builds check what
+	  lint_builds does), split by [tests.md](../tests.md)'s times, on linux in software (llvmpipe, opengl es, the
+	  packages from `bash bsh/deps.sh --tests`); failed logs are the shard's tst-logs artifact
+	- `web_test`: bsh/web_tst.sh's default set in chromium
+	- shards stay as the tests get faster ([plans/tests.md](../plans/tests.md)): more tests keep coming
+- `report` (also when tests failed): the shards' results (tst/results_<i>.tsv) merged by bsh/tst_report.sh, a
+  summary on the run's page (failures, slowest tests); on master, its files on the `tests` release (results.tsv,
+  badge.json, slow.json, meta.json), replaced each run, red days included
+	- the readme's badges show them through the pages site: its update workflow pulls them into
+	  deus.codeberg.page/tests/ every hour (codeberg.org/deus/pages, update_tests.sh), shields.io won't read
+	  github.com files itself
+	- CI never commits or pushes to master; the pages site keeps one automatic commit, replaced each update
+- every push: then builds vulkan first, windows x64, linux x64, linux arm (github's arm runner,
   natively), android arm and android xr (--xr --vulkan); then opengl, windows x64, linux x64, linux arm, android arm and
   android xr (--xr, OpenXR from bsh/xr.sh);
   uploads the zips and apks as artifacts
-- daily at 03:17 utc: builds master, swaps the nightly release's files (new ones uploaded first, then the old
+	- pull requests from forks run the same; one from this repo's own branch is skipped, its pushes already run
+- daily at 03:17 utc: tests and builds master, swaps the nightly release's files (new ones uploaded first, then the old
   ones deleted, the tag moved), skipped if master didn't change
 	- start it by hand: actions, build, run workflow, on master
+	- then `itch`: the nightly's builds to itch.io, `bash bsh/itch.sh zoxel all` with the BUTLER_API_KEY secret
+	  (skipped without it)
 - caches ext/ + lib/ and inc/flecs, a lib or flecs script change rebuilds them
 - android: android_prepare.sh downloads the sdk, ndk and gradle into and/ (cached), android.sh signs the apk
 	- with your key once it's saved as github secrets: bash bsh/android_keys.sh --github (needs gh, github-cli)
@@ -104,8 +126,22 @@ page, make a new one and replace the secret.
 	  builds run there
 	- ubuntu 24.04 as catthehacker/ubuntu:act-24.04 (the actions need node), forgejo's upload/download-artifact
 	  forks (github's v4 refuses to run off github)
+	- no tests there yet: they don't fit its runners until they're faster ([plans/tests.md](../plans/tests.md))
+	- itch: .forgejo/workflows/itch.yml, started by hand only, pushes codeberg's own nightly release to itch.io
+	  (its own BUTLER_API_KEY secret), a backup for when github's can't; not daily, so the two don't push over each
+	  other's builds
 
 ## Todo
+- nightly without a rebuild: the latest master run where every job passed, its artifacts released (it builds
+  everything again now)
+- each shard builds its own test binary (~a minute or two each): one build job, the shards download it
+- the pages repo mirrored on GitHub (deus0.github.io, GitHub pages), a backup if one forge dies:
+	- each copy updates from its own forge's releases (play/ from its nightly, tests/ from its results), so neither
+	  needs the other; Codeberg's tests/ comes from GitHub's results until Codeberg runs its own tests
+	- one source for the page itself (index.html), pushed to both as zoxel is
+	- the readme's badges point at one of them, switched if it goes
+- Codeberg stays independent of GitHub (bans happen): its nightly still releases its own builds when GitHub can't be
+  reached, then runs its own tests once they fit its runners
 - speed up codeberg's builds (.forgejo/workflows/build.yml), to fit its runners' ~10 minutes and build more there
 	- time each step of a run, see where it goes (apt, libs compile, flecs, the build)
 	- a prebuilt image with deps.sh's packages, no apt-get each run
