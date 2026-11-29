@@ -89,6 +89,10 @@ Bugs from the full test run 2026-11-21 (Bugs above): end_game_cleanup, lod_swap,
 # Test Fixes
 Failing tests from full runs, worked through slowly; making tests smaller and faster is ongoing too (onboarding
 section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what's known.
+- humanoid_leak (ci, 2026-11-29): "the heap grew [6.57mb] a round of [20] humanoids spawned and deleted"; on windows
+  the heap reads [0.0mb] every round (not measured there), but flecs' tables grow each round ([7617] to [7677])
+- chunk_mesh_flicker (ci, 2026-11-29, once): segfaulted; locally 1 run in 3 fails a check. The next ci crash's
+  reason names its functions (tst.sh crash_where)
 - lod_light_flash (2026-11-29, windows, gpu meshing, 4 runs in 5; ci passes): [12] to [62] of ~150000 faces "shown
   dark then lit", i.e. chunk [3x1x1] distance [1] dir [3]: light [195] to [255] after [13] frames, near the streamer;
   dips start while a chunk's lights settle ([64] to [16], lights settling [1]). A face meshed before its chunk's
@@ -169,6 +173,8 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
   head from a body and a camera placed by hand, no npc spawning or talking
 - third_person_inputs (ci, two runs): "touch dragged right turned the view [-0.22] radians right". The orbit
   camera's turn from a drag set by hand, its sign and size, no level or player spawn
+- town_view (ci, and some seeds, Test Fixes below): "no town in the player's region". A seed with a town by its
+  start (zox_tst_seed), or the town's generation checked on a region set by hand, then its view
 
 # Bugs
 - tst navigator_grid flaky (2/3, 2026-11-28): the stick right stepped two cells once (its repeat timing)
