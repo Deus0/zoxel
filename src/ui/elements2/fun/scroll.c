@@ -58,10 +58,12 @@ void set_scrollbar_handle_to_start(
     if (travel <= 0) {
         return;
     }
-    // the top of the scrollbar is start 0
+    // the top of the scrollbar is start 0, its ends as layout_scrollbar_handle's (first + travel: travel / 2 was a
+    //  pixel lower on an odd travel, tst scroll_wheel)
     const float percentage = start / (float) max_start;
+    const int first = -travel / 2, last = first + travel;
     int2 position = zox_getv(handle, LayoutPosition);
-    position.y = travel / 2 - (int) round(percentage * travel);
+    position.y = last - (int) roundf(percentage * travel);
     zox_setv(handle, LayoutPosition, position);
 }
 
