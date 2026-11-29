@@ -557,12 +557,13 @@ if [[ "${name}" == "all" ]]; then
     results_file="${zox_tst_results:-${log_dir}/results.tsv}"
     : > "${results_file}"
 fi
-# why a test failed, from its log: a timeout or stall, else its first error (a failed check's FAIL: line, or an error
-#   the game logged; not the "errors logged" or FAILED summaries, which name no cause), else its exit code's meaning
+# why a test failed, from its log: a timeout or stall, else its first failed check (a FAIL: line), else the first error
+#   the game logged (not the "errors logged" or FAILED summaries, which name no cause), else its exit code's meaning
 failure_reason() {
     local log="${log_dir}/${1}.log" code="${2}" line=""
     if [[ -f "${log}" ]]; then
         line=$(grep -a -m 1 -e "\[tst\] timed out waiting for" -e "\[tst\] stalled" "${log}")
+        [[ -z "${line}" ]] && line=$(grep -a "\[tst\] FAIL: " "${log}" | grep -av "errors logged" | head -n 1)
         [[ -z "${line}" ]] && line=$(grep -a "\[ERROR\]" "${log}" | grep -av -e "errors logged" -e "\] FAILED" | head -n 1)
         [[ -z "${line}" ]] && grep -aq -e "Segfault Detected" -e "received signal" "${log}" && line="crashed (segfault)"
     fi
@@ -575,8 +576,8 @@ failure_reason() {
             *) line="exit ${code}" ;;
         esac
     fi
-    # the line's message: no timestamp or [ERROR], one line, no tabs, kept short
-    line=$(sed -E 's/^\[[0-9:.]+\] //; s/\[ERROR\] //' <<< "${line}" | tr '\t\r\n' '   ')
+    # the line's message: no colours, timestamp or [ERROR], one line, no tabs, kept short
+    line=$(tr -d '\033' <<< "${line}" | sed -E 's/\[[0-9;]*m//g; s/^\[[0-9:.]+\] //; s/\[ERROR\] //' | tr '\t\r\n' '   ')
     line="${line%"${line##*[![:space:]]}"}"
     printf '%s' "${line:0:200}"
 }
