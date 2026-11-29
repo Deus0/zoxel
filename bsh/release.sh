@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Builds every platform, vulkan (the flagship) then opengl (the fallback), as CI does, then pushes them all to itch.io
+#   bash bsh/release.sh [game]
+
 # TODO: Restore Steam Build and Push
 # TODO: Restore arch/debian packages
 # TODO: Version Support - Date in about page
@@ -8,19 +11,19 @@ set -euo pipefail
 root="${PATH}"
 game="${1:-zoxel}"
 
-# Windows
-PATH="${root}" bash bsh/build.sh "${game}" --release --package --x64 --windows
+for gfx in --vulkan --opengl; do
+    # Windows
+    PATH="${root}" bash bsh/build.sh "${game}" --release --package --x64 --windows "${gfx}"
 
-# Linux
-# Needs docker to use a lower library.
-PATH="${root}" bash bsh/docker.sh "${game}" --release --package --x64
-PATH="${root}" bash bsh/docker.sh "${game}" --release --package --arm
+    # Linux
+    # Needs docker to use a lower library.
+    PATH="${root}" bash bsh/docker.sh "${game}" --release --package --x64 "${gfx}"
+    PATH="${root}" bash bsh/docker.sh "${game}" --release --package --arm "${gfx}"
 
-# Android
-PATH="${root}" bash bsh/android.sh "${game}" --release --signed
-
-# XR
-PATH="${root}" bash bsh/android.sh "${game}" --release --signed --xr
+    # Android, the phone then XR
+    PATH="${root}" bash bsh/android.sh "${game}" --release --signed "${gfx}"
+    PATH="${root}" bash bsh/android.sh "${game}" --release --signed --xr "${gfx}"
+done
 
 # Web
 bash bsh/web.sh "${game}" --release --package
@@ -29,10 +32,5 @@ bash bsh/web.sh "${game}" --release --package
 # Arch Package
 # Debian Package
 
-# Upload to itch.io
-bash bsh/itch.sh "${game}" linux_x64
-bash bsh/itch.sh "${game}" linux_arm
-bash bsh/itch.sh "${game}" windows_x64
-bash bsh/itch.sh "${game}" android_arm
-bash bsh/itch.sh "${game}" android_arm_xr
-bash bsh/itch.sh "${game}" html
+# Upload to itch.io, every channel's newest package (bash bsh/itch.sh <game> list shows them)
+bash bsh/itch.sh "${game}" all

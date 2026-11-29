@@ -22,7 +22,7 @@
 | android arm, opengl es | bash bsh/android_prepare.sh, then bash bsh/android.sh zoxel --release --signed | zip/zoxel_android_arm_<date>.apk |
 | android arm, unsigned | bash bsh/android.sh zoxel --release --unsigned | zip/zoxel_android_arm_unsigned_<date>.apk |
 | web (webgl 2, emscripten) | bash bsh/web.sh zoxel --release (--logs: logs to the page's console, --package: a zip) | bin/zoxel_web/ (index.html), zip/zoxel_web_<date>.zip |
-| all platforms + itch.io | bash bsh/release.sh | zip/, then bsh/itch.sh uploads |
+| all platforms + itch.io | bash bsh/release.sh | zip/, vulkan then opengl, then bsh/itch.sh pushes every channel |
 
 - a clean checkout fetches what it needs, ext/ lib/ inc/ zip/ are gitignored
 	- flecs: bash bsh/flecs.sh, downloads 4.2.0 to inc/flecs and applies our [patches](flecs_patches.md)
@@ -42,6 +42,36 @@
 	  page (SDL_WINDOW_FILL_DOCUMENT), a click locks the mouse again after alt tab
 - docker.sh builds in ubuntu 24.04, older system libs so the build runs on more distros
 - bsh/deps.sh lists the apt packages, docker.sh and CI both use it, add new packages there
+
+## Itch.io
+- bash bsh/itch.sh (pick), bash bsh/itch.sh zoxel <channel>, bash bsh/itch.sh zoxel all (every channel), bash bsh/itch.sh
+  zoxel list (each channel's package, pushes nothing); itch_dry=1 prints the pushes, itch_packages=<dir> (default zip)
+- a channel is named from the package's words: <platform>_<arch>, then _xr, then _opengl (vulkan, the flagship, has the
+  plain name), html for web, _headless, _arch for a pacman package; dev builds and unsigned apks are never pushed
+	- windows_x64 / windows_x64_opengl, linux_x64 / linux_x64_opengl, linux_arm / linux_arm_opengl,
+	  android_arm / android_arm_opengl, android_arm_xr / android_arm_xr_opengl, html
+- the newest date in a channel's names wins, and is its itch version (2026.11.29); --if-changed skips an upload that
+  changed nothing
+- the key: BUTLER_API_KEY, else ~/.config/butler/env, else it asks (in a terminal only, CI fails instead)
+- butler is downloaded to ~/.butler/bin the first time, for linux, windows (git bash) or mac
+
+### The itch API key
+
+butler uploads with an API key from your itch account. Make one key for each place that uploads (your pc, GitHub,
+later Codeberg), so a leaked one can be revoked without the others.
+
+1. Make a key: log in to itch.io, then your avatar (top right), Settings, API keys
+   (https://itch.io/user/settings/api-keys), Generate new API key, and copy it.
+2. On your pc: run `bash bsh/itch.sh` once and paste it when asked. It's saved in ~/.config/butler/env, readable by
+   your user only.
+3. For GitHub's CI: the repo on github.com, Settings (the repo's tab, not your account's), Secrets and variables,
+   Actions, New repository secret. Name it `BUTLER_API_KEY`, paste the key as the secret, Add secret.
+	- or with the GitHub cli: `gh secret set BUTLER_API_KEY -R deus0/zoxel`, then paste it
+	- a secret can't be read back, only replaced, and pull requests from forks never get it
+4. For Codeberg's, later: the repo's Settings, Actions, Secrets, Add secret, the same name.
+
+A key can do anything on the itch account (upload builds, edit pages). If one leaks, revoke it on the same API keys
+page, make a new one and replace the secret.
 
 ## CI
 - github actions, .github/workflows/build.yml, ubuntu:24.04 containers (same as docker.sh)
