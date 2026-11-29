@@ -146,6 +146,26 @@ static inline void chunk_meshes_rebuild(ecs* world, entity chunk) {
     }
 }
 
+// a chunk unloaded from its parent (its ChunkLinks): its neighbours now border the edge, their links to it cleared and
+//  their old faces against it rebuilt, it's taken from the links and deleted. A column at once (streaming,
+//  tunk_unload_system) skips up and down, those go with it; one alone (tst lod_stream_borders) its six
+static inline void chunk3_unload(ecs* world, entity chunk, ChunkLinks* links, int3 position, byte column) {
+    const ChunkNeighbors* neighbors = zox_get(chunk, ChunkNeighbors);
+    for (byte d = 0; d < chunk_neighbors_length; d++) {
+        const entity neighbor = neighbors->value[d];
+        if ((column && (d == direction_up || d == direction_down)) || !zox_valid(neighbor)) {
+            continue;
+        }
+        zox_muter(neighbor, ChunkNeighbors, back);
+        if (back->value[reverse_direction(d)] == chunk) {
+            back->value[reverse_direction(d)] = 0;
+            chunk_meshes_rebuild(world, neighbor);
+        }
+    }
+    int3_hashmap_remove(links->value, position);
+    zox_delete(chunk);
+}
+
 // its neighbours rebuild their faces against it (chunk_side_depth): it's unsettled now, or settled at another depth (a
 //  face it hid at its old depth stayed hidden: holes where lods met as you walked about)
 static inline void chunk_neighbors_rebuild_sides(ecs* world, entity chunk) {
