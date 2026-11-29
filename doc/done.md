@@ -1,6 +1,9 @@
 # Done
 
 ## 2026-11-29
+-x glow_view's glow stone under white: the soft tonemap (the default since 2026-11-28) compresses colours past
+  white, its blue [149] against a check written on clamp. The test runs on clamp (zox_tonemap 0, its setup): its
+  middle [242 242 242], past white as it glows
 -x gpu_restore failed about 5 runs in 7: the main menu's vox spins (EternalRotation), and over the restore's ~75
   frames its turn changed the screenshot more than a restore did. Time is held still from its first screenshot (a
   delta of 0 each frame, zox_delta_time_override, as physics tests fix theirs): 2.1 on its own, 9.4 over the

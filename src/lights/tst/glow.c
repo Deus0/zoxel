@@ -5,6 +5,8 @@
 //  - a camera of its own straight to the screen, a voxel and a half in front of it, the game's view hidden
 //  - its warm colour (255 226 150): unlit by glow its blue is at most its texture's (~142); glowing (BlockGlow 85,
 //    2x) its red and green clip and its blue past ~200: past white, its stone's cracks still showing
+//  - on the clamp tonemap (as it was written for): the soft one, the default since 2026-11-28, compresses colours past
+//    white, its red [241] and blue [149], the glow there but under the check
 //  - run: bash bsh/tst.sh glow_view
 extern char zox_screenshot_request[256];
 byte zox_tst_gview_stage = 0;
@@ -13,6 +15,10 @@ int zox_tst_gview_frames = 0;
 byte zox_tst_gview_block = 0;        // blocks' light over the glow stone
 byte zox_tst_gview_mesh_block = 0;   // the most blocks' light in its chunk's mesh colours
 byte zox_tst_gview_gpu = 0;          // gpu meshed: no cpu mesh colours to read
+
+void zox_tst_glow_view_setup() {
+    zox_tonemap = 0;
+}
 
 byte zox_tst_glow_view_ready(ecs* world) {
     if (!zox_tst_chunk3_parent_ready(world)) {
