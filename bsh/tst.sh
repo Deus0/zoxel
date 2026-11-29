@@ -563,6 +563,17 @@ if [[ "${name}" == "all" ]]; then
     results_file="${zox_tst_results:-${log_dir}/results.tsv}"
     : > "${results_file}"
 fi
+# where a crash was: its backtrace's first functions (the crash handler's own left out), linux's segfault handler
+#   logs them as <binary>(+0x...), resolved as the output above does; empty if it can't
+crash_where() {
+    command -v addr2line > /dev/null || return 0
+    [[ -n "${bin:-}" && -f "${bin}" ]] || return 0
+    local where
+    where=$(grep -aoP "${bin_name}\(\+\K0x[0-9a-f]+" "${1}" | head -12 | xargs -r addr2line -f -C -e "${bin}" 2> /dev/null | \
+        paste - - | awk '{ print $1 }' | grep -v -e "^??$" -e "segfault" -e "crash" -e "signal" | head -n 3 | paste -sd "<")
+    [[ -n "${where}" ]] && printf ' in %s' "${where//</ < }"
+}
+
 # why a test failed, from its log: a timeout or stall, else its first failed check (a FAIL: line), else the first error
 #   the game logged (not the "errors logged" or FAILED summaries, which name no cause), else its exit code's meaning
 failure_reason() {
@@ -571,7 +582,11 @@ failure_reason() {
         line=$(grep -a -m 1 -e "\[tst\] timed out waiting for" -e "\[tst\] stalled" "${log}")
         [[ -z "${line}" ]] && line=$(grep -a "\[tst\] FAIL: " "${log}" | grep -av "errors logged" | head -n 1)
         [[ -z "${line}" ]] && line=$(grep -a "\[ERROR\]" "${log}" | grep -av -e "errors logged" -e "\] FAILED" | head -n 1)
-        [[ -z "${line}" ]] && grep -aq -e "Segfault Detected" -e "received signal" "${log}" && line="crashed (segfault)"
+        if [[ -z "${line}" ]] && grep -aq -e "Segfault Detected" -e "received signal" "${log}"; then
+            line="crashed (segfault)"
+        fi
+        # a crash (its handler's error line, or none): where, from its backtrace
+        [[ "${line}" == *"Segfault Detected"* || "${line}" == "crashed (segfault)" ]] && line="${line}$(crash_where "${log}")"
     fi
     if [[ -z "${line}" ]]; then
         case "${code}" in
