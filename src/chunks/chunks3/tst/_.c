@@ -1,5 +1,4 @@
 #include "node.c"
-#include "arrayd.c"
 #include "safety.c"
 #include "positions.c"
 #include "io.c"
@@ -14,8 +13,6 @@
 
 void zox_tests_chunks3(ecs* world) {
     // test_nodes(world, 1000, 5);
-    // test_arrayds(world, 1000, 50);
-    // test_arrayds(world, 2, 2);
     // TODO: Make test crash it without safety locks
     // TODO: Detect corruption properly
     // A/B Testing for VoxelNodeLocks
