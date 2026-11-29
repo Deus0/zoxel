@@ -116,6 +116,10 @@ section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what
 - bed_sleep (2026-11-27, solo, 1 run in 5): "asleep it isn't still: DisableMovement [0]" on climbing on, then
   "getting off it can already move"; the next 3 runs passed
 - chunk_mesh_flicker, stream_seams: rare seams left, doc/plans/chunk_lods.md
+- zeland's tests (2026-11-29): tst.sh ran zoxel's binary for every zox_tst_game till now, so these were never run on
+  zeland's. poly_character stalls "waiting for: the character to land on the island" (a capsule on a poly terrain,
+  never grounded at rest); zeland_player_views: "[player_view_1.ppm] is one colour", the second view shows nothing.
+  ci tests zoxel only, run them with `zox_tst_game=zeland bash bsh/tst.sh <name>`
 - aesthetic_town, aesthetic_particles: the player spawns after ~80s (far 16), slower since b53bd6fac's light budgets
 - coop_pause: its shared canvas only sometimes takes a low id (logged), a sure way needs flecs: ask first
 - worlds: tests on the whole game get a random world each run, so some fail only on some worlds; give a test a seed

@@ -1,6 +1,8 @@
 // tst: poly_character, a character3 on a poly terrain: no voxel parts (zeland doesn't add them), a capsule collider
 //  (spawn_capsule_collider), dropped over the island's middle it lands and rests on the surface
 //  - a realm of its own from the menus (as tst void_player), the terrain its child (its clock the realm's)
+//  - zeland's: its characters have no voxel parts, zoxel adds them (prefab_characters3_add_voxels) for its voxel
+//    terrain, and in zoxel's build voxel systems read a poly terrain's missing chunk data (a segfault)
 //  - run: zox_tst_game=zeland bash bsh/tst.sh poly_character
 #define zox_tst_pc_radius 0.3f
 #define zox_tst_pc_height 1.0f
