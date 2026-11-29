@@ -41,13 +41,11 @@
 #include "plots/_.c"
 #include "genetics/_.c"
 #include "neurals/_.c"
-// #include "blueprints/_.c"
 #include "blocks/_.c"
 #include "chunks/_.c"
 #include "physics/_.c"
 #include "lights/_.c"
 #include "models/_.c"
-// NOTE: Skeleton meshes build from models
 #include "bones/_.c"
 
 // depth 4: environment
