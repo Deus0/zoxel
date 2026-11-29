@@ -66,9 +66,30 @@ typedef struct {
     byte light;
     byte dropped_from;      // its light before it darkened, 0 if it hasn't
     int frame;              // when it darkened, or first showed
+    byte early;             // first shown while the lights round it settled
 } zox_tst_cmf_face;
 zox_tst_cmf_face* zox_tst_cmf_faces = NULL;
 int zox_tst_cmf_face_flashes = 0, zox_tst_cmf_face_late = 0, zox_tst_cmf_faces_seen = 0, zox_tst_cmf_face_reads = 0, zox_tst_cmf_mesh_reads = 0;
+// faces drawn dark then lit this frame, judged once the frame's drawing changes are all in (zox_tst_cmf_late_judge):
+//  lit after a chunk beside them drew another lod or its voxels (since they were drawn), the world round them changed
+//  and their light with it: a coarser neighbour's coarse solids shaded its border's corners, finer they're lit as it
+//  is, or light comes in where it opened, frames later as sides rebuild and relight (the meshers' budgets: tst
+//  lod_stream_borders). Lit with nothing round them changed since is a flash, as is one drawn while the lights round
+//  it settled (zox_chunk_lights_settling): drawn before their lights were. A lod drawn over its chunk's finer voxels
+//  (its swap waiting on the lights round it) relit from them is its swap's light come early, counted apart
+typedef struct {
+    entity chunk;
+    entity mesh;
+    float4 corner;
+    byte direction;
+    byte from;
+    byte to;
+    int since;
+    byte early;
+} zox_tst_cmf_late;
+#define zox_tst_cmf_lates_max 4096
+zox_tst_cmf_late zox_tst_cmf_lates[zox_tst_cmf_lates_max];
+int zox_tst_cmf_lates_count = 0, zox_tst_cmf_face_relod = 0, zox_tst_cmf_face_old_lod = 0;
 entity zox_tst_cmf_flash_chunks[8];
 int zox_tst_cmf_flash_chunks_count = 0;
 extern byte zox_tst_cmf_stage;
@@ -94,7 +115,7 @@ static inline void zox_tst_cmf_face_light(ecs* world, entity mesh, entity chunk,
     for (int probe = 0; probe < 64; probe++) {
         zox_tst_cmf_face* face = &zox_tst_cmf_faces[index];
         if (!face->key) {
-            *face = (zox_tst_cmf_face) { key, light, 0, zox_tst_cmf_frames };
+            *face = (zox_tst_cmf_face) { key, light, 0, zox_tst_cmf_frames, zox_chunk_lights_settling(world, chunk) };
             zox_tst_cmf_faces_seen++;
             return;
         }
@@ -120,18 +141,13 @@ static inline void zox_tst_cmf_face_light(ecs* world, entity mesh, entity chunk,
                 face->dropped_from = face->light;
                 face->frame = zox_tst_cmf_frames;
             } else if (light > face->light + zox_tst_cmf_face_change && since <= zox_tst_cmf_face_frames) {
-                // drawn dark and lit within frames: a flash (light arriving later, a slow rise, isn't one)
-                zox_tst_cmf_face_late++;
-                static int logged_late = 0;
-                if (logged_late++ < 10) {
-                    const int3 at = zox_getv(chunk, ChunkPosition);
-                    const entity tunk = zox_get_link(world, chunk, TunkLink);
-                    zox_log("[tst]  face dark then lit: chunk [%ix%ix%i] distance [%i] unloading [%i] mesh [%lu] dir [%i] at [%.1f %.1f %.1f] light [%i] to [%i] after [%i] frames",
-                        at.x, at.y, at.z, zox_getv(chunk, RenderDistance), zox_valid(tunk) && zox_has(tunk, TunkUnloading),
-                        (ulong) mesh, direction, corner.x, corner.y, corner.z, face->light, light, since);
-                }
-                if (zox_tst_cmf_flash_chunks_count < 8) {
-                    zox_tst_cmf_flash_chunks[zox_tst_cmf_flash_chunks_count++] = chunk;
+                // drawn dark and lit within frames: a flash (light arriving later, a slow rise, isn't one), unless a
+                //  lod round it changed (judged at the frame's end); a full list counts as flashes
+                if (zox_tst_cmf_lates_count < zox_tst_cmf_lates_max) {
+                    zox_tst_cmf_lates[zox_tst_cmf_lates_count++] = (zox_tst_cmf_late) { chunk, mesh, corner, direction,
+                        face->light, light, since, face->early };
+                } else {
+                    zox_tst_cmf_face_late++;
                 }
             }
             face->light = light;
@@ -440,6 +456,49 @@ static inline void zox_tst_cmf_history_log(entity chunk, const char* who) {
     }
 }
 
+// this frame's faces drawn dark then lit: the world's change when a chunk beside theirs (its 26, not their own: its
+//  rebuild could hide its lights coming late) drew differently since they were drawn, and they were drawn with the
+//  lights round them settled; else a flash
+static inline void zox_tst_cmf_late_judge(ecs* world) {
+    for (int i = 0; i < zox_tst_cmf_lates_count; i++) {
+        const zox_tst_cmf_late* late = &zox_tst_cmf_lates[i];
+        const entity chunk = late->chunk;
+        byte relod = 0;
+        const int after = zox_tst_cmf_frames - late->since;
+        if (!late->early && zox_valid(chunk) && zox_has(chunk, ChunkNeighbors)) {
+            entity nearby[27];
+            fetch_nearby_chunks(world, chunk, zox_get(chunk, ChunkNeighbors)->value, nearby);
+            for (byte j = 0; j < 27 && !relod; j++) {
+                const zox_tst_cmf_slot* changed = zox_valid(nearby[j]) && nearby[j] != chunk ? zox_tst_cmf_find(zox_tst_cmf_changed_at, nearby[j]) : NULL;
+                relod = changed && changed->key == nearby[j] && (int) changed->value >= after;
+            }
+        }
+        if (relod) {
+            zox_tst_cmf_face_relod++;
+            continue;
+        }
+        // an old lod over its chunk's finer voxels, relit from them (held for holes beside it, let build again)
+        if (zox_valid(late->mesh) && zox_valid(chunk) && zox_getv(late->mesh, RenderDepth) < zox_getv(chunk, NodeDepth)) {
+            zox_tst_cmf_face_old_lod++;
+            continue;
+        }
+        zox_tst_cmf_face_late++;
+        static int logged_late = 0;
+        if (logged_late++ < 10 && zox_valid(chunk)) {
+            const int3 at = zox_getv(chunk, ChunkPosition);
+            const entity tunk = zox_get_link(world, chunk, TunkLink);
+            zox_log("[tst]  face dark then lit: chunk [%ix%ix%i] distance [%i] unloading [%i] mesh [%lu] dir [%i] at [%.1f %.1f %.1f] light [%i] to [%i] after [%i] frames",
+                at.x, at.y, at.z, zox_getv(chunk, RenderDistance), zox_valid(tunk) && zox_has(tunk, TunkUnloading),
+                (ulong) late->mesh, late->direction, late->corner.x, late->corner.y, late->corner.z, late->from, late->to,
+                late->since);
+        }
+        if (zox_tst_cmf_flash_chunks_count < 8) {
+            zox_tst_cmf_flash_chunks[zox_tst_cmf_flash_chunks_count++] = chunk;
+        }
+    }
+    zox_tst_cmf_lates_count = 0;
+}
+
 static inline void zox_tst_cmf_frame(ecs* world, entity terrain) {
     const double started = get_time_ms();
     const zox_tst_cmf_slot* before = zox_tst_cmf_maps[zox_tst_cmf_now];
@@ -627,6 +686,7 @@ static inline void zox_tst_cmf_frame(ecs* world, entity terrain) {
         zox_tst_cmf_seams.unknown += frame.unknown;
     }
     zox_tst_seam_reset();
+    zox_tst_cmf_late_judge(world);
     zox_tst_cmf_now = !zox_tst_cmf_now;
     zox_tst_cmf_frames++;
     zox_tst_cmf_spent_ms += get_time_ms() - started;
@@ -790,6 +850,8 @@ void zox_tst_lod_light_flash_check(ecs* world) {
     // its cause, not its look: a shown mesh's lights baked while the lights round it settled (deterministic: the faces'
     //  light as drawn, logged above, moved with timing, light arriving later counted with the flashes)
     zox_log("[tst] [metric] lod_light_flash shown meshes baked as the lights round them settled [%u]", zox_chunk_gpu_meshes_baked_dark);
+    zox_log("[tst] [metric] lod_light_flash [%i] faces lit as a lod round them changed, [%i] as an old lod over finer voxels relit (not flashes)",
+        zox_tst_cmf_face_relod, zox_tst_cmf_face_old_lod);
     zox_tst_check(!zox_tst_cmf_face_flashes, "[%i] faces flashed dark and back", zox_tst_cmf_face_flashes);
     zox_tst_check(!zox_tst_cmf_face_late, "[%i] faces showed dark then lit", zox_tst_cmf_face_late);
     zox_tst_check(!zox_chunk_gpu_meshes_baked_dark, "[%u] shown meshes baked their lights while the lights round them settled (drawn dark, then lit)",

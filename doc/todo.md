@@ -95,10 +95,13 @@ section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what
   reason names its functions (tst.sh crash_where)
 - water_flow, water_splash (ci, 2026-11-29, now and then; pass here and in ci's runs before and after): "the water's
   mesh draws levels [0x0] at their heights, not 1 to 6", "[0] splashes falling into the water, not one"
-- lod_light_flash (2026-11-29, windows, gpu meshing, 4 runs in 5; ci passes): [12] to [62] of ~150000 faces "shown
-  dark then lit", i.e. chunk [3x1x1] distance [1] dir [3]: light [195] to [255] after [13] frames, near the streamer;
-  dips start while a chunk's lights settle ([64] to [16], lights settling [1]). A face meshed before its chunk's
-  lights (or a neighbour's) settle, then remeshed lit: a mesh waiting on its lights, or the dip's own cause
+- a lod swap waiting on the lights round it (chunk_mesh_ready) lets its old mesh build again meanwhile
+  (chunk_mesh_hold_system, for holes beside it): relit from the chunk's finer lights it's lighter, its swap's light
+  come early (tst lod_light_flash counts it apart). Rebuilding the old lod mid swap is wasted work too
+- tst lod_light_flash on vulkan: [11] faces dark then lit 1 run in 1 (2026-11-30; gl 8 of 8 since the swaps wait on
+  the lights round them), i.e. chunk [3x1x-2] dir [3] [195] to [255] after [17] frames; it flaked before too
+- tst lod_swap: a hole 1 run in 10 (2026-11-30, gl): a material's mesh at depth 1 shown with no faces as it rebuilt,
+  swapped to from depth 4 (306 faces)
 - game test npc_talk: the fake mouse's right button (zox_tst_mouse_right) never sets TriggerActionB while playing
   (player3d_trigger_system's ZevicePointerRight), so it sets the trigger itself; find why, then press it
 - 2026-11-24 full runs: 391 of 395 pass (the rest pass alone, flaky under load: stream_seams, tables_stream,
@@ -196,7 +199,6 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
   undefined behaviour lavapipe shows
 - tst gpu_restore fails on master (2026-11-26, gl): the picture's average colour changes after the restore (36 to 40)
 - tst block_vox_hits failed once on vulkan (15 of 72 rays at doors' tops), then passed 4 times; once on gl (6 of 72)
-- tst lod_light_flash flakes on vulkan (4 faces dark then lit), gpu or cpu vox meshing alike, 1 in 2 or 3
 - Block voxes never spawn on the test level (zox_tst_level_setup: BlocksSpawned stays off, even the player's chunk);
   tests of them run in a game (tst doors, gravity_cube_vode)
 - physics on lower lod chunks used to bug (not sure anymore, might still glitch)

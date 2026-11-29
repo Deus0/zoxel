@@ -1,5 +1,6 @@
 extern byte zox_chunk_lighting_busy(ecs*, entity);
 extern byte zox_chunk_mesh_lighting_busy(ecs*, entity);
+extern byte zox_chunk_lights_settling(ecs*, entity);
 
 // a chunk relighting or generating (its voxels, or again finer for a lod: ChunkLodDirty generate, generating): its
 //  shown meshes hold (BuildDisabled), relit at their old depth they flickered dark, meshed from half made voxels they
@@ -9,14 +10,17 @@ static inline byte chunk_mesh_held(ecs* world, entity chunk) {
         (zox_has(chunk, ChunkLodDirty) && zox_getv(chunk, ChunkLodDirty) == zox_chunk_lod_dirty_generating);
 }
 
-// built, on the gpu, lit and its colours on the gpu too (an unlit one drew dark for a frame)
+// built, on the gpu, lit and its colours on the gpu too (an unlit one drew dark for a frame), the lights round it settled
+//  too: a neighbour regenerating clears its lights, a mesh lit beside it read them dark at its border, shown then lit
+//  (tst lod_stream_borders); they never wait on this swap, so it can't lock
 static inline byte chunk_mesh_ready(ecs* world, entity chunk, entity mesh) {
     return zox_has(mesh, MeshBuilt) &&
         !zox_has(mesh, BuildMesh) &&
         !zox_has(mesh, MeshDirty) &&
         !zox_has(mesh, MeshColorsDirty) &&
         !zox_chunk_mesh_lighting_busy(world, mesh) &&
-        !zox_chunk_lighting_busy(world, chunk);
+        !zox_chunk_lighting_busy(world, chunk) &&
+        !zox_chunk_lights_settling(world, chunk);
 }
 
 // a neighbour's faces against this chunk still to build: a shown mesh's mesh, one held mid swap of its

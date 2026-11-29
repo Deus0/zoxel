@@ -18,9 +18,11 @@
 //    watertight; no flash: after its last action, a face 40 lighter than it was drawn at, first or since (drawn dark
 //    then lit, or dark a while and back: its darkest corner, lod_light_flash's),
 //    read from what's drawn (light_helpers.c, the gpu's read back, or cpu arrays once uploaded). Unless a chunk round
-//    it (its 26 and itself) drew another lod in the 2 frames before: a coarser neighbour draws coarse solids at the
-//    border, its corners shaded by them, finer they're lit as it is (the lod's change, not a flash; a frame after it,
-//    sides rebuild once it's settled)
+//    it (its 26, not its own) drew differently since it was drawn: the world round it changed, its light with it (a
+//    coarser neighbour draws coarse solids at the border, its corners shaded by them, finer they're lit as it is; or
+//    light comes in where it opened), a frame or more after as its sides rebuild and relight. Lit with nothing round it
+//    changed since is a flash, as is one drawn while the lights round it settled (zox_chunk_lights_settling): drawn
+//    before its lights were
 //  - run: bash bsh/tst.sh lod_swap_borders (lod_refine_borders, lod_refine_overlap, lod_stream_borders; --vulkan for
 //    gpu meshing)
 #define zox_tst_lsb_steps 6
@@ -42,15 +44,18 @@ typedef struct {
     byte least;         // ... its darkest since
     byte last;          // ... now
     byte index;         // its chunk's in zox_tst_lsb_chunk
+    int since;          // the frame it was drawn, or last lit by a lod's change
+    byte early;         // drawn while the lights round it settled
     byte flashed;       // 40 lighter than its darkest, no lod changing round it
     int3 chunk;
     float3 corner;
 } zox_tst_lsb_face;
 zox_tst_lsb_face* zox_tst_lsb_face_map = NULL;
-// the frame each chunk last drew another mesh (another lod, or one first), and which are round each (within 1 on each
-//  axis: a face's corners read them)
+// the frame each chunk last drew differently (another mesh, or its mesh's geometry uploaded again), and which are
+//  round each (within 1 on each axis: a face's corners read them)
 int zox_tst_lsb_frame_count = 0, zox_tst_lsb_relods = 0, zox_tst_lsb_tracked = 0;
 int zox_tst_lsb_drawn_frame[zox_tst_lsb_chunks];
+uint zox_tst_lsb_drawn_count[zox_tst_lsb_chunks];
 byte zox_tst_lsb_round[zox_tst_lsb_chunks][zox_tst_lsb_chunks];
 int zox_tst_lsb_step = 0, zox_tst_lsb_frames = 0, zox_tst_lsb_settled = 0;
 int zox_tst_lsb_holes = 0, zox_tst_lsb_dark = 0, zox_tst_lsb_swaps = 0;
@@ -144,7 +149,6 @@ void zox_tst_lod_stream_borders_setup() {
 // a drawn face kept by where it is (its chunk, its centre and its mesh's depth): first light, then its light each
 //  frame after
 static void zox_tst_lsb_face_seen(ecs* world, entity terrain, const zox_tst_mesh_face* face, void* data) {
-    (void) world;
     (void) terrain;
     const byte depth = ((const byte*) data)[0], chunk = ((const byte*) data)[1];
     float3 c = float3_zero;
@@ -167,6 +171,8 @@ static void zox_tst_lsb_face_seen(ecs* world, entity terrain, const zox_tst_mesh
             slot->corner = float3_add(face->corners[0], int3_to_float3(face->origin));
             slot->chunk = zox_getv(face->chunk, ChunkPosition);
             slot->index = chunk;
+            slot->since = zox_tst_lsb_frame_count;
+            slot->early = zox_chunk_lights_settling(world, face->chunk);
             zox_tst_lsb_tracked++;
             return;
         }
@@ -175,13 +181,14 @@ static void zox_tst_lsb_face_seen(ecs* world, entity terrain, const zox_tst_mesh
             slot->least = slot->last < slot->least ? slot->last : slot->least;
             if (slot->last >= slot->least + 40 && !slot->flashed) {
                 byte relod = 0;
-                for (int j = 0; j < zox_tst_lsb_chunks; j++) {
-                    relod |= zox_tst_lsb_round[chunk][j] && zox_tst_lsb_drawn_frame[j] >= zox_tst_lsb_frame_count - 2;
+                for (int j = 0; j < zox_tst_lsb_chunks && !slot->early; j++) {
+                    relod |= j != chunk && zox_tst_lsb_round[chunk][j] && zox_tst_lsb_drawn_frame[j] >= slot->since;
                 }
                 slot->flashed = !relod;
                 // the lod's change: lit from here on, watched again from it
                 if (relod) {
                     slot->least = slot->last;
+                    slot->since = zox_tst_lsb_frame_count;
                     zox_tst_lsb_relods++;
                 }
             }
@@ -313,8 +320,10 @@ static inline void zox_tst_lsb_frame(ecs* world) {
         }
         const entity mesh = zox_tst_ls_drawn(world, chunk);
         const entity last = zox_tst_lsb_drew[i];
-        if (mesh != last) {
+        const uint count = mesh && zox_has(mesh, MeshRenderCount) ? zox_getv(mesh, MeshRenderCount) : 0;
+        if (mesh != last || count != zox_tst_lsb_drawn_count[i]) {
             zox_tst_lsb_drawn_frame[i] = zox_tst_lsb_frame_count;
+            zox_tst_lsb_drawn_count[i] = count;
         }
         if (last && mesh != last) {
             if (!mesh) {

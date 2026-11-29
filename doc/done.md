@@ -1,6 +1,13 @@
 # Done
 
 ## 2026-11-30
+-x Lod swaps flashed at borders: a swap showed its mesh once its own chunk was lit, a neighbour regenerating (its
+  lights cleared) read dark at its border, then lit. chunk_mesh_ready waits on the lights round it settled too
+  (zox_chunk_lights_settling; they never wait on a swap, it can't lock). tst lod_stream_borders 0 flashes on gl and
+  vulkan, and a face counts as a flash when drawn while the lights round it settled, or lit with no chunk round it
+  changed since (a neighbour's lod or opening is the world changing, light owed it). lod_light_flash judges its faces
+  the same at the frame's end (its dark then lit were those, and an old lod relit from finer voxels mid swap, counted
+  apart): 8 of 8 runs on gl, it failed 4 in 5 on windows (vulkan still flakes: todo.md)
 -x ulong and lint are 64 bits on windows too (uint64_t, int64_t): long is 32 there. A gl fence (a pointer) was cut
   to 32 bits, ulong components (MeshFence) reflected as u64 over 4 bytes, systems' spans in microseconds wrapped
   every 71 minutes, and seeds (lint) did their maths in 32 bits, so a seed's world on windows wasn't linux's. A
