@@ -171,6 +171,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          # no results (every shard died before testing, i.e. installing packages): the last ones stay
+          if [[ ! -s report/results.tsv ]]; then
+            echo "no test results, the tests release keeps its last ones"
+            exit 0
+          fi
           sha="${{ github.sha }}"
           gh release view tests > /dev/null 2>&1 || \
             gh release create tests --prerelease --target "${sha}" --title "zoxel-tests" --notes "first results"
