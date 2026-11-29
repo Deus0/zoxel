@@ -42,7 +42,9 @@ void element3_draw(ecs* world, entity e, const MaterialTextured3D* attributes, c
     const uint mesh_x = mesh_link->value.x, mesh_y = mesh_link->value.y;
     const uint uvs = zox_getv(e, UvsGPULink);
     const uint colors = zox_getv(e, ColorsGPULink);
-    if (!mesh_x || !mesh_y || !uvs || !colors) {
+    // what's uploaded: drawn before its upload, its 6 indices overran empty buffers (webgl refused it)
+    const uint count = zox_getv(e, MeshRenderCount);
+    if (!mesh_x || !mesh_y || !uvs || !colors || !count) {
         return;
     }
     float4x4 model = zox_getv(e, TransformMatrix);
@@ -58,7 +60,7 @@ void element3_draw(ecs* world, entity e, const MaterialTextured3D* attributes, c
     opengl_enable_uv_buffer(attributes->vertex_uv, uvs);
     opengl_enable_color_buffer(attributes->vertex_color, colors);
     zox_gpu_bind_texture(zox_getv(e, TextureGPULink));
-    zox_gpu_render3(6);
+    zox_gpu_render3(count);
 }
 
 // layers painting over each other (depth writes off), or only depth (colour off, its solid parts: alpha over half)

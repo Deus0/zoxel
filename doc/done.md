@@ -1,6 +1,13 @@
 # Done
 
 ## 2026-11-29
+-x Web tests passing again (ci's web job failed gpu_restore and the player tests): camera outlines' pass ran the menu
+  at a fifth of its speed in webgl's software rendering, player_spawn took 100s of its 120, so outlines are unsupported
+  (greyed) on web. WebGL errors fixed: a camera's first clear refused with its integer outline mask attached (clears
+  are per buffer, zox_gpu_clear_buffers); the integer mask sampler left on zexture's unit (its units set always);
+  vox meshes and 3D ui elements drawn before their upload with more indices than their buffers held (both draw their
+  MeshRenderCount); web ran as desktop gl, not gles 3, and enabled GL_PROGRAM_POINT_SIZE each particle draw. bash
+  bsh/web_tst.sh: 12 of 12, player_spawn 27s
 -x A crack vox lit as the terrain round it: it was lit flat by its brightest neighbour (by a street lamp it popped, at
   night it didn't match), and never again once spawned. It draws with colored3D_faces: each face blends its 4 corner
   lights, the sky's and blocks', the smooth lights the terrain gives that block's faces (smooth_face_lights), held in

@@ -19,7 +19,7 @@ entity spawn_prefab_element3(ecs *world, entity prefab) {
     zox_set(e, MeshGPULink, { 0 });
     zox_set(e, UvsGPULink, { 0 });
     zox_set(e, ColorsGPULink, { 0 });
-    zox_set(e, MeshRenderCount, { 6 });
+    zox_set(e, MeshRenderCount, { 0 });    // its quad's 6 once uploaded (textured_mesh_update_system)
     // Properties
     zox_set(e, Brightness, { 1 });
     zox_set(e, Alpha, { 1 });

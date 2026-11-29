@@ -10,6 +10,10 @@ byte render_texture_outlines(ecs* world, entity render_texture, guint material) 
     if (data < 0) {
         return 0;   // a shader without the pass (gles2)
     }
+    // the samplers on their own units even when nothing's bound there: left on unit 0, the integer mask shares
+    //  zexture's unit, and webgl refuses the draw (two textures of different types on one unit)
+    zox_gpu_int(zox_gpu_get_material_property(material, "depth_texture"), 1);
+    zox_gpu_int(zox_gpu_get_material_property(material, "mask_texture"), 2);
     const entity camera = zox_get_link(world, render_texture, CameraLink);
     const guint depth = zox_valid(camera) && zox_has(camera, RenderBufferLink) ? zox_getv(camera, RenderBufferLink) : 0;
     if (!zox_gpu_outlines_supported() || !depth || !zox_gpu_rbo_mask(depth)) {
@@ -19,8 +23,6 @@ byte render_texture_outlines(ecs* world, entity render_texture, guint material) 
     // bound when off too: a sampler's image keeps its type (vulkan checks an integer mask's)
     zox_gpu_bind_texture_unit(1, depth);
     zox_gpu_bind_texture_unit(2, zox_gpu_rbo_mask(depth));
-    zox_gpu_int(zox_gpu_get_material_property(material, "depth_texture"), 1);
-    zox_gpu_int(zox_gpu_get_material_property(material, "mask_texture"), 2);
     if (!zox_camera_outlines) {
         zox_gpu_float4(data, float4_zero);
         return 1;
