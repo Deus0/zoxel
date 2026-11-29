@@ -156,6 +156,7 @@ static byte zox_tst_lod_coarsen_ready(ecs* world) {
     if (!zox_tst_coarsened_chunk) {
         zox_tst_coarsened_chunk = zox_new();
         zox_add(zox_tst_coarsened_chunk, TerrainChunk);
+        zox_add(zox_tst_coarsened_chunk, Chunk3);   // a terrain's chunks are chunk3s, chunk_lod_system swaps those
         zox_setv(zox_tst_coarsened_chunk, NodeDepth, 4);
         zox_setv(zox_tst_coarsened_chunk, RenderDepth, 1);
         zox_setv(zox_tst_coarsened_chunk, ChunkLodDirty, zox_chunk_lod_dirty_start);
@@ -190,6 +191,7 @@ static byte zox_tst_lod_refine_border_ready(ecs* world) {
         zox_set_parent(world, zox_tst_border_mesh, material);
         zox_tst_refining_chunk = zox_new();
         zox_add(zox_tst_refining_chunk, TerrainChunk);
+        zox_add(zox_tst_refining_chunk, Chunk3);
         zox_set(zox_tst_refining_chunk, ChunkNeighbors, { { zox_tst_border_neighbor } });
         zox_setv(zox_tst_refining_chunk, NodeDepth, 1);
         zox_setv(zox_tst_refining_chunk, RenderDepth, 2);

@@ -1,6 +1,8 @@
 # Done
 
 ## 2026-11-30
+-x lod_coarsen and lod_refine_border timed out on ci: chunk_lod_system swaps chunk3s (since 32b50f4e4), their
+  chunks were only TerrainChunks. They're chunk3s too, as a terrain's are
 -x game_states crashed on ci (get_octree_value < getv_LightOctree < chunk_relight_border_light): a chunk generated
   read its neighbours' light at their borders under their voxels' lock, light passes write it under LightLock on
   workers. It reads under their LightLock (chunk_light_lock)
