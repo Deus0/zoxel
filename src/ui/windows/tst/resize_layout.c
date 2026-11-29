@@ -43,6 +43,8 @@ static byte zox_tst_rl_bounds(ecs* world, const CanvasViewport* viewport, entity
 }
 
 // counts the drawn descendants of e outside bounds (its resize handles aside), naming the first
+//  - a Mask's are clipped to it (masks, LayoutClip): the mask is checked, not what it holds (a scroll view's rows
+//    under it, shrunk to its least height, were counted outside though none drew there)
 static int zox_tst_rl_outside(ecs* world, const CanvasViewport* viewport, entity e, int4 bounds, entity* first) {
     int outside = 0;
     iter it = zox_children(world, e);
@@ -61,7 +63,9 @@ static int zox_tst_rl_outside(ecs* world, const CanvasViewport* viewport, entity
                 }
                 outside++;
             }
-            outside += zox_tst_rl_outside(world, viewport, child, bounds, outside ? NULL : first);
+            if (!zox_has(child, Mask)) {
+                outside += zox_tst_rl_outside(world, viewport, child, bounds, outside ? NULL : first);
+            }
         }
     }
     return outside;

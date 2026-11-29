@@ -89,8 +89,6 @@ Bugs from the full test run 2026-11-21 (Bugs above): end_game_cleanup, lod_swap,
 # Test Fixes
 Failing tests from full runs, worked through slowly; making tests smaller and faster is ongoing too (onboarding
 section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what's known.
-- window_resize_layout fails every run: shrinking the menu list to its least height (drag [4]) leaves its row buttons
-  drawn below the window (rows not clipped or hidden). Fails at 620245608 too, where it was last changed
 - water_border_flow fails (both meshers): a water source beside lower flowing water draws no face for the part above
   the flowing water's surface (water hides water whatever its level), you see into it; inside one chunk too, not a
   border bug. Draw the step (the source's side above the lower level), then it passes (upright 16)

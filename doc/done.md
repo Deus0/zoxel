@@ -1,6 +1,9 @@
 # Done
 
 ## 2026-11-29
+-x window_resize_layout's menu list shrunk to its least height: its rows were counted drawn below the window, but
+  they're under the list's Mask (a scroll view's viewport), clipped to it. The test checks a mask against the
+  window, not what it holds (masks and their clips are tst scroll_mask's and ui_mask's): 180 of 180
 -x glow_view's glow stone under white: the soft tonemap (the default since 2026-11-28) compresses colours past
   white, its blue [149] against a check written on clamp. The test runs on clamp (zox_tonemap 0, its setup): its
   middle [242 242 242], past white as it glows
