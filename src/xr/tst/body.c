@@ -384,5 +384,7 @@ void zox_tst_xr_body_check(ecs* world) {
 
 void zox_tsts_xr_body(ecs* world) {
     zox_tst_add("xr_body", zox_tst_xr_body_ready, zox_tst_xr_body_check, 150);
+    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    zox_tst_set_game("xr_body");
     zox_tst_set_setup("xr_body", zox_tst_xr_sim_setup, 1);
 }

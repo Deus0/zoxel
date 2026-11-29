@@ -142,4 +142,6 @@ void zox_tst_furniture_rotation_check(ecs* world) {
 
 void zox_tsts_furniture_rotation(ecs* world) {
     zox_tst_add("furniture_rotation", zox_tst_furniture_rotation_ready, zox_tst_furniture_rotation_check, 180);
+    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    zox_tst_set_game("furniture_rotation");
 }

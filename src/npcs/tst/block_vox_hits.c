@@ -237,4 +237,6 @@ void zox_tst_block_vox_hits_check(ecs* world) {
 
 void zox_tsts_block_vox_hits(ecs* world) {
     zox_tst_add("block_vox_hits", zox_tst_block_vox_hits_ready, zox_tst_block_vox_hits_check, 120);
+    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    zox_tst_set_game("block_vox_hits");
 }

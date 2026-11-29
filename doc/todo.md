@@ -126,6 +126,37 @@ section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what
   the main thread (models/eve/wfc.c): every test with a game or the void waits on it. On worker threads (a system, or
   the 8 models in parallel) it'd be a fraction: ask first, it changes how model nodes run
 
+## Game tests to reduce (2026-11-29)
+Game flow tests failing in full runs (local or ci), made game tests (`zox_tst_set_game`, out of `tst.sh all`,
+`bash bsh/game_tests/run.sh <name>` runs one). Each needs a minimal test of the same check (doc/plans/tests.md,
+doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or goes if the minimal one covers it.
+- item_split, resume_no_punch (local and ci, every run): play, pause, then "timed out waiting for: the pause menu",
+  it never spawns. A bug, not the tests: a void player paused through its player state, its pause menu spawned and
+  its Return button resuming it (no realm needed); item_split's stack split then on an inventory window alone
+- end_game_cleanup: "entities left after ending a game [4099], the game before [4096] (+3)". Find which 3 (their
+  tags or prefabs), then a test spawning just what owns them and ending it
+- lod_swap: "[1] times a chunk drew nothing the frame after it drew (a hole)". One chunk in a chunk3 parent
+  (zox_tst_chunk3_parent_ready) swapped between lods by hand, checked to draw something every frame
+- place_hit: "it never swung (aimed at the ground? stage [2])". A void player (zox_tst_void_setup) holding a block,
+  its place action triggered: it swings, whatever's under it
+- navigator: "Start again didn't resume the game, the pause menu gone". With item_split's pause menu test: its Start
+  button pressed by a navigator, the player state back to playing
+- walk_bob: "the head turned [37] times in [11.6] steps, more than down and up once each". A body in the void walked
+  at a set speed by the test clock (fixed dt), its head's bob counted per step
+- block_vox_hits: 17 of 37, "a ray at door [0]'s top from the side [1 0] hit [door filler], not its top". A door
+  block vox in an air chunk, rays at each face set by hand (no town or npcs)
+- furniture_rotation: "a ray onto bed [2]'s base hit [none] at [27.86] blocks". A bed vox in an air chunk at each
+  rotation, rays at its base
+- coop_homes: "player [2] spawned [1.6] blocks from the closest home's door". The spawn spot picked for a player
+  from a town map set by hand (its function, no second player or split screen)
+- physics_turn: "by physics it fell behind the mouse [0.195] of [0.640]". A body turned by physics at a fixed dt
+  (physics/tst/common.c) against the angle the mouse asks for
+- xr_body: "looking about the feet moved [0.048338]"; xr_lean: "the eyes went into the body [5] frames". The xr
+  body in the void (zox_tst_void_setup with the xr sim's head), the head turned and leant by hand, feet and eyes
+  checked, no menus or game
+- xr_play: "still dark playing [0.54]". The fade from the menus into play on its own: the eyelids' state at play
+  begin, stepped by frames
+
 # Bugs
 - tst navigator_grid flaky (2/3, 2026-11-28): the stick right stepped two cells once (its repeat timing)
 - tst item_split times out waiting for "paused" after button_event_pause_game (on master too, 2026-11-27): likely

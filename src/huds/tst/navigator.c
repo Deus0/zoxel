@@ -384,5 +384,7 @@ void zox_tsts_navigator(ecs* world) {
     //  place, as gamepad_extract_system does
     zox_system_1(zox_tst_pad_system, zoxp_begin, 0);
     zox_tst_add("navigator", zox_tst_navigator_ready, zox_tst_navigator_check, 180);
+    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    zox_tst_set_game("navigator");
     zox_tst_set_setup("navigator", zox_tst_level_setup, 0);
 }

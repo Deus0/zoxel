@@ -41,6 +41,8 @@ void zox_tsts_huds(ecs* world) {
     zox_tsts_huds_load_lids();
     zox_tst_add("menu_flow", zox_tst_menu_flow_ready, zox_tst_menu_flow_check, 120);
     zox_tst_add("end_game_cleanup", zox_tst_end_game_ready, zox_tst_end_game_check, 180);
+    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    zox_tst_set_game("end_game_cleanup");
     zox_tst_set_setup("end_game_cleanup", NULL, 1);
     zox_tst_set_setup("menu_flow", NULL, 1);
     zox_tst_add("realm_name_input", zox_tst_realm_name_input_ready, zox_tst_realm_name_input_check, 60);

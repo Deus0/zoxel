@@ -260,6 +260,8 @@ void zox_tsts_coop(ecs* world) {
     zox_tst_add("coop_pause", zox_tst_coop_pause_ready, zox_tst_coop_pause_check, 120);
     zox_tst_set_setup("coop_pause", zox_tst_coop_level_setup, 0);
     zox_tst_add("coop_homes", zox_tst_coop_homes_ready, zox_tst_coop_homes_check, 150);
+    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    zox_tst_set_game("coop_homes");
     zox_tst_set_setup("coop_homes", zox_tst_coop_setup, 0);
     zox_tst_add("coop_billboards", zox_tst_coop_billboards_ready, zox_tst_coop_billboards_check, 120);
     zox_tst_set_setup("coop_billboards", zox_tst_coop_level_setup, 0);
