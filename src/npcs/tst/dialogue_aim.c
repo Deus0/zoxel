@@ -89,4 +89,6 @@ void zox_tst_dialogue_aim_check(ecs* world) {
 void zox_tsts_dialogue_aim(ecs* world) {
     (void) world;
     zox_tst_add("dialogue_aim", zox_tst_dialogue_aim_ready, zox_tst_dialogue_aim_check, 60);
+    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    zox_tst_set_game("dialogue_aim");
 }

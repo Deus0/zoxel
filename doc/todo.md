@@ -162,6 +162,14 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
   to sleep on a bed vox by its event, its tags checked each frame
 - home_foundations (ci): "[59] columns of homes' rooms are filled in". A home's room built from a town map set by
   hand, its columns checked, no whole town or player
+- block_break_player (ci, now and then): "break [4] still has voxel [45] and GPU faces [0] after five seconds". A
+  block hit to breaking in an air chunk (its health, the chunk's edit and its gpu mesh), no player or game
+- feet_planted (ci, now and then): "walking, the feet stayed planted [0.171469]". A body walked at a set speed in the
+  void by the test clock, its feet's steps checked
+- dialogue_aim (ci, now and then): "the view is [2.39] degrees off the npc's head's middle". The view's aim at a
+  head from a body and a camera placed by hand, no npc spawning or talking
+- third_person_inputs (ci, two runs): "touch dragged right turned the view [-0.22] radians right". The orbit
+  camera's turn from a drag set by hand, its sign and size, no level or player spawn
 
 # Bugs
 - tst navigator_grid flaky (2/3, 2026-11-28): the stick right stepped two cells once (its repeat timing)
