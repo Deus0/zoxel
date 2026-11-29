@@ -1,6 +1,9 @@
 # Done
 
 ## 2026-11-30
+-x door_rays failed on ci (closed, a ray found nothing): rays hit characters, and the doors sat at a set spot of the
+  player's chunk, wherever it stood. They're 4 blocks along x from the player, and the rays measure once each hits
+  a block, not a character passing
 -x furniture_place stalled on ci ("air in the player's chunk"): it searched the world for a strip of air, some
   seeds have none there. It clears its own at the player's feet (x 2 to 11, two high), the same on every seed
 -x lod_coarsen and lod_refine_border timed out on ci: chunk_lod_system swaps chunk3s (since 32b50f4e4), their

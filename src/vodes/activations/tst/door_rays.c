@@ -1,5 +1,6 @@
 // tst: door_rays, rays at a door find that door, not its neighbour or nothing (block_activate_system's ray)
-//  - two doors side by side (the second a block along x), in a game near its player (block voxes spawn only then)
+//  - two doors side by side (the second a block along x), in a game near its player (block voxes spawn only then): 4
+//    blocks along x from it, out of the rays' way (rays hit characters: one stood in, it found nothing on ci)
 //  - rays at the first's face from in front (-z) and behind (+z), across it (a tenth, the middle, nine tenths) at
 //    its base's and its top's height: each finds the first door's base (multi_block_base_at), closed; open, the same
 //    rays moved onto its panel along its block's side
@@ -54,12 +55,15 @@ byte zox_tst_door_rays_ready(ecs* world) {
     zox_tst_progress(zox_tst_dr_stage * 1000 + zox_tst_dr_frames);
     if (zox_tst_dr_stage == 0) {
         zox_tst_waiting = "air for two doors";
-        // air round them, up to their tops and one over, in the player's chunk column (as tst doors)
+        // air round them, up to their tops and one over, 4 blocks along x from the player, in its chunk column's
+        //  heights (as tst doors)
         const int length = octree_size(zox_getv(terrain, NodeDepth));
-        const int3 chunk = real_position_to_chunk_position(zox_getv(character, Position3D), length, block);
+        const float3 feet = zox_getv(character, Position3D);
+        const int3 chunk = real_position_to_chunk_position(feet, length, block);
+        const int px = (int) floorf(feet.x / block), pz = (int) floorf(feet.z / block);
         byte placed = 0;
         for (int y = 0; y < length * 2 - 4 && !placed; y++) {
-            const int3 base = { chunk.x * length + 6, chunk.y * length + y, chunk.z * length + 8 };
+            const int3 base = { px + 4, chunk.y * length + y, pz };
             int solid = 0;
             for (int x = -1; x <= 2; x++) for (int h = 0; h < 3; h++) for (int z = -2; z <= 3; z++) {
                 solid += terrain_voxel_at(world, terrain, (int3) { base.x + x, base.y + h, base.z + z }) != 0;
@@ -103,11 +107,12 @@ byte zox_tst_door_rays_ready(ecs* world) {
         return zox_tst_dr_frames > 600;
     }
     if (zox_tst_dr_stage == 1) {
-        // every ray cast and hitting something first (a few frames after the block vox: it measured 12 misses), or 300
-        //  frames on (a real miss)
+        // every ray cast and hitting a block first (a few frames after the block vox: it measured 12 misses; not a
+        //  character passing through), or 300 frames on (a real miss)
         byte hit = 1;
         for (int i = 0; i < zox_tst_dr_rays; i++) {
-            hit &= zox_get(zox_tst_dr_clickers[i], RaycastVoxelData)->result != 0;
+            const byte result = zox_get(zox_tst_dr_clickers[i], RaycastVoxelData)->result;
+            hit &= result == rayhit_terrain || result == rayhit_block_vox;
         }
         if (!hit && zox_tst_dr_frames < 300) {
             return 0;
