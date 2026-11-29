@@ -160,6 +160,14 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
   checked, no menus or game
 - xr_play: "still dark playing [0.54]". The fade from the menus into play on its own: the eyelids' state at play
   begin, stepped by frames
+- split_screen_game (ci, killed at 200s): two players from the menus into a game, "No Mouse Found on player"
+  (controllers/sys/game.c) logged. A second player's devices and canvas spawned alone, then its split view checked
+- block_crack_light (ci only, llvmpipe): "it never got its crack vox drawn and seen (stage [2])". A crack vox in an
+  air chunk lit by hand (vodes3/fun/lights.c), its face lights read, no player or test level
+- bed_sleep (ci; locally 1 run in 5, below): "asleep it isn't still: Sleeping [1] DisableMovement [0]". A body put
+  to sleep on a bed vox by its event, its tags checked each frame
+- home_foundations (ci): "[59] columns of homes' rooms are filled in". A home's room built from a town map set by
+  hand, its columns checked, no whole town or player
 
 # Bugs
 - tst navigator_grid flaky (2/3, 2026-11-28): the stick right stepped two cells once (its repeat timing)

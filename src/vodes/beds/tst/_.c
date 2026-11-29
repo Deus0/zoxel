@@ -346,4 +346,6 @@ void zox_tsts_beds(ecs* world) {
     zox_tst_add("bed_wake_pad", zox_tst_bed_wake_pad_ready, zox_tst_bed_wake_pad_check, 120);
     zox_tst_set_setup("bed_wake_pad", zox_tst_level_setup, 0);
     zox_tst_add("bed_sleep", zox_tst_bed_sleep_ready, zox_tst_bed_sleep_check, 120);
+    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    zox_tst_set_game("bed_sleep");
 }
