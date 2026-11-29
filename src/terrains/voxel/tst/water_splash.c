@@ -7,6 +7,7 @@ byte zox_tst_splash_stage = 0;
 double zox_tst_splash_time = 0;
 entity zox_tst_splash_chunk = 0;
 int zox_tst_splash_in = 0, zox_tst_splash_out = 0;
+int zox_tst_splash_frames = 0;    // frames in a stage, each 1/60s once the body drops
 float3 zox_tst_splash_drop;
 
 // the pool, local to the chunk: water x z 6..8, y 5..7; bricks under it (y 4) and round it (x z 5..9, y 5..7)
@@ -81,12 +82,22 @@ byte water_splash_ready(ecs* world) {
         zox_water_splash_watch = zox_tst_splash_body;
         zox_tst_splash_stage = 2;
         zox_tst_splash_time = zox_current_time;
+        zox_tst_splash_frames = 0;
         return 0;
     }
+    // from the drop every frame 1/60s (as physics tests): a fixed 2.5s fell short on ci's slow frames (their delta
+    //  capped), the body not in yet, no splash; each stage waits on its splash, then counts frames
+    zox_delta_time_override = 1.0 / 60.0;
+    zox_delta_time_override_count = 2;
+    zox_tst_splash_frames++;
     if (zox_tst_splash_stage == 2) {
         zox_tst_waiting = "the body to fall in and splash";
-        // a while to fall in and settle, then out
-        if (zox_current_time - zox_tst_splash_time < 2.5) {
+        // its splash, then a second (60 frames) settling in the pool, any splash more counted
+        if (!zox_water_splashes_in) {
+            zox_tst_splash_frames = 0;
+            return zox_current_time - zox_tst_splash_time > 15;
+        }
+        if (zox_tst_splash_frames < 60) {
             return 0;
         }
         zox_tst_splash_in = zox_water_splashes_in;
@@ -96,11 +107,12 @@ byte water_splash_ready(ecs* world) {
         zox_setv(body, Velocity3D, float3_zero);
         zox_tst_splash_stage = 3;
         zox_tst_splash_time = zox_current_time;
+        zox_tst_splash_frames = 0;
         return 0;
     }
     zox_tst_waiting = "a splash coming out";
-    // 0.2s: out, but not yet fallen back in
-    if (zox_current_time - zox_tst_splash_time < 0.2) {
+    // its splash out, a few frames for any more, before it falls back in (12 frames, 0.2s)
+    if (zox_tst_splash_frames < 12) {
         return 0;
     }
     zox_tst_splash_out = zox_water_splashes_out;
