@@ -210,11 +210,14 @@ elif [[ ${build} == "1" ]]; then
     fi
 fi
 
-bin=$(ls -t bin/zoxel_*_opengl_*_dev/zoxel-dev.${bin_ext} 2>/dev/null | head -1)
+# the tested game's dev build (zox_tst_game, build.sh names its folder and binary after it): zoxel's was run for
+#   every game
+tst_game="${zox_tst_game:-zoxel}"
+bin=$(ls -t bin/${tst_game}_*_opengl_*_dev/${tst_game}-dev.${bin_ext} 2>/dev/null | head -1)
 [[ -n "${out_name}" ]] && bin="bin/${out_name}/${out_name}.${bin_ext}" && [[ ! -f "${bin}" ]] && bin=""
 [[ ${release} == "1" ]] && bin="bin/${release_name}/${release_name}.${bin_ext}"
 if [[ -z "${bin}" ]]; then
-    echo "!! no dev binary found in [bin/zoxel_*_dev]"
+    echo "!! no dev binary found in [bin/${tst_game}_*_dev]"
     exit 2
 fi
 bin_dir="$(dirname "${bin}")"

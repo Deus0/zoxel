@@ -1,4 +1,4 @@
-// tst: move_feel_turn, turning by physics (the default, player_turn_instant 0): the orbit camera turned round, W held,
+// tst: move_feel_turn, turning by physics (the Physics Turn setting, player_physics_turn 1): the orbit camera turned round, W held,
 //  how long the character takes to face the camera's way (within 5 degrees), and how far past it it swings
 //  - zeland: third person, its orbit camera (zoxel's test level is first person); no npcs or towns, a player alone
 //  - turns of 90 degrees right, 90 left, 180; every frame 1/60s, seed 666 (as move_feel, src/controllers/tst)
@@ -20,7 +20,7 @@ static inline float zox_tst_mft_off(ecs* world, entity character, entity camera)
 }
 
 byte zox_tst_move_feel_turn_ready(ecs* world) {
-    player_turn_instant = 0;
+    player_physics_turn = 1;
     if (!zox_tst_zeland_boot_ready(world)) {
         return 0;
     }
