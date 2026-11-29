@@ -14,9 +14,13 @@ void zox_systems_render_textures(ecs* world) {
         [none] render_textures.RenderTextureScreen,
         [none] layouts.LayoutSizeUpdate,
     );
-    zox_system(
+    // main thread: it sizes the camera's texture and render buffer on the gpu (gl's context is the main thread's; a
+    //  worker's call crashed nvidia's driver, tst camera_downscale). In zoxp_render, main thread already (no merges of
+    //  its own, tst pipeline_syncs), after zoxp_update's screen_render_texture_system sets the TextureSize it reads;
+    //  LayoutSizeUpdate lasts till zoxp_remove. zoxp_gpu_upload comes before zoxp_update in the frame
+    zox_system_1(
         render_texture_size_system,
-        zoxp_update,
+        zoxp_render,
         [in] rendering.TextureSize,
         [in] rendering.TextureGPULink,
         [none] cameras.RenderTexture,

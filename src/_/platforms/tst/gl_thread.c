@@ -26,8 +26,12 @@ __attribute__((noinline)) void zox_gl_thread_check(const char* name) {
         }
     } else if (thread != zox_gl_main_thread) {
         if (InterlockedIncrement(&zox_gl_off_thread_count) <= 16) {
-            zox_loge("gl off the main thread [%s] thread [%lu] main [%lu]", name, (unsigned long) thread,
-                (unsigned long) zox_gl_main_thread);
+            // where it was called from, for addr2line -f -e <exe> <offset>: the call, and its caller
+            const char* base = (const char*) GetModuleHandleA(NULL);
+            zox_loge("gl off the main thread [%s] thread [%lu] main [%lu], at +[0x%llx] from +[0x%llx]", name,
+                (unsigned long) thread, (unsigned long) zox_gl_main_thread,
+                (unsigned long long) ((const char*) __builtin_return_address(0) - base),
+                (unsigned long long) ((const char*) __builtin_return_address(1) - base));
         }
         return;
     }
