@@ -53,7 +53,6 @@ byte zox_tst_stream_seams_ready(ecs* world) {
         return 0;
     }
     const float chunk = octree_size(zox_getv(terrain, NodeDepth)) * zox_getv(terrain, BlockScale);
-    zox_tst_progress(zox_tst_seams_step * 10000 + zox_tst_seams_frames);
     zox_tst_seams_frames++;
     if (zox_tst_seams_stage == 0) {
         zox_tst_seams_streamer = spawn_streamer(world, prefab_streamer, terrain, (float3) { chunk * 0.5f, chunk, chunk * 0.5f });
@@ -61,8 +60,15 @@ byte zox_tst_stream_seams_ready(ecs* world) {
         zox_tst_seams_stage = 1;
         return 0;
     }
-    zox_tst_waiting = "the stream and its meshes to settle";
-    zox_tst_seams_settled = zox_tst_terrain_busy(world, terrain) ? 0 : zox_tst_seams_settled + 1;
+    // progress is the stream's own (its step, what's still busy), not frames: a stream stuck at a step stalls (fails
+    //  fast, saying which) rather than running out its time (ci killed it at 200s, not knowing where)
+    static char waiting[128];
+    const int busy = zox_tst_terrain_busy(world, terrain);
+    snprintf(waiting, sizeof(waiting), "the stream and its meshes to settle, step [%i] of [%i], [%i] busy",
+        zox_tst_seams_step, zox_tst_seams_steps_count, busy);
+    zox_tst_waiting = waiting;
+    zox_tst_progress(zox_tst_seams_step * 100000 + busy * 10 + (zox_tst_seams_settled ? 1 : 0));
+    zox_tst_seams_settled = busy ? 0 : zox_tst_seams_settled + 1;
     if (zox_tst_seams_frames < 10 || zox_tst_seams_settled < 3) {
         return 0;
     }
