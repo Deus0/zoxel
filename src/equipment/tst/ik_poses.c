@@ -180,6 +180,10 @@ byte zox_tst_ik_poses_ready(ecs* world) {
         zox_tst_ik_poses_frames = 0;
     }
     zox_tst_progress(zox_tst_ik_poses_index * 1000 + zox_tst_ik_poses_frames);
+    // every posing frame 1/60s (as physics tests fix theirs): a pose is held for frames, its easing by real time ended
+    //  elsewhere on a slow machine (ci's software rendering: the feet moved [0.018] reaching down, here [0.0001])
+    zox_delta_time_override = 1.0 / 60.0;
+    zox_delta_time_override_count = 2;
     zox_tst_waiting = "the ik poses' screenshots";
     if (zox_tst_ik_poses_index >= zox_tst_ik_poses_count) {
         return !zox_screenshot_request[0];
