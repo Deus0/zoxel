@@ -27,14 +27,17 @@ static inline byte zox_tst_flow_meshed(ecs* world) {
     if (zox_get(chunk, VoxelNodeQueue)->count || zox_has(chunk, VoxelNodeDirty) || zox_has(chunk, ChunkUpdate)) {
         return 0;
     }
+    // built, and its water's shown (a lod swap shows a new material's mesh once it's lit)
     entity meshes[zox_chunk_meshes_max];
     const uint count = get_chunk_meshes(world, chunk, meshes);
+    byte water_shown = 0;
     for (uint i = 0; i < count; i++) {
         if (zox_has(meshes[i], BuildMesh) || zox_has(meshes[i], MeshDirty)) {
             return 0;
         }
+        water_shown |= zox_has(meshes[i], TransparentMesh) && !zox_has(meshes[i], Disabled);
     }
-    return 1;
+    return water_shown;
 }
 
 byte zox_tst_water_flow_ready(ecs* world) {

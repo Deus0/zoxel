@@ -10,17 +10,41 @@ static inline byte chunk_mesh_held(ecs* world, entity chunk) {
         (zox_has(chunk, ChunkLodDirty) && zox_getv(chunk, ChunkLodDirty) == zox_chunk_lod_dirty_generating);
 }
 
-// built, on the gpu, lit and its colours on the gpu too (an unlit one drew dark for a frame), the lights round it settled
-//  too: a neighbour regenerating clears its lights, a mesh lit beside it read them dark at its border, shown then lit
-//  (tst lod_stream_borders); they never wait on this swap, so it can't lock
-static inline byte chunk_mesh_ready(ecs* world, entity chunk, entity mesh) {
+// built, on the gpu, lit and its colours on the gpu too (an unlit one drew dark for a frame), and for a lod's change
+//  the lights round it settled too: a neighbour regenerating clears its lights, a mesh lit beside it read them dark at
+//  its border, shown then lit (tst lod_stream_borders), the old lod draws meanwhile; they never wait on this swap, so it
+//  can't lock. A material new at the depth its chunk draws (an edit's: water placed, a block built) shows once built
+//  and coloured as an edit's rebuild does: waiting on lights, flowing water relighting its chunk kept it hidden (tst
+//  water_flow, ci)
+static inline byte chunk_mesh_ready(ecs* world, entity chunk, entity mesh, byte lod_change) {
     return zox_has(mesh, MeshBuilt) &&
         !zox_has(mesh, BuildMesh) &&
         !zox_has(mesh, MeshDirty) &&
         !zox_has(mesh, MeshColorsDirty) &&
         !zox_chunk_mesh_lighting_busy(world, mesh) &&
-        !zox_chunk_lighting_busy(world, chunk) &&
-        !zox_chunk_lights_settling(world, chunk);
+        (!lod_change || (!zox_chunk_lighting_busy(world, chunk) && !zox_chunk_lights_settling(world, chunk)));
+}
+
+// a swap to a mesh at this depth changes what lod its chunk draws: a mesh of its at another depth is shown, or none of
+//  its meshes are (it's new, or all hidden: it draws nothing yet)
+static inline byte chunk_lod_changing(ecs* world, entity chunk, byte depth) {
+    entity materials[zox_block_materials];
+    const uint count = get_chunk_materials(world, chunk, materials);
+    byte shown = 0;
+    for (uint j = 0; j < count; j++) {
+        entity meshes[zox_chunk_meshes_max];
+        const uint n = zox_get_children_by_id(world, materials[j], meshes, zox_chunk_meshes_max, zox_id(ChunkMesh));
+        for (uint i = 0; i < n; i++) {
+            if (zox_has(meshes[i], Disabled)) {
+                continue;
+            }
+            if (zox_getv(meshes[i], RenderDepth) != depth) {
+                return 1;
+            }
+            shown = 1;
+        }
+    }
+    return !shown;
 }
 
 // a neighbour's faces against this chunk still to build: a shown mesh's mesh, one held mid swap of its
@@ -85,7 +109,7 @@ static inline byte chunk_material_transition(ecs* world, entity chunk, entity ma
         return 0;
     }
     // and its neighbours' faces against it built: a swap before showed holes where they hadn't caught up
-    const byte ready = chunk_mesh_ready(world, chunk, target) && !neighbors_busy;
+    const byte ready = chunk_mesh_ready(world, chunk, target, chunk_lod_changing(world, chunk, depth)) && !neighbors_busy;
     if (!zox_has(target, Disabled)) {
         // shown already: once it's ready nothing else should be
         if (ready) {

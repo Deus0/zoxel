@@ -93,8 +93,11 @@ section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what
   the heap reads [0.0mb] every round (not measured there), but flecs' tables grow each round ([7617] to [7677])
 - chunk_mesh_flicker (ci, 2026-11-29, once): segfaulted; locally 1 run in 3 fails a check. The next ci crash's
   reason names its functions (tst.sh crash_where)
-- water_flow, water_splash (ci, 2026-11-29, now and then; pass here and in ci's runs before and after): "the water's
-  mesh draws levels [0x0] at their heights, not 1 to 6", "[0] splashes falling into the water, not one"
+- water_splash (ci, 2026-11-29, now and then; passes here and in ci's runs before and after): "[0] splashes falling
+  into the water, not one"
+- tst stream_seams on 4 cores (zox_cores=4, ci's): 1 to 3 cells a run between two settled chunks at one depth, a hole
+  or a hidden face, both +y at chunk [2x0x5] (2026-11-30, 3 runs in 5; before the day's swap waits too): a voxel
+  of the chunk over changed and the one under's mesh never followed. Passes with all cores
 - a lod swap waiting on the lights round it (chunk_mesh_ready) lets its old mesh build again meanwhile
   (chunk_mesh_hold_system, for holes beside it): relit from the chunk's finer lights it's lighter, its swap's light
   come early (tst lod_light_flash counts it apart). Rebuilding the old lod mid swap is wasted work too
@@ -114,8 +117,6 @@ section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what
   light split too, passed again on the same seed: timing, its lamp lit late
 - town_view (2026-11-28, solo, some seeds, i.e. 619665966 and 723353684): "no town in the player's region"; HEAD
   before the day and night work fails seed 619665966 too, its towns' generation, not rendering
-- water_flow (2026-11-27, solo, every run, before the day's glow work too: 37e8e5106^): "the water's mesh draws levels
-  [0x0] at their heights, not 1 to 6"; no see through mesh vertex sits at a flowing level's height
 - outline_views on vulkan (2026-11-27, every run, before the day's hdr work too): "few pixels outlined [3747]"; gl passes
 - dig_light on vulkan (2026-11-27, every run, master too): "the hole's faces never showed (0 of 5)"; gl passes
 - bed_sleep (2026-11-27, solo, 1 run in 5): "asleep it isn't still: DisableMovement [0]" on climbing on, then

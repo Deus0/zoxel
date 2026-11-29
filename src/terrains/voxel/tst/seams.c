@@ -346,6 +346,24 @@ static inline void zox_tst_seam_side(ecs* world, entity cx, entity cy, const zox
                         lod |= y->depth[j] != x->depth[i];
                     }
                     result->extra_lod += lod;
+                    // one depth both sides: drawn for nothing, said where (a few a run)
+                    if (!lod && zox_tst_seam_logged < zox_tst_seam_logs) {
+                        zox_tst_seam_logged++;
+                        const int3 p = zox_getv(cx, ChunkPosition);
+                        const entity m = x->mesh[i];
+                        zox_log("[tst]  hidden: chunk [%ix%ix%i] material [%i] depth [%i] draws %s%c at cell [%i %i] (mesh %s%s%s%s, "
+                            "swapping [%i] to [%i]), its neighbour (swapping [%i] to [%i]) hides it",
+                            p.x, p.y, p.z, x->material[i], x->depth[i], positive ? "+" : "-", "xyz"[axis], u, v,
+                            zox_has(m, BuildDisabled) ? "X" : "", zox_has(m, BuildMesh) ? "B" : "",
+                            zox_has(m, MeshDirty) ? "M" : "", zox_has(m, Disabled) ? "D" : "",
+                            zox_has(cx, ChunkLodDirty), zox_getv(cx, RenderDepth),
+                            zox_has(cy, ChunkLodDirty), zox_getv(cy, RenderDepth));
+                        if (zox_tst_seam_log_more) {
+                            char more[512] = { 0 };
+                            zox_tst_seam_log_more(world, cx, cy, more, sizeof(more));
+                            zox_log("[tst]    %s", more);
+                        }
+                    }
                 }
             }
         }

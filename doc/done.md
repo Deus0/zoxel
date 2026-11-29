@@ -1,6 +1,10 @@
 # Done
 
 ## 2026-11-30
+-x water_flow failed on ci (its mesh drew no water): a swap's wait on the lights round it held a material new at the
+  depth its chunk draws (water placed) hidden, flowing water relighting its chunk all the while. Only a change of lod
+  waits on them (chunk_lod_changing), a new material shows as an edit's rebuild does; the test waits on its mesh
+  shown too. 4 of 4, at 4 cores too
 -x lod_stream_borders failed on ci (31 flashes), passed here: ci's runners have 4 cores (zox_cores=4 runs a test so,
   get_cpu_count). A face drawn early is judged by the lights round it as the frame before its chunk drew it ended (a
   swap shown settled, a neighbour regenerating from later that frame, isn't), and since that frame, not when it's
