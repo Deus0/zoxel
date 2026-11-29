@@ -59,11 +59,10 @@ static inline void zox_tst_stress_spawn(ecs* world, int count, byte behind) {
         if (behind && i % 2) {
             p.z = -p.z;
         }
-        const entity e = zox_new();
-        zox_add(e, RendererInstance);
+        // from the instance prefab: every term vox_instance_render_system reads (built by hand, they missed its
+        //  BlockBrightness once that was added, and none drew)
+        const entity e = zox_ins(world, prefab_static_instance_mesh);
         zox_set(e, TransformMatrix, { float4x4_position(p) });
-        zox_set(e, RenderDisabled, { 0 });
-        zox_set(e, Brightness, { 1 });
         zox_set_link(world, e, InstanceLink, zox_tst_stress_mesh);
         zox_tst_stress_instances[i] = e;
     }
