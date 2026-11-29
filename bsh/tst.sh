@@ -264,6 +264,9 @@ run_game() {
     local seconds="${timeout_seconds}"
     # far lods load and stream a while: room for them
     [[ " ${far_tests[*]} " == *" ${tst} "* || ${perf_scale} == "1" ]] && seconds=$(( timeout_seconds > 600 ? timeout_seconds : 600 ))
+    # medium terrain streams a while too, ~10x slower in software (ci: stream_seams reached step 6 of 10 by 200s): past
+    #   a test's own timeout (240s, 480s scaled), so the game's says why before this kills it
+    [[ " ${medium_tests[*]} " == *" ${tst} "* ]] && seconds=$(( timeout_seconds > 500 ? timeout_seconds : 500 ))
     local seed_env=()
     [[ " ${seeded_tests[*]} " == *" ${tst} "* ]] && seed_env=(env "zox_tst_seed=${zox_tst_seed:-666}")
     if [[ " ${aesthetic_tests[*]} " == *" ${tst} "* ]]; then
