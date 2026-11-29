@@ -69,6 +69,8 @@ void zox_tsts_terrain(ecs* world) {
     zox_tst_set_setup("lod_refine_borders", zox_tst_lod_refine_borders_setup, 1);
     zox_tst_add("lod_refine_overlap", zox_tst_lod_swap_borders_ready, zox_tst_lod_swap_borders_check, 90);
     zox_tst_set_setup("lod_refine_overlap", zox_tst_lod_refine_overlap_setup, 1);
+    zox_tst_add("lod_stream_borders", zox_tst_lod_swap_borders_ready, zox_tst_lod_swap_borders_check, 90);
+    zox_tst_set_setup("lod_stream_borders", zox_tst_lod_stream_borders_setup, 1);
     zox_tsts_lod_swap(world);
     zox_tsts_perf(world);
     zox_tsts_terrain_gpu_mesh(world);

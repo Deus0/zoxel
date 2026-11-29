@@ -96,82 +96,98 @@ typedef struct {
     float3 corners[4];
     byte sky;
     byte block;
+    byte sky_least;     // its darkest corner's sky light: a face partly dark (lights not yet in at a corner)
 } zox_tst_mesh_face;
 
 typedef void (*zox_tst_mesh_face_fun)(ecs* world, entity terrain, const zox_tst_mesh_face* face, void* data);
 
-// each face of a chunk's shown meshes (its lod's: RenderDepth its chunk's, not Disabled), read from what's drawn: gpu
-//  its vertex buffer and its vertex lights (a uint the sky's 4 corners, then blocks'), cpu its vertices and colours (r
-//  the sky's, g blocks'); corners in full detail voxels (the terrain's depth) whatever its lod; returns the faces read
-static inline int zox_tst_chunk_mesh_faces(ecs* world, entity terrain, entity chunk, zox_tst_mesh_face_fun fun, void* data) {
+// each face of one of a chunk's meshes, read from what's drawn: gpu its vertex buffer and its vertex lights (a uint
+//  the sky's 4 corners, then blocks'), cpu its vertices and colours (r the sky's, g blocks'); corners in full detail
+//  voxels (the terrain's depth) whatever its lod; returns the faces read. A mesh mid swap too (the one drawn, its depth
+//  not its chunk's yet: tst lod_stream_borders)
+static inline int zox_tst_mesh_faces(ecs* world, entity terrain, entity chunk, entity mesh, zox_tst_mesh_face_fun fun, void* data) {
     const byte depth = zox_getv(terrain, NodeDepth);
     const int side = octree_size(depth);
     const int3 cp = zox_getv(chunk, ChunkPosition);
     zox_tst_mesh_face face = { .chunk = chunk, .origin = { cp.x * side, cp.y * side, cp.z * side } };
     const float block_scale = zox_getv(terrain, BlockScale);
+    const byte mesh_depth = zox_getv(mesh, RenderDepth);
+    if (mesh_depth > depth) {
+        return 0;
+    }
+    int read = 0;
+    const float to_cells = (float) (1 << (depth - mesh_depth));     // a gpu vertex is in voxels at its depth
+    const entity material = zox_get_parent(world, mesh);
+    face.liquid = zox_valid(material) && zox_has(material, BlockMaterial) && block_material_liquid(zox_getv(material, BlockMaterial));
+    if (zox_has(mesh, GpuMesh)) {
+        if (!zox_getv(mesh, MeshRenderCount) || !zox_getv(mesh, VaoGPULink)) {
+            return 0;
+        }
+        uint indices = 0;
+        if (!zox_gpu_storage_read(zox_getv(mesh, MeshCommandGPULink).x, 0, sizeof(uint), &indices)) {
+            return 0;
+        }
+        uint n = indices / 6;
+        n = n > zox_getv(mesh, MeshFaceRoom) ? zox_getv(mesh, MeshFaceRoom) : n;
+        float4* vertices = n ? malloc((size_t) n * 4 * sizeof(float4)) : NULL;
+        uint* lights = n ? malloc((size_t) n * 4 * 2 * sizeof(uint)) : NULL;
+        if (vertices && lights &&
+            zox_gpu_storage_read(zox_getv(mesh, MeshGPULink).y, 0, (size_t) n * 4 * sizeof(float4), vertices) &&
+            zox_gpu_storage_read(zox_getv(mesh, ColorsGPULink), 0, (size_t) n * 4 * 2 * sizeof(uint), lights))
+        {
+            for (uint f = 0; f < n; f++) {
+                face.sky = face.block = 0;
+                face.sky_least = 255;
+                for (byte k = 0; k < 4; k++) {
+                    const float4 v = vertices[f * 4 + k];
+                    face.corners[k] = (float3) { v.x * to_cells, v.y * to_cells, v.z * to_cells };
+                    // each vertex holds its face's 4 corners, a byte each
+                    const byte s = (lights[f * 4 * 2] >> (k * 8)) & 255, b = (lights[f * 4 * 2 + 1] >> (k * 8)) & 255;
+                    face.sky = s > face.sky ? s : face.sky;
+                    face.sky_least = s < face.sky_least ? s : face.sky_least;
+                    face.block = b > face.block ? b : face.block;
+                }
+                fun(world, terrain, &face, data);
+                read++;
+            }
+        }
+        free(vertices);
+        free(lights);
+        return read;
+    }
+    const MeshVertices* vertices = zox_has(mesh, MeshVertices) ? zox_get(mesh, MeshVertices) : NULL;
+    const MeshColors* colors = zox_has(mesh, MeshColors) ? zox_get(mesh, MeshColors) : NULL;
+    if (!vertices || !colors || colors->length < vertices->length) {
+        return 0;
+    }
+    for (int f = 0; f < vertices->length / 4; f++) {
+        face.sky = face.block = 0;
+        face.sky_least = 255;
+        for (byte k = 0; k < 4; k++) {
+            const float3 v = vertices->value[f * 4 + k];
+            face.corners[k] = (float3) { v.x / block_scale, v.y / block_scale, v.z / block_scale };
+            const color c = colors->value[f * 4 + k];
+            face.sky = c.r > face.sky ? c.r : face.sky;
+            face.sky_least = c.r < face.sky_least ? c.r : face.sky_least;
+            face.block = c.g > face.block ? c.g : face.block;
+        }
+        fun(world, terrain, &face, data);
+        read++;
+    }
+    return read;
+}
+
+// each face of a chunk's shown meshes (its lod's: RenderDepth its chunk's, not Disabled), zox_tst_mesh_faces each
+static inline int zox_tst_chunk_mesh_faces(ecs* world, entity terrain, entity chunk, zox_tst_mesh_face_fun fun, void* data) {
     entity meshes[zox_chunk_meshes_max];
     const uint count = get_chunk_meshes(world, chunk, meshes);
     int read = 0;
     for (uint i = 0; i < count; i++) {
         const entity mesh = meshes[i];
-        const byte mesh_depth = zox_getv(mesh, RenderDepth);
-        if (zox_has(mesh, Disabled) || mesh_depth != zox_getv(chunk, RenderDepth) || mesh_depth > depth) {
+        if (zox_has(mesh, Disabled) || zox_getv(mesh, RenderDepth) != zox_getv(chunk, RenderDepth)) {
             continue;
         }
-        const float to_cells = (float) (1 << (depth - mesh_depth));     // a gpu vertex is in voxels at its depth
-        const entity material = zox_get_parent(world, mesh);
-        face.liquid = zox_valid(material) && zox_has(material, BlockMaterial) && block_material_liquid(zox_getv(material, BlockMaterial));
-        if (zox_has(mesh, GpuMesh)) {
-            if (!zox_getv(mesh, MeshRenderCount) || !zox_getv(mesh, VaoGPULink)) {
-                continue;
-            }
-            uint indices = 0;
-            if (!zox_gpu_storage_read(zox_getv(mesh, MeshCommandGPULink).x, 0, sizeof(uint), &indices)) {
-                continue;
-            }
-            uint n = indices / 6;
-            n = n > zox_getv(mesh, MeshFaceRoom) ? zox_getv(mesh, MeshFaceRoom) : n;
-            float4* vertices = n ? malloc((size_t) n * 4 * sizeof(float4)) : NULL;
-            uint* lights = n ? malloc((size_t) n * 4 * 2 * sizeof(uint)) : NULL;
-            if (vertices && lights &&
-                zox_gpu_storage_read(zox_getv(mesh, MeshGPULink).y, 0, (size_t) n * 4 * sizeof(float4), vertices) &&
-                zox_gpu_storage_read(zox_getv(mesh, ColorsGPULink), 0, (size_t) n * 4 * 2 * sizeof(uint), lights))
-            {
-                for (uint f = 0; f < n; f++) {
-                    face.sky = face.block = 0;
-                    for (byte k = 0; k < 4; k++) {
-                        const float4 v = vertices[f * 4 + k];
-                        face.corners[k] = (float3) { v.x * to_cells, v.y * to_cells, v.z * to_cells };
-                        // each vertex holds its face's 4 corners, a byte each
-                        const byte s = (lights[f * 4 * 2] >> (k * 8)) & 255, b = (lights[f * 4 * 2 + 1] >> (k * 8)) & 255;
-                        face.sky = s > face.sky ? s : face.sky;
-                        face.block = b > face.block ? b : face.block;
-                    }
-                    fun(world, terrain, &face, data);
-                    read++;
-                }
-            }
-            free(vertices);
-            free(lights);
-            continue;
-        }
-        const MeshVertices* vertices = zox_has(mesh, MeshVertices) ? zox_get(mesh, MeshVertices) : NULL;
-        const MeshColors* colors = zox_has(mesh, MeshColors) ? zox_get(mesh, MeshColors) : NULL;
-        if (!vertices || !colors || colors->length < vertices->length) {
-            continue;
-        }
-        for (int f = 0; f < vertices->length / 4; f++) {
-            face.sky = face.block = 0;
-            for (byte k = 0; k < 4; k++) {
-                const float3 v = vertices->value[f * 4 + k];
-                face.corners[k] = (float3) { v.x / block_scale, v.y / block_scale, v.z / block_scale };
-                const color c = colors->value[f * 4 + k];
-                face.sky = c.r > face.sky ? c.r : face.sky;
-                face.block = c.g > face.block ? c.g : face.block;
-            }
-            fun(world, terrain, &face, data);
-            read++;
-        }
+        read += zox_tst_mesh_faces(world, terrain, chunk, mesh, fun, data);
     }
     return read;
 }

@@ -1,5 +1,16 @@
 # Done
 
+## 2026-11-30
+-x tst lod_stream_borders: generated coarse, then a stream script (refines, a column unloaded, one spawned coarse,
+  coarsening, each a frame or a few apart): borders watertight, no holes, and no face flashes, 40 lighter than it
+  was drawn at (first or since), read from what's drawn (the gpu's read back, or cpu arrays once uploaded). Its
+  ~110 flashes, varying run to run, were the test's: its face keys were ulong (32 bits on windows, z and the depth
+  lost: faces a column apart were one), two chunks' faces on a border shared one, and a mesh's cpu arrays were read
+  before their upload (new faces at the placeholder's full sky). Left: 32 border faces, the same every run, a frame
+  after the lod beside them changed (a coarser neighbour draws coarse solids, its border's corners shaded by them):
+  the lod's change, counted apart. Passes on gl and vulkan (7702 and 7444 faces watched), and fails with the colour
+  hold in build_smooth taken out (9 flashes)
+
 ## 2026-11-29
 -x lod_chunk_lights failed now and then (ci: [2.76%] dark vertices in a coarse lod): it read a random world, its
   homes' dark rooms counted as stale lights. tst lod_floor_lights sets its data by hand: a chunk3 parent's chunks at
