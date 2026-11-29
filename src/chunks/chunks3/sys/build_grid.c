@@ -173,6 +173,42 @@ static inline byte* voxel_grid_buffer(byte* buffer, size_t* size, byte depth) {
     return buffer;
 }
 
+// a block's top in a voxel, 0 to 1: its height in eighths (heights: flowing water), 0 full
+static inline float voxel_grid_top(const terrain_build_data data, byte block) {
+    const byte eighths = data.heights[block];
+    return eighths ? eighths / (float) zox_water_level_source : 1;
+}
+
+// steps: a side hidden by the material's own (water hides water) shows the part over a lower neighbour's top, from its
+//  top up to this one's (a source beside flowing water: its side over the flow was left open, you saw into it)
+static inline void build_textured_grid_steps(const voxel_grid* grid, terrain_build_data data, int i, byte block,
+    byte shows, float3 positionf, float voxel_scale, const byte* drawn)
+{
+    const int length = grid->length;
+    const int step[6] = { -length * length, length * length, -length, length, -1, 1 };
+    const byte sides[4] = { direction_left, direction_right, direction_back, direction_front };
+    const float top = voxel_grid_top(data, block);
+    for (byte s = 0; s < 4; s++) {
+        const byte d = sides[s];
+        const byte neighbour = grid->voxels[i + step[d]];
+        if (((shows >> d) & 1) || !neighbour || !drawn[neighbour]) {
+            continue;
+        }
+        const float below = voxel_grid_top(data, neighbour - 1);
+        if (below >= top) {
+            continue;
+        }
+        float3 vertices[4];
+        for (byte k = 0; k < 4; k++) {
+            vertices[k] = voxel_face_vertices_n[d][k];
+            vertices[k].y = vertices[k].y > 0 ? top : below;
+        }
+        zox_build_voxel_face(data.mesh_data, voxel_face_indicies_n + d * voxel_face_indicies_length, vertices,
+            data.whole_texture ? voxel_face_uvs[d] : &data.tilemap_uvs->value[block * 24 + d * 4],
+            positionf, float3_single(voxel_scale));
+    }
+}
+
 // the faces of a material from a filled grid, into data's mesh: drawn[v] is 1 for the material's voxels, hides[v] for
 //  the voxels hiding its faces (0 air); scale is the chunk's size, as build_textured.c's chunk_scale
 static inline void build_textured_grid(const voxel_grid* grid, terrain_build_data data, byte depth, float scale,
@@ -211,6 +247,7 @@ static inline void build_textured_grid(const voxel_grid* grid, terrain_build_dat
                     data.whole_texture ? voxel_face_uvs[d] : &data.tilemap_uvs->value[block * 24 + d * 4],
                     positionf, float3_single(voxel_scale));
             }
+            build_textured_grid_steps(grid, data, i, block, shows, positionf, voxel_scale, drawn);
         }
     }
 }

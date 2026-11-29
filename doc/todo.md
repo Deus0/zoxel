@@ -89,9 +89,6 @@ Bugs from the full test run 2026-11-21 (Bugs above): end_game_cleanup, lod_swap,
 # Test Fixes
 Failing tests from full runs, worked through slowly; making tests smaller and faster is ongoing too (onboarding
 section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what's known.
-- water_border_flow fails (both meshers): a water source beside lower flowing water draws no face for the part above
-  the flowing water's surface (water hides water whatever its level), you see into it; inside one chunk too, not a
-  border bug. Draw the step (the source's side above the lower level), then it passes (upright 16)
 - game test npc_talk: the fake mouse's right button (zox_tst_mouse_right) never sets TriggerActionB while playing
   (player3d_trigger_system's ZevicePointerRight), so it sets the trigger itself; find why, then press it
 - 2026-11-24 full runs: 391 of 395 pass (the rest pass alone, flaky under load: stream_seams, tables_stream,

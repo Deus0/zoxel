@@ -1,6 +1,10 @@
 # Done
 
 ## 2026-11-29
+-x Water's step: a source beside lower flowing water drew no side above the flow (water hides water whatever its
+  level), you saw into it. Both meshers draw the step, a hidden side over a lower neighbour of the material from its
+  top up to this one's (build_grid.c build_textured_grid_steps, gpu_mesh.c's main): tst water_border_flow upright 16
+  of 16, cpu and gpu (vulkan); water_border, _lod, _late, water_flow, gpu_vox_colors pass
 -x window_resize_layout's menu list shrunk to its least height: its rows were counted drawn below the window, but
   they're under the list's Mask (a scroll view's viewport), clipped to it. The test checks a mask against the
   window, not what it holds (masks and their clips are tst scroll_mask's and ui_mask's): 180 of 180
