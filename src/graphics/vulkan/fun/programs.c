@@ -328,6 +328,10 @@ static inline void zox_gpu_float4x4_array(gint index, const float4x4* values, in
     vulkan_uniform_set(index, values, 64, count);
 }
 
+static inline void zox_gpu_float4_array(gint index, const float4* values, int count) {
+    vulkan_uniform_set(index, values, 16, count);
+}
+
 static inline void zox_gpu_float3_array(gint index, const float3* values, gsizei count) {
     vulkan_uniform_set(index, values, 12, count);
 }

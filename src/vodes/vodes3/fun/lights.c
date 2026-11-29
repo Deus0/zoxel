@@ -116,6 +116,55 @@ void set_block_vox_brightness(ecs* world, entity chunk, byte3 position, entity e
     zox_setv(e, BlockBrightness, lit ? block_vox_light_to_brightness(get_block_vox_light(&l, position, zox_light_block)) : 0);
 }
 
+// a cracked block's vox lit as the terrain lights that block's faces (rendering3 colored3D_faces): each face's 4 corner
+//  lights, the sky's and blocks', as build_smooth lights them (smooth_face_lights), 0 to 1
+FaceLights block_crack_face_lights(ecs* world, entity chunk, byte3 position, float3 center, float size) {
+    FaceLights lights = { .cube = { center.x, center.y, center.z, size } };
+    for (byte d = 0; d < 6; d++) {
+        lights.sky[d] = float4_single(1);
+    }
+    if (!zox_lighting || !zox_valid(chunk) || !zox_has(chunk, LightOctree) || !zox_has(chunk, ChunkNeighbors)) {
+        return lights;
+    }
+    entity nearby[27];
+    fetch_nearby_chunks(world, chunk, zox_get(chunk, ChunkNeighbors)->value, nearby);
+    const LightOctree* sky[27];
+    const LightOctree* blocks[27];
+    const VoxelNode* voxels[27];
+    spinlock* lights_locks[27];
+    spinlock* voxels_locks[27];
+    fetch_nearby_lights(world, nearby, sky, lights_locks);
+    fetch_nearby_block_lights(world, nearby, blocks);
+    fetch_nearby_voxels(world, nearby, voxels, voxels_locks);
+    byte solidity[zox_light_solidity_length];
+    entity cached = 0;
+    update_light_solidity(world, zox_get_link(world, chunk, BlockManagerLink), &cached, solidity);
+    const byte depth = zox_getv(chunk, NodeDepth);
+    byte has_blocks = 0;
+    for (byte i = 0; i < 27; i++) {
+        has_blocks |= blocks[i] != NULL;
+    }
+    for (byte d = 0; d < 6; d++) {
+        byte corners[4];
+        smooth_face_lights(sky, lights_locks, voxels, voxels_locks, solidity, position, depth, d, corners);
+        // the shader's corners x y z w: --, -+, ++, +- (smooth_vertex_signs' order)
+        lights.sky[d] = (float4) { corners[0] / 255.0f, corners[1] / 255.0f, corners[2] / 255.0f, corners[3] / 255.0f };
+        if (has_blocks) {
+            smooth_face_lights(blocks, lights_locks, voxels, voxels_locks, solidity, position, depth, d, corners);
+            lights.block[d] = (float4) { corners[0] / 255.0f, corners[1] / 255.0f, corners[2] / 255.0f, corners[3] / 255.0f };
+        }
+    }
+    return lights;
+}
+
+// a crack vox lit again (its block's faces' lights), its block's centre and size kept
+static inline void relight_block_crack(ecs* world, entity chunk, entity crack, byte3 position) {
+    const FaceLights* was = zox_get(crack, FaceLights);
+    const float4 cube = was->cube;
+    const FaceLights lights = block_crack_face_lights(world, chunk, position, (float3) { cube.x, cube.y, cube.z }, cube.w);
+    zox_set_data(crack, FaceLights, lights);
+}
+
 // sets the Brightness and BlockBrightness of every block vox in chunk from its lights
 void relight_block_voxes(ecs* world, entity chunk) {
     block_vox_lighting l;
@@ -127,6 +176,18 @@ void relight_block_voxes(ecs* world, entity chunk) {
     while (zox_children_next(it2)) {
         for (int j = 0; j < it2.count; j++) {
             const entity e2 = it2.entities[j];
+            // a cracked block's vox (under its block's health, or under the chunk as it hands back) lit by face
+            if (zox_has(e2, WorldBlock)) {
+                const entity crack = zox_get_child_by_id(world, e2, zox_id(VoxCracks));
+                if (zox_valid(crack) && zox_has(crack, FaceLights)) {
+                    relight_block_crack(world, chunk, crack, zox_getv(e2, VoxelLocalPosition));
+                }
+                continue;
+            }
+            if (zox_has(e2, FaceLights) && zox_has(e2, VoxelLocalPosition)) {
+                relight_block_crack(world, chunk, e2, zox_getv(e2, VoxelLocalPosition));
+                continue;
+            }
             if (!zox_has(e2, VoxelLocalPosition) || !zox_has(e2, Brightness)) {
                 continue;
             }

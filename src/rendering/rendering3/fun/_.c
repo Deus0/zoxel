@@ -22,6 +22,7 @@ void spawn_shaders_basics3D(ecs *world) {
     material_basic3D = spawn_material_basic3D(world, shader_basic3);
     spawn_material_colored3D(world);
     spawn_material_colored3D_lit(world);
+    spawn_material_colored3D_faces(world);
     shader_textured3D = spawn_shader_textured3D(world);
     shader_textured3_overlay = spawn_shader_textured3_overlay(world);
     spawn_material_element3(world);

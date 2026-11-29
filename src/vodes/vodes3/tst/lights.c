@@ -281,6 +281,8 @@ void zox_tsts_vodes3() {
     zox_tst_set_setup("block_health", zox_tst_level_setup, 0);
     zox_tst_add("block_crack_textured", zox_tst_block_health_ready, zox_tst_block_health_check, 60);
     zox_tst_set_setup("block_crack_textured", zox_tst_block_crack_textured_setup, 0);
+    zox_tst_add("block_crack_light", zox_tst_block_crack_light_ready, zox_tst_block_crack_light_check, 60);
+    zox_tst_set_setup("block_crack_light", zox_tst_level_setup, 0);
     zox_tst_add("block_vox_light_sampling", zox_tst_bvl_sampling_ready, zox_tst_bvl_sampling_check, 30);
     zox_tst_add("block_vox_lights", zox_tst_block_vox_lights_ready, zox_tst_block_vox_lights_check, 90);
 }

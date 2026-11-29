@@ -6,6 +6,10 @@ static inline void print_float4(float4 input) {
     zox_log("    Float4 [%f %f %f %f]\n", input.x, input.y, input.z, input.w);
 }
 
+static inline float4 float4_single(float input) {
+    return (float4) { input, input, input, input };
+}
+
 static inline float4 float4_from_float3(float3 v, float w) {
     return (float4) { v.x, v.y, v.z, w };
 }

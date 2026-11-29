@@ -33,6 +33,8 @@ void zox_components_rendering3(ecs* world) {
     zoxd(MaterialTextured3D);
     zoxd(MaterialColored3D);
     zoxd(MaterialColoredLit3D);
+    zoxd(MaterialColoredFaces3D);
+    zoxd(FaceLights);
     zoxd(MaterialVoxInstance);
     zoxd(MaterialVoxInstanceSway);
     zoxd(MaterialBasic3D);

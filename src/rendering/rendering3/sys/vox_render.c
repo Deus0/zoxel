@@ -10,10 +10,13 @@ static inline float instance_see_through_alpha(ecs* world, entity mesh) {
 
 #define vox_render_materials_max 4
 
-// the material a mesh draws with: its MaterialLink's when that's a lit one (colored3D_lit), else colored3D (also when it
-//  links a data material, a slime's gel's TransparentMaterial)
+// the material a mesh draws with: its MaterialLink's when that's a lit one (colored3D_lit, or colored3D_faces with its
+//  FaceLights), else colored3D (also when it links a data material, a slime's gel's TransparentMaterial)
 static inline entity vox_render_material(ecs* world, entity e) {
     const entity link = zox_get_link(world, e, MaterialLink);
+    if (zox_valid(link) && zox_has(link, MaterialColoredFaces3D) && zox_has(e, FaceLights)) {
+        return link;
+    }
     return zox_valid(link) && zox_has(link, MaterialColoredLit3D) ? link : material_colored3D;
 }
 
@@ -24,7 +27,9 @@ static inline const MaterialColored3D* vox_render_bind(ecs* world, entity materi
         return NULL;
     }
     const MaterialColoredLit3D* lit = zox_has(material, MaterialColoredLit3D) ? zox_get(material, MaterialColoredLit3D) : NULL;
-    const MaterialColored3D* attributes = lit ? &lit->colored : zox_get(material, MaterialColored3D);
+    const MaterialColoredFaces3D* faces = zox_has(material, MaterialColoredFaces3D) ?
+        zox_get(material, MaterialColoredFaces3D) : NULL;
+    const MaterialColored3D* attributes = lit ? &lit->colored : (faces ? &faces->colored : zox_get(material, MaterialColored3D));
     zox_gpu_material(gpu);
     zox_gpu_float(attributes->alpha, 1);
     if (lit) {
@@ -103,6 +108,8 @@ static inline void vox_render_meshes(iter* it, byte see_through) {
             continue;
         }
         const MaterialColoredLit3D* lit = zox_has(materials[g], MaterialColoredLit3D) ? zox_get(materials[g], MaterialColoredLit3D) : NULL;
+        const MaterialColoredFaces3D* faces = zox_has(materials[g], MaterialColoredFaces3D) ?
+            zox_get(materials[g], MaterialColoredFaces3D) : NULL;
         float last_brightness = -1, last_block = -1;
         for (int i = 0; i < it->count; i++) {
             if (groups[i] != g) {
@@ -129,6 +136,9 @@ static inline void vox_render_meshes(iter* it, byte see_through) {
             zox_gpu_float4x4(attributes->mvp_matrix, float4x4_multiply(matrix->value, render_camera_matrix));
             if (lit) {
                 zox_gpu_float4x4(lit->model_matrix, matrix->value);
+            }
+            if (faces) {
+                colored3D_faces_set(faces, zox_get(e, FaceLights), matrix->value);
             }
             zox_gpu_bind_buffer_element(mesh->value.x);
             if (zox_has(e, GpuMesh)) {

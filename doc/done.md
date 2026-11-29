@@ -1,6 +1,12 @@
 # Done
 
 ## 2026-11-29
+-x A crack vox lit as the terrain round it: it was lit flat by its brightest neighbour (by a street lamp it popped, at
+  night it didn't match), and never again once spawned. It draws with colored3D_faces: each face blends its 4 corner
+  lights, the sky's and blocks', the smooth lights the terrain gives that block's faces (smooth_face_lights), held in
+  its FaceLights and relit with its chunk's lights (relight_block_voxes); uniforms set by location (zox_gpu_float4_array,
+  gl, vulkan). Block health regenerates 4 times slower (block_health_regen 2.5, its regen stat's start). tst
+  block_crack_light: beside a glow stone, a crack vox as bright as its block was (1.003, flat lighting 0.824)
 -x Vox ambient occlusion only darkens: open corners keep their palette colour (they were brightened 1.4, AO_MULTIPLIER,
   so a vox of a block drew brighter than the block's baked texture), one voxel beside 0.8, an edge 0.65, a corner 0.5
   (was 0.25); the gpu mesher's shader takes its levels from the same defines (chunks3 dat/_.c). Brighter models are

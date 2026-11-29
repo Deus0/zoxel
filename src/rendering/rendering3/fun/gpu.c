@@ -26,6 +26,7 @@ void gpu_restore_rendering3(ecs* world) {
     zox_gpu_relocate(MaterialBasic3D);
     zox_gpu_relocate(MaterialColored3D);
     zox_gpu_relocate(MaterialColoredLit3D);
+    zox_gpu_relocate(MaterialColoredFaces3D);
     zox_gpu_relocate(MaterialTextured3D);
     zox_gpu_relocate(MaterialBone);
 #ifndef zox_disable_rendering_instances

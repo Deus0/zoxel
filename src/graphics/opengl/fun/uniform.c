@@ -26,6 +26,10 @@ static inline void zox_gpu_float4x4_array(gint index, const float4x4* values, in
     glUniformMatrix4fv(index, count, GL_FALSE, (float*) values);
 }
 
+static inline void zox_gpu_float4_array(gint index, const float4* values, int count) {
+    glUniform4fv(index, count, (const float*) values);
+}
+
 static inline void zox_gpu_float3_array(gint index, const float3* values, gsizei count) {
     glUniform3fv(index, count, (const GLfloat*) values);
 }

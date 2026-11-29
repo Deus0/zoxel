@@ -157,8 +157,11 @@ entity spawn_block_health(ecs* world, entity chunk, entity meta, byte block_inde
     const entity crack = spawn_block_crack(world, e, meta, block_index, position, center, block_scale, local, normal,
         frame);
     if (crack) {
-        // its crack vox draws the voxel once it's meshed and showing (block_crack_shown_system)
-        set_block_vox_brightness(world, chunk, position, crack);
+        // lit as the terrain lights its block's faces (colored3D_faces), relit as its chunk's lights change
+        //  (relight_block_voxes); it draws the voxel once it's meshed and showing (block_crack_shown_system)
+        zox_link(world, crack, MaterialLink, material_colored3D_faces);
+        const FaceLights lights = block_crack_face_lights(world, chunk, position, center, block_scale);
+        zox_set_data(crack, FaceLights, lights);
     }
     return e;
 }
