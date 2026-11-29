@@ -55,7 +55,7 @@ byte zox_tst_realm_info_ready(ecs* world) {
         RealmInfo info;
         zox_tst_check(load_realm_info(folder, &info), "realm.txt in [%s] didn't load", folder);
         zox_tst_check(info.seed == 11 && !strcmp(info.name, "Old Lands") && info.played == 7500 && info.last == now - 300 && info.time == 4321.5,
-            "realm.txt loaded back seed [%u] name [%s] played [%u] last [%ld] time [%.2f]", info.seed, info.name, info.played, info.last, info.time);
+            "realm.txt loaded back seed [%u] name [%s] played [%u] last [%lld] time [%.2f]", info.seed, info.name, info.played, (long long) info.last, info.time);
         // a seed from text: digits its number, text hashed, the same text the same seed
         zox_tst_check(realm_seed_from_text("12345") == 12345, "the seed \"12345\" is [%u]", realm_seed_from_text("12345"));
         zox_tst_check(realm_seed_from_text("zox lands") == realm_seed_from_text("zox lands") &&

@@ -9,7 +9,7 @@ void enter_new_realm(ecs *world, entity player, const char* name) {
     char* game_path = join_paths(home_path, game_name);
     create_new_directory(game_path);
     char text[64];
-    sprintf(text, "%lu", (seed));
+    sprintf(text, "%lld", (long long) (seed));
     char* save_dir = join_paths(game_path, text);
     create_new_directory(save_dir);
     FolderPath save_game_path = { };
@@ -21,7 +21,7 @@ void enter_new_realm(ecs *world, entity player, const char* name) {
     zox_set(game, GameStateTarget, { zox_game_load_start });
     // zox_logv("game_path [%s]", game_path);
     // zox_log("confirm new realm [%s] [%lu]", game_name, seed);
-    RealmInfo info = { .seed = (uint) seed, .last = (long) time(NULL) };
+    RealmInfo info = { .seed = (uint) seed, .last = (int64_t) time(NULL) };
     if (name && name[0]) {
         snprintf(info.name, sizeof(info.name), "%s", name);
     } else {

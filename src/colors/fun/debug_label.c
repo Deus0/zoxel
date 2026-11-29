@@ -14,7 +14,7 @@ uint get_label_realm_colors(ecs *world, const entity player, char *buffer, const
     const Seed* seed = zox_get(realm, Seed);
     index += snprintf(buffer + index, size - index, "[%s]\n", zox_get_name(realm));
     index += snprintf(buffer + index, size - index, " - total [%i]\n", colors->length);
-    index += snprintf(buffer + index, size - index, " - seed [%lu]\n", seed->value);
+    index += snprintf(buffer + index, size - index, " - seed [%lld]\n", (long long) seed->value);
     for (int i = 0; i < colors->length; i++) {
         const color c = colors->value[i];
         index += snprintf(buffer + index, size - index, " - [%i] [%i.%i.%i]\n", i, c.r, c.g, c.b);

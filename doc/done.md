@@ -1,6 +1,10 @@
 # Done
 
 ## 2026-11-30
+-x ulong and lint are 64 bits on windows too (uint64_t, int64_t): long is 32 there. A gl fence (a pointer) was cut
+  to 32 bits, ulong components (MeshFence) reflected as u64 over 4 bytes, systems' spans in microseconds wrapped
+  every 71 minutes, and seeds (lint) did their maths in 32 bits, so a seed's world on windows wasn't linux's. A
+  realm's last played time is 64 bits too (2038). Formats printing them are %llu and %lld, cast
 -x tst lod_stream_borders: generated coarse, then a stream script (refines, a column unloaded, one spawned coarse,
   coarsening, each a frame or a few apart): borders watertight, no holes, and no face flashes, 40 lighter than it
   was drawn at (first or since), read from what's drawn (the gpu's read back, or cpu arrays once uploaded). Its

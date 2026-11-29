@@ -6,7 +6,7 @@ typedef struct {
     uint seed;
     char name[realm_name_length];
     uint played;
-    long last;
+    int64_t last;
     double time;
 } RealmInfo;
 
@@ -28,7 +28,7 @@ byte load_realm_info(const char* folder, RealmInfo* info) {
         } else if (!strncmp(line, "played ", 7)) {
             info->played = (uint) strtoul(line + 7, NULL, 10);
         } else if (!strncmp(line, "last ", 5)) {
-            info->last = strtol(line + 5, NULL, 10);
+            info->last = strtoll(line + 5, NULL, 10);
         } else if (!strncmp(line, "time ", 5)) {
             info->time = strtod(line + 5, NULL);
         }
@@ -44,7 +44,7 @@ byte save_realm_info(const char* folder, const RealmInfo* info) {
     if (!file) {
         return 0;
     }
-    fprintf(file, "seed %u\nname %s\nplayed %u\nlast %ld\ntime %.2f\n", info->seed, info->name, info->played, info->last, info->time);
+    fprintf(file, "seed %u\nname %s\nplayed %u\nlast %lld\ntime %.2f\n", info->seed, info->name, info->played, (long long) info->last, info->time);
     fclose(file);
     return 1;
 }
@@ -90,7 +90,7 @@ void realm_info_played(const char* folder, double now, double realm_time) {
     if (realm_played_since > 0 && now > realm_played_since) {
         info.played += (uint) (now - realm_played_since);
     }
-    info.last = (long) time(NULL);
+    info.last = (int64_t) time(NULL);
     save_realm_info(folder, &info);
     realm_played_since = now;
 }

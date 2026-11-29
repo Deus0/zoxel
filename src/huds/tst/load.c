@@ -73,7 +73,7 @@ void zox_tst_load_games_setup() {
             // last played now, so it lists first
             RealmInfo info;
             load_realm_info(newest, &info);
-            info.last = (long) time(NULL);
+            info.last = (int64_t) time(NULL);
             save_realm_info(newest, &info);
         }
     }

@@ -7,7 +7,7 @@
     zoxd_reflect_1(T, ecs_i64_t)
 
 #define zox_component_string_lint(component) \
-    " li [%ld]", \
-    component->value
+    " li [%lld]", \
+    (long long) component->value
 
 zox_base_type(lint)

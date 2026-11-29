@@ -320,7 +320,7 @@ uint zox_dbg_label_towns(
         index += snprintf(buffer + index, size - index,
             " - Name [%s]\n", name->value);
         index += snprintf(buffer + index, size - index,
-            " - Seed [%lu]\n", seed);
+            " - Seed [%lld]\n", (long long) seed);
         index += snprintf(buffer + index, size - index,
             " - Position [%ix%i]\n", position.x, position.y);
         index += snprintf(buffer + index, size - index,

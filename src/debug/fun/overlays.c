@@ -201,26 +201,26 @@ uint debug_ui_seeds(ecs *world, entity e, char *buffer, uint size, uint index) {
     entity realm = zox_get_link(world, game, RealmLink);
     if (zox_valid(realm)) {
         lint realm_seed = zox_getv(realm, Seed);
-        index += snprintf(buffer + index, size - index, " - Realm [%s] [%lu]\n", zox_get_name(realm), realm_seed);
+        index += snprintf(buffer + index, size - index, " - Realm [%s] [%lld]\n", zox_get_name(realm), (long long) realm_seed);
     }
     entity character = zox_get_link(world, e, CharacterLink);
     if (zox_valid(character)) {
         lint character_seed = zox_getv(character, Seed);
         const char* character_name = zox_has(character, ZoxName) ? zox_getv(character, ZoxName) : "None";
-        index += snprintf(buffer + index, size - index, " - Character [%s]-[%s]: [%lu]\n", zox_get_name(character), character_name, character_seed);
+        index += snprintf(buffer + index, size - index, " - Character [%s]-[%s]: [%lld]\n", zox_get_name(character), character_name, (long long) character_seed);
     }
     if (zox_valid(realm)) {
         entity terrain = zox_get_link(world, realm, TerrainLink);
         if (zox_valid(terrain)) {
             lint terrain_seed = zox_getv(terrain, Seed);
-            index += snprintf(buffer + index, size - index, " - Terrain [%s] [%lu]\n", zox_get_name(terrain), terrain_seed);
+            index += snprintf(buffer + index, size - index, " - Terrain [%s] [%lld]\n", zox_get_name(terrain), (long long) terrain_seed);
             entity regions[zox_children_capacity];
             uint regions_length = zox_get_children_by_id(world, terrain, regions, zox_children_capacity, zox_id(Region));
             index += snprintf(buffer + index, size - index, " - Total Regions [%i]\n", regions_length);
             for (uint i = 0; i < regions_length; i++) {
                 entity region = regions[i];
                 lint region_seed = zox_getv(region, Seed);
-                index += snprintf(buffer + index, size - index, "  -- Region [%s] [%lu]\n", zox_get_name(region), region_seed);
+                index += snprintf(buffer + index, size - index, "  -- Region [%s] [%lld]\n", zox_get_name(region), (long long) region_seed);
             }
         }
     }

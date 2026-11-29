@@ -7,7 +7,7 @@
     zoxd_reflect_1(T, ecs_u64_t)
 
 #define zox_component_string_ulong(component) \
-    " u [%lu]", \
-    component->value
+    " u [%llu]", \
+    (unsigned long long) component->value
 
 zox_base_type(ulong)

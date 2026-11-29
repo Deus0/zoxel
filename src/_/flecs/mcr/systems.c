@@ -27,7 +27,7 @@ void zox_system_on_new(ecs* world, entity system) {
 //  - workers run a phase's multi threaded systems back to back, no barrier between: spans overlap, the frame's busy
 //    time is their union; a system's slice (its longest run on one thread) says which one holds the others up
 typedef struct {
-    ulong begin;    // the earliest start this frame, ULONG_MAX none
+    ulong begin;    // the earliest start this frame, (ulong) -1 none
     ulong end;      // the latest end this frame
     ulong slice;    // its longest run on one thread this frame (its biggest piece of work)
 } zox_system_span;

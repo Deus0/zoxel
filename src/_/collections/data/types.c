@@ -1,8 +1,9 @@
 typedef unsigned char byte;
 typedef unsigned short ushort;
 typedef unsigned int uint;
-typedef unsigned long ulong;
-typedef long int lint;
+typedef uint64_t ulong;         // 64 bits everywhere (unsigned long is 32 on windows: gl fences cut, ulong components
+                                //  reflected as u64 over 4 bytes)
+typedef int64_t lint;           // 64 bits everywhere too (seeds: long is 32 on windows, its worlds weren't linux's)
 typedef signed char sbyte;
 #ifndef bool
     typedef unsigned char bool;
