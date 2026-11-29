@@ -10,6 +10,8 @@ byte zox_tst_water_stage = 0;
 double zox_tst_water_time = 0;
 entity zox_tst_water_chunk = 0;
 uint zox_tst_water_pixels = 0;
+entity zox_tst_water_texture = 0;
+byte zox_tst_water_frame = 0;  // the frame it showed first: the check waits for another
 
 // a texture's pixels summed, to see it change
 static inline uint zox_tst_water_pixels_sum(ecs* world, entity texture) {
@@ -84,6 +86,8 @@ byte zox_tst_water_block_ready(ecs* world) {
         const entity texture = zox_get_child_by_id(world, water, zox_id(Texture));
         if (zox_valid(texture)) {
             zox_tst_water_pixels = zox_tst_water_pixels_sum(world, texture);
+            zox_tst_water_texture = texture;
+            zox_tst_water_frame = zox_has(texture, TextureFrame) ? zox_getv(texture, TextureFrame) : 0;
         }
         zox_tst_water_stage = 1;
         zox_tst_water_time = zox_current_time;
@@ -92,8 +96,12 @@ byte zox_tst_water_block_ready(ecs* world) {
     zox_tst_waiting = "the water's and bricks' meshes";
     int water, solid, water_meshes;
     zox_tst_water_vertices(world, zox_tst_water_chunk, &water, &solid, &water_meshes);
-    if (water && solid && !zox_has(zox_tst_water_chunk, ChunkUpdate)) {
-        return zox_current_time - zox_tst_water_time > 1.5;
+    // and another of its frames shown: a fixed wait (1.5s) could land on the same frame of its loop (ci's 7.9s,
+    //  nearly 4 of its 2s loops, read no change)
+    const byte moved = !zox_valid(zox_tst_water_texture) || !zox_has(zox_tst_water_texture, TextureFrame) ||
+        zox_getv(zox_tst_water_texture, TextureFrame) != zox_tst_water_frame;
+    if (water && solid && !zox_has(zox_tst_water_chunk, ChunkUpdate) && moved) {
+        return zox_current_time - zox_tst_water_time > 0.2;
     }
     return zox_current_time - zox_tst_water_time > 15;
 }
