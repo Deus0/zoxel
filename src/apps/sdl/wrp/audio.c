@@ -52,7 +52,8 @@ byte initialize_sdl_audio(uint sample_rate) {
     };
     zox_audio_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, zox_audio_callback, NULL);
     if (!zox_audio_stream) {
-        zox_loge("sdl audio device could not open [%s]", SDL_GetError());
+        // no sound device (a server, ci's containers): expected, the game plays on silent, so not an error
+        zox_logw("no audio device, playing silent [%s]", SDL_GetError());
         return EXIT_FAILURE;
     }
     SDL_ResumeAudioStreamDevice(zox_audio_stream);
@@ -95,7 +96,8 @@ byte initialize_sdl_audio(uint sample_rate) {
     // no allowed changes, sdl converts to the device
     zox_audio_device = SDL_OpenAudioDevice(NULL, 0, &want, NULL, 0);
     if (!zox_audio_device) {
-        zox_loge("sdl audio device could not open [%s]", SDL_GetError());
+        // no sound device (a server, ci's containers): expected, the game plays on silent, so not an error
+        zox_logw("no audio device, playing silent [%s]", SDL_GetError());
         return EXIT_FAILURE;
     }
     SDL_PauseAudioDevice(zox_audio_device, 0);

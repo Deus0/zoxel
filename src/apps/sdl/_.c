@@ -13,10 +13,9 @@ void initialize_sounds() {
     if (nosounds) {
         return;
     }
+    // without it the game plays silent, initialize_sdl_audio logs why (no device is a warning, not an error)
     if (initialize_sdl_audio(channel_sample_rate) == EXIT_SUCCESS) {
         audio_enabled = 1;
-    } else {
-        zox_loge("[initialize_sdl_audio] failed");
     }
 }
 
