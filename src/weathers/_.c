@@ -28,5 +28,6 @@ void import_weathers(ecs* world) {
     add_hook_spawn_prefabs(zox_events_weather);
 #ifdef zox_tests
     zox_tsts_sky_blend(world);
+    zox_tsts_coop_skybox(world);
 #endif
 }

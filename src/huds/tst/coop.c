@@ -22,49 +22,6 @@ static inline byte zox_tst_coop_playing(ecs* world) {
         zox_valid(zox_get_link(world, zox_players[1], CharacterLink));
 }
 
-// tst: coop_skybox, split screen: the skybox is drawn round each camera (RenderAtCamera)
-//  - it was the first camera's child, drawn there: the second player, a way off, saw it from outside, the world past
-//      its walls, cut off
-//  - the test level, the players side by side: each main camera's last skybox was drawn at its own position
-//  - run: bash bsh/tst.sh coop_skybox
-byte zox_tst_coop_skybox_ready(ecs* world) {
-    if (!zox_tst_coop_playing(world)) {
-        return 0;
-    }
-    zox_tst_coop_frames++;
-    // a frame's draws from here
-    if (zox_tst_coop_frames == 60) {
-        for (int i = 0; i < max_cameras; i++) {
-            render_at_camera_drawn[i] = (float3) { 99999, 99999, 99999 };
-        }
-    }
-    return zox_tst_coop_frames >= 70;
-}
-
-void zox_tst_coop_skybox_check(ecs* world) {
-    const entity skybox = zox_valid(local_game) ? zox_get_link(world, local_game, Skybox) : 0;
-    zox_tst_check(zox_valid(skybox), "no skybox");
-    if (zox_valid(skybox)) {
-        zox_tst_check(zox_has(skybox, RenderAtCamera), "the skybox isn't drawn round each camera");
-    }
-    zox_tst_check(main_cameras_count == 2, "[%i] main cameras, expected 2", main_cameras_count);
-    if (main_cameras_count < 2 || !zox_valid(main_cameras[0]) || !zox_valid(main_cameras[1])) {
-        return;
-    }
-    const float3 a = zox_getv(main_cameras[0], Position3D);
-    const float3 b = zox_getv(main_cameras[1], Position3D);
-    zox_log("[tst] cameras at [%.1fx%.1fx%.1f] and [%.1fx%.1fx%.1f], [%.1f] apart", a.x, a.y, a.z, b.x, b.y, b.z, float3_distance(a, b));
-    zox_tst_check(float3_distance(a, b) > 1, "the players' cameras are [%.2f] apart, the test can't tell their skyboxes apart",
-        float3_distance(a, b));
-    for (int i = 0; i < 2; i++) {
-        const float3 camera = zox_getv(main_cameras[i], Position3D);
-        const float3 drawn = render_at_camera_drawn[i];
-        // the camera moves a little between its draw and now (head bob)
-        zox_tst_check(float3_distance(camera, drawn) < 0.5f, "camera [%i]'s skybox drawn at [%.1fx%.1fx%.1f], [%.1f] from it",
-            i + 1, drawn.x, drawn.y, drawn.z, float3_distance(camera, drawn));
-    }
-}
-
 // tst: coop_homes, a new game with two players: they spawn in the same town, each in front of their own home's door
 //  - each picked a random region and town, so they started far apart; a home each (player_town_finder_system)
 //  - a whole world (towns aren't in the test level), seed zox_tst_seed
@@ -253,8 +210,6 @@ void zox_tst_coop_billboards_check(ecs* world) {
 
 void zox_tsts_coop(ecs* world) {
     (void) world;
-    zox_tst_add("coop_skybox", zox_tst_coop_skybox_ready, zox_tst_coop_skybox_check, 120);
-    zox_tst_set_setup("coop_skybox", zox_tst_coop_level_setup, 0);
     zox_tst_add("coop_block_crack", zox_tst_coop_block_crack_ready, zox_tst_coop_block_crack_check, 120);
     zox_tst_set_setup("coop_block_crack", zox_tst_coop_level_setup, 0);
     zox_tst_add("coop_pause", zox_tst_coop_pause_ready, zox_tst_coop_pause_check, 120);

@@ -1,6 +1,10 @@
 # Done
 
 ## 2026-11-30
+-x coop_skybox uses two direct-screen cameras and one real skybox, eight units apart, without a game, players,
+  characters, canvases, terrain or render textures. It waits for gpu readiness and both real draws instead of fixed
+  frame delays, checks each position within 0.01, and leaves player/camera lifecycle to split_screen. Five of five,
+  Vulkan and split_screen pass; forcing both draws to the first camera fails the second by exactly eight units
 -x stream_seams uses explicit block and texture fixtures and 27 manual chunks, no realm or terrain generation: 573
   exact settled borders across full, mixed LOD on x, y and z, overlapping swaps, unload and late replacement, vertical
   edits and a liquid border, 90 between lods. Under 1s on cpu and gpu meshing, 5 of 5 at 4 cores; emptying one built
