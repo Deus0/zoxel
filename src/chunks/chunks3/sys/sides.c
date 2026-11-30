@@ -148,7 +148,7 @@ static inline void chunk_meshes_rebuild(ecs* world, entity chunk) {
 
 // a chunk unloaded from its parent (its ChunkLinks): its neighbours now border the edge, their links to it cleared and
 //  their old faces against it rebuilt, it's taken from the links and deleted. A column at once (streaming,
-//  tunk_unload_system) skips up and down, those go with it; one alone (tst lod_stream_borders) its six
+//  tunk_unload_system) skips up and down, those go with it; one alone (tst lod_light_flash) its six
 static inline void chunk3_unload(ecs* world, entity chunk, ChunkLinks* links, int3 position, byte column) {
     const ChunkNeighbors* neighbors = zox_get(chunk, ChunkNeighbors);
     for (byte d = 0; d < chunk_neighbors_length; d++) {

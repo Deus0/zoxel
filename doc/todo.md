@@ -98,12 +98,9 @@ section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what
   of the chunk over changed and the one under's mesh never followed. Passes with all cores
 - a lod swap waiting on the lights round it (chunk_mesh_ready) lets its old mesh build again meanwhile
   (chunk_mesh_hold_system, for holes beside it): relit from the chunk's finer lights it's lighter, its swap's light
-  come early (tst lod_light_flash counts it apart). Rebuilding the old lod mid swap is wasted work too
-- tst lod_light_flash on vulkan: [11] faces dark then lit 1 run in 1 (2026-11-30; gl 8 of 8 since the swaps wait on
+  come early (tst lod_light_flash_world counts it apart). Rebuilding the old lod mid swap is wasted work too
+- tst lod_light_flash_world on vulkan: [11] faces dark then lit 1 run in 1 (2026-11-30; gl 8 of 8 since the swaps wait on
   the lights round them), i.e. chunk [3x1x-2] dir [3] [195] to [255] after [17] frames; it flaked before too
-- tst lod_stream_borders doesn't fail with chunk_mesh_ready's light waits taken out (2026-11-30): in its busy stream a
-  mesh shown before its lights is lit later as neighbours change too, excused; a check of its cause (as lod_light_flash's
-  baked count) would catch it
 - tst lod_swap: a hole 1 run in 10 (2026-11-30, gl): a material's mesh at depth 1 shown with no faces as it rebuilt,
   swapped to from depth 4 (306 faces)
 - game test npc_talk: the fake mouse's right button (zox_tst_mouse_right) never sets TriggerActionB while playing

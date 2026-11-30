@@ -1,6 +1,11 @@
 # Done
 
 ## 2026-11-30
+-x lod_light_flash uses the 27-chunk manual stream fixture instead of a far-16 walk: adjacent refinements, unload and
+  replacement, coarsening and overlapping swaps, faces watched through the script, no baked-dark meshes or settled
+  chunks dark under sunlit air, and a direct neighbour-relighting swap-wait check. 26 checks in ~2.6s, 5 of 5 at 4
+  cores, Vulkan; the old walk stays lod_light_flash_world, a game test. Removing the swap wait fails its direct check;
+  bypassing the gpu grid's light wait caught 145 early bakes and 2 face flashes
 -x coop_skybox uses two direct-screen cameras and one real skybox, eight units apart, without a game, players,
   characters, canvases, terrain or render textures. It waits for gpu readiness and both real draws instead of fixed
   frame delays, checks each position within 0.01, and leaves player/camera lifecycle to split_screen. Five of five,

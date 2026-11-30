@@ -21,7 +21,7 @@
 //    generated fine from the start and that never happens (its dark flashes weren't seen there)
 #define zox_tst_cmf_slots 32768     // a power of two, chunks and their materials
 float zox_tst_cmf_speed = 1.5f;     // chunks a second (zox_tst_flicker_speed)
-byte zox_tst_cmf_lights_only = 0;   // lod_light_flash: its lights alone, no seam checks (they're slow, and fail apart)
+byte zox_tst_cmf_lights_only = 0;   // lod_light_flash_world: its lights alone, no seam checks (they're slow, and fail apart)
 #define zox_tst_cmf_logs 40
 
 typedef struct {
@@ -74,7 +74,7 @@ int zox_tst_cmf_face_flashes = 0, zox_tst_cmf_face_late = 0, zox_tst_cmf_faces_s
 //  lit after a chunk beside them drew another lod or its voxels (since they were drawn), the world round them changed
 //  and their light with it: a coarser neighbour's coarse solids shaded its border's corners, finer they're lit as it
 //  is, or light comes in where it opened, frames later as sides rebuild and relight (the meshers' budgets: tst
-//  lod_stream_borders). Lit with nothing round them changed since is a flash, as is one drawn while the lights round
+//  lod_light_flash). Lit with nothing round them changed since is a flash, as is one drawn while the lights round
 //  it settled (zox_chunk_lights_settling): drawn before their lights were. A lod drawn over its chunk's finer voxels
 //  (its swap waiting on the lights round it) relit from them is its swap's light come early, counted apart
 typedef struct {
@@ -250,41 +250,6 @@ static inline uint zox_tst_cmf_mesh_faces(ecs* world, entity mesh, byte* partial
     zox_tst_cmf_last_room = room;
     const uint faces = indices / 6;
     return faces < room ? faces : room;
-}
-
-// a chunk whose lights are all dark with sunlight right above air in it (sunlit air on the bottom of the chunk above,
-//  over air at its top): its lights cleared and never lit again
-static inline byte zox_tst_cmf_unlit_under_sun(ecs* world, entity chunk) {
-    const LightOctree* lights = zox_get(chunk, LightOctree);
-    if (has_children_LightOctree(lights) || lights->value > darklight) {
-        return 0;
-    }
-    const entity above = zox_get(chunk, ChunkNeighbors)->value[direction_up];
-    if (!zox_valid(above) || !zox_has(above, LightOctree)) {
-        return 0;
-    }
-    const LightOctree* above_lights = zox_get(above, LightOctree);
-    const VoxelNode* above_voxels = zox_get(above, VoxelNode);
-    const byte depth = zox_getv(above, NodeDepth);
-    const int size = octree_size(depth);
-    // and air under it here, its top voxel (a sunbeam lands on it): sunlight over solid ground lights nothing below
-    const VoxelNode* voxels = zox_get(chunk, VoxelNode);
-    const byte my_depth = zox_getv(chunk, NodeDepth);
-    const int my_size = octree_size(my_depth);
-    for (int x = 0; x < size; x++) {
-        for (int z = 0; z < size; z++) {
-            const byte3 at = { x, 0, z };
-            if (getv_VoxelNode(above_voxels, depth, at) || getv_LightOctree(above_lights, depth, at) < sunlight) {
-                continue;
-            }
-            const int mx = my_depth >= depth ? x << (my_depth - depth) : x >> (depth - my_depth);
-            const int mz = my_depth >= depth ? z << (my_depth - depth) : z >> (depth - my_depth);
-            if (!getv_VoxelNode(voxels, my_depth, (byte3) { mx, my_size - 1, mz })) {
-                return 1;
-            }
-        }
-    }
-    return 0;
 }
 
 // its light tree in its middle column, the cell over its ground at each depth (the light its meshes read there)
@@ -583,7 +548,7 @@ static inline void zox_tst_cmf_frame(ecs* world, entity terrain) {
                             //  again), what showed as lights flashing; others are lods' shapes (a coarse cell, one light)
                             const float darker = fminf(light, lit->light), brighter = fmaxf(light, lit->light);
                             zox_tst_cmf_dark_steps += darker <= darklight * 2 && brighter >= darker * 3 &&
-                                zox_tst_cmf_unlit_under_sun(world, chunk);
+                                zox_tst_unlit_under_sun(world, chunk);
                             static int logged_steps = 0;
                             if (logged_steps++ < 14) {
                                 const int3 p = zox_getv(chunk, ChunkPosition);
@@ -817,22 +782,22 @@ void zox_tst_chunk_mesh_flicker_check(ecs* world) {
         s->missing, zox_tst_cmf_seam_frames, s->missing_lod);
 }
 
-// tst: lod_light_flash, chunk_mesh_flicker's walk for its lights alone, as a player flies (far 16, tst.sh, at 3 chunks
+// tst: lod_light_flash_world, chunk_mesh_flicker's walk for its lights alone, as a player flies (far 16, tst.sh, at 3 chunks
 //  a second, gpu meshing): far chunks generated coarse grow finer as it comes (their voxels again, their lights cleared)
 //  - checks the drawn faces for rapid darkening and recovery or rapid brightening. Unloading a neighbour
 //    used to replace its shade with full sunlight on upward faces at the stream boundary.
 //  - also checks for grids baked while their light sources settle and for a never-lit LOD.
 //  - gpu meshing on (its setup), any backend: the count is the mesher's own (the flash was seen on vulkan)
 //  - at medium it never happens (every chunk's generated fine from the start): it's far 16 or nothing
-void zox_tst_lod_light_flash_setup() {
+void zox_tst_lod_light_flash_world_setup() {
     zox_tst_cmf_lights_only = 1;
     zox_tst_cmf_speed = 3;
     zox_chunks3_gpu_meshing = 1;
 }
 
-void zox_tst_lod_light_flash_check(ecs* world) {
+void zox_tst_lod_light_flash_world_check(ecs* world) {
     (void) world;
-    zox_log("[tst] [metric] lod_light_flash frames [%i] moving [%i], lod swaps seen [%i], faces [%i]: [%i] shown dark then lit, [%i] flashed dark and back, dips [%i], lods never lit [%i]",
+    zox_log("[tst] [metric] lod_light_flash_world frames [%i] moving [%i], lod swaps seen [%i], faces [%i]: [%i] shown dark then lit, [%i] flashed dark and back, dips [%i], lods never lit [%i]",
         zox_tst_cmf_frames, zox_tst_cmf_moving_frames, zox_tst_cmf_swaps, zox_tst_cmf_faces_seen, zox_tst_cmf_face_late,
         zox_tst_cmf_face_flashes, zox_tst_cmf_dips, zox_tst_cmf_dark_steps);
     const float3 at = zox_valid(zox_tst_cmf_streamer) ? zox_getv(zox_tst_cmf_streamer, Position3D) : float3_zero;
@@ -849,8 +814,8 @@ void zox_tst_lod_light_flash_check(ecs* world) {
     zox_tst_check(zox_tst_cmf_faces_seen > 10000, "only [%i] faces read, too few to tell", zox_tst_cmf_faces_seen);
     // its cause, not its look: a shown mesh's lights baked while the lights round it settled (deterministic: the faces'
     //  light as drawn, logged above, moved with timing, light arriving later counted with the flashes)
-    zox_log("[tst] [metric] lod_light_flash shown meshes baked as the lights round them settled [%u]", zox_chunk_gpu_meshes_baked_dark);
-    zox_log("[tst] [metric] lod_light_flash [%i] faces lit as a lod round them changed, [%i] as an old lod over finer voxels relit (not flashes)",
+    zox_log("[tst] [metric] lod_light_flash_world shown meshes baked as the lights round them settled [%u]", zox_chunk_gpu_meshes_baked_dark);
+    zox_log("[tst] [metric] lod_light_flash_world [%i] faces lit as a lod round them changed, [%i] as an old lod over finer voxels relit (not flashes)",
         zox_tst_cmf_face_relod, zox_tst_cmf_face_old_lod);
     zox_tst_check(!zox_tst_cmf_face_flashes, "[%i] faces flashed dark and back", zox_tst_cmf_face_flashes);
     zox_tst_check(!zox_tst_cmf_face_late, "[%i] faces showed dark then lit", zox_tst_cmf_face_late);
@@ -860,8 +825,9 @@ void zox_tst_lod_light_flash_check(ecs* world) {
 }
 
 void zox_tsts_chunk_mesh_flicker(ecs* world) {
-    zox_tst_add("lod_light_flash", zox_tst_chunk_mesh_flicker_ready, zox_tst_lod_light_flash_check, 600);
-    zox_tst_set_setup("lod_light_flash", zox_tst_lod_light_flash_setup, 1);
+    zox_tst_add("lod_light_flash_world", zox_tst_chunk_mesh_flicker_ready, zox_tst_lod_light_flash_world_check, 600);
+    zox_tst_set_setup("lod_light_flash_world", zox_tst_lod_light_flash_world_setup, 1);
+    zox_tst_set_game("lod_light_flash_world");
     (void) world;
     zox_tst_add("chunk_mesh_flicker", zox_tst_chunk_mesh_flicker_ready, zox_tst_chunk_mesh_flicker_check, 240);
     zox_tst_set_setup("chunk_mesh_flicker", NULL, 1);

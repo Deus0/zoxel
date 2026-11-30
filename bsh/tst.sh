@@ -232,7 +232,7 @@ fi
 # tests that need more terrain than --tiny (i.e. far lods to compare), the later --medium wins
 medium_tests=(lod_chunk_lights lod_swap stream_seams_world chunk_mesh_flicker landfill_refine)
 # tests that need the game's far lods (far chunks generated coarse, grown finer as the stream comes: lights cleared)
-far_tests=(lod_light_flash)
+far_tests=(lod_light_flash_world)
 # performance tests: alone they run at far 8 (their measuring scale: not --tiny, whose numbers aren't the game's, the
 #   far lods are most of the terrain; far 16 is too slow for a debug build's step limits, pass it with --release), in a
 #   full run (all) a quick smoke run at tiny; a size passed (--far 16) wins

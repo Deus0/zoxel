@@ -23,6 +23,40 @@ static inline byte zox_tst_box_shell(byte3 min, byte3 max, byte3 p) {
     return p.x == min.x || p.x == max.x || p.y == min.y || p.y == max.y || p.z == min.z || p.z == max.z;
 }
 
+// a chunk whose lights are all dark with sunlight right above air in it (sunlit air on the bottom of the chunk above,
+// over air at its top): its lights cleared and never lit again
+static inline byte zox_tst_unlit_under_sun(ecs* world, entity chunk) {
+    const LightOctree* lights = zox_get(chunk, LightOctree);
+    if (has_children_LightOctree(lights) || lights->value > darklight) {
+        return 0;
+    }
+    const entity above = zox_get(chunk, ChunkNeighbors)->value[direction_up];
+    if (!zox_valid(above) || !zox_has(above, LightOctree)) {
+        return 0;
+    }
+    const LightOctree* above_lights = zox_get(above, LightOctree);
+    const VoxelNode* above_voxels = zox_get(above, VoxelNode);
+    const byte depth = zox_getv(above, NodeDepth);
+    const int size = octree_size(depth);
+    const VoxelNode* voxels = zox_get(chunk, VoxelNode);
+    const byte my_depth = zox_getv(chunk, NodeDepth);
+    const int my_size = octree_size(my_depth);
+    for (int x = 0; x < size; x++) {
+        for (int z = 0; z < size; z++) {
+            const byte3 at = { x, 0, z };
+            if (getv_VoxelNode(above_voxels, depth, at) || getv_LightOctree(above_lights, depth, at) < sunlight) {
+                continue;
+            }
+            const int mx = my_depth >= depth ? x << (my_depth - depth) : x >> (depth - my_depth);
+            const int mz = my_depth >= depth ? z << (my_depth - depth) : z >> (depth - my_depth);
+            if (!getv_VoxelNode(voxels, my_depth, (byte3) { mx, my_size - 1, mz })) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
 // a hollow box of value into a chunk: generated (straight into its voxels as a town's walls are, set_clean_VoxelNode,
 //  no edit: nothing darkened or relit) or else an edit (its VoxelNodeQueue, as a player builds)
 static inline void zox_tst_box_write(ecs* world, entity chunk, byte3 min, byte3 max, byte value, byte generated) {
@@ -104,7 +138,7 @@ typedef void (*zox_tst_mesh_face_fun)(ecs* world, entity terrain, const zox_tst_
 // each face of one of a chunk's meshes, read from what's drawn: gpu its vertex buffer and its vertex lights (a uint
 //  the sky's 4 corners, then blocks'), cpu its vertices and colours (r the sky's, g blocks'); corners in full detail
 //  voxels (the terrain's depth) whatever its lod; returns the faces read. A mesh mid swap too (the one drawn, its depth
-//  not its chunk's yet: tst lod_stream_borders)
+//  not its chunk's yet: tst lod_light_flash)
 static inline int zox_tst_mesh_faces(ecs* world, entity terrain, entity chunk, entity mesh, zox_tst_mesh_face_fun fun, void* data) {
     const byte depth = zox_getv(terrain, NodeDepth);
     const int side = octree_size(depth);

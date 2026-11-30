@@ -12,7 +12,7 @@ static inline byte chunk_mesh_held(ecs* world, entity chunk) {
 
 // built, on the gpu, lit and its colours on the gpu too (an unlit one drew dark for a frame), and for a lod's change
 //  the lights round it settled too: a neighbour regenerating clears its lights, a mesh lit beside it read them dark at
-//  its border, shown then lit (tst lod_stream_borders), the old lod draws meanwhile; they never wait on this swap, so it
+//  its border, shown then lit (tst lod_light_flash), the old lod draws meanwhile; they never wait on this swap, so it
 //  can't lock. A material new at the depth its chunk draws (an edit's: water placed, a block built) shows once built
 //  and coloured as an edit's rebuild does: waiting on lights, flowing water relighting its chunk kept it hidden (tst
 //  water_flow, ci)

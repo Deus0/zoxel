@@ -13,18 +13,19 @@
 //  - lod_refine_borders: its chunks generated coarse (two depths under full) and refined, their voxels generated again
 //    finer (the test generating them, from the same heights, as landfill would) and relit: as far chunks grow finer as
 //    a player comes; lod_refine_overlap the same, overlapping from the start (refines beside refines)
-//  - lod_stream_borders: generated coarse, then as a stream moves: refines, a column unloaded (chunk3_unload) and one
-//    spawned past the other side (generated coarse), coarsening, each a frame or a few apart; settled its borders
-//    watertight; no flash: after its last action, a face 40 lighter than it was drawn at, first or since (drawn dark
-//    then lit, or dark a while and back: its darkest corner, lod_light_flash's),
-//    read from what's drawn (light_helpers.c, the gpu's read back, or cpu arrays once uploaded). Unless a chunk round
-//    it (its 26, not its own) drew differently since it was drawn: the world round it changed, its light with it (a
-//    coarser neighbour draws coarse solids at the border, its corners shaded by them, finer they're lit as it is; or
-//    light comes in where it opened), a frame or more after as its sides rebuild and relight. Lit with nothing round it
-//    changed since is a flash, as is one drawn while the lights round it settled (zox_chunk_lights_settling, as the
-//    frame before its chunk drew it ended: a swap shown settled, a neighbour regenerating from later that frame, isn't;
-//    nor is it read till uploaded, a frame or more on): drawn before its lights were
-//  - run: bash bsh/tst.sh lod_swap_borders (lod_refine_borders, lod_refine_overlap, lod_stream_borders; --vulkan for
+//  - lod_light_flash: generated coarse, then as a stream moves: adjacent refinements, a column unloaded
+//    (chunk3_unload) and one spawned past the other side (generated coarse), coarsening, each a frame or a few apart;
+//    settled its borders watertight. Through the script, no face 40 lighter than it was drawn at, first or since (drawn
+//    dark then lit, or dark a while and back: its darkest corner), read from what's drawn (light_helpers.c, the gpu's
+//    read back, or cpu arrays once uploaded). Unless a chunk round it (its 26, not its own) drew differently since it
+//    was drawn: the world round it changed, its light with it (a coarser neighbour draws coarse solids at the border,
+//    its corners shaded by them, finer they're lit as it is; or light comes in where it opened), a frame or more after
+//    as its sides rebuild and relight. Lit with nothing round it changed since is a flash, as is one drawn while the
+//    lights round it settled (zox_chunk_lights_settling, as the frame before its chunk drew it ended).
+//  - its cause too: no shown mesh baked while those lights settled, no settled chunk dark under sunlit air, and a direct
+//    chunk_mesh_ready check that a ready lod cannot swap while only its neighbour relights. Each action must change
+//    chunks, and faces must be read from all three final columns (no arbitrary total face count).
+//  - run: bash bsh/tst.sh lod_swap_borders (lod_refine_borders, lod_refine_overlap, lod_light_flash; --vulkan for
 //    gpu meshing)
 #define zox_tst_lsb_steps 6
 #define zox_tst_lsb_chunks 27
@@ -32,11 +33,16 @@ byte zox_tst_lsb_stage = 0;
 byte zox_tst_lsb_refine = 0;            // generated coarse, refined: voxels generated again finer
 byte zox_tst_lsb_overlap_first = 0;     // straight to the overlapping swaps
 byte zox_tst_lsb_solid = 0;             // the solid block it fills with
-byte zox_tst_lsb_stream = 0;            // lod_stream_borders: its stream script after the first settle
+byte zox_tst_lsb_stream = 0;            // lod_light_flash: its stream script after the first settle
 #define zox_tst_lsb_actions 6
 static const int zox_tst_lsb_action_frames[zox_tst_lsb_actions] = { 2, 1, 3, 1, 2, 5 };
 int zox_tst_lsb_action = 0, zox_tst_lsb_dips = 0;
-// faces drawn after the script's last action, by where they are: the light each was first drawn at and is now, and
+int zox_tst_lsb_action_counts[zox_tst_lsb_actions];
+int zox_tst_lsb_column_faces[3];
+uint zox_tst_lsb_baked_start = 0;
+int zox_tst_lsb_unlit = 0;
+byte zox_tst_lsb_wait_checked = 0;
+// faces drawn through the stream script, by where they are: the light each was first drawn at and is now, and whether
 //  whether it rose 40 with no lod changing round it
 #define zox_tst_lsb_faces 65536    // a power of two, over twice the faces drawn
 typedef struct {
@@ -145,9 +151,11 @@ void zox_tst_lod_refine_borders_setup() {
     zox_tst_chunks_depth = zox_tst_lsb_coarse;
 }
 
-void zox_tst_lod_stream_borders_setup() {
+void zox_tst_lod_light_flash_setup() {
     zox_tst_lod_refine_borders_setup();
     zox_tst_lsb_stream = 1;
+    zox_chunks3_gpu_meshing = 1;
+    zox_tst_lsb_baked_start = zox_chunk_gpu_meshes_baked_dark;
 }
 
 // a drawn face kept by where it is (its chunk, its centre and its mesh's depth): first light, then its light each
@@ -181,6 +189,9 @@ static void zox_tst_lsb_face_seen(ecs* world, entity terrain, const zox_tst_mesh
             slot->early = zox_tst_lsb_frame_count - before < zox_tst_lsb_history &&
                 zox_tst_lsb_settling[chunk][before % zox_tst_lsb_history];
             zox_tst_lsb_tracked++;
+            if (slot->chunk.x >= 0 && slot->chunk.x <= 2) {
+                zox_tst_lsb_column_faces[slot->chunk.x]++;
+            }
             return;
         }
         if (slot->key == key) {
@@ -207,6 +218,11 @@ static void zox_tst_lsb_face_seen(ecs* world, entity terrain, const zox_tst_mesh
 
 // every chunk's drawn mesh's faces (mid swap the old lod's, its depth not the chunk's yet), as drawn
 static inline void zox_tst_lsb_faces_seen(ecs* world) {
+    for (int i = 0; i < zox_tst_lsb_chunks; i++) {
+        const entity chunk = zox_tst_lsb_chunk[i];
+        zox_tst_lsb_settling[i][zox_tst_lsb_frame_count % zox_tst_lsb_history] =
+            zox_valid(chunk) && zox_chunk_lights_settling(world, chunk);
+    }
     // which chunks are round which (a column unloaded, one spawned in its slots)
     for (int i = 0; i < zox_tst_lsb_chunks; i++) for (int j = 0; j < zox_tst_lsb_chunks; j++) {
         const entity a = zox_tst_lsb_chunk[i], b = zox_tst_lsb_chunk[j];
@@ -227,7 +243,8 @@ static inline void zox_tst_lsb_faces_seen(ecs* world) {
 }
 
 // a column of chunks to a depth, as streaming swaps them
-static inline void zox_tst_lsb_column_depth(ecs* world, int column, byte depth) {
+static inline int zox_tst_lsb_column_depth(ecs* world, int column, byte depth) {
+    int changed = 0;
     for (int i = 0; i < zox_tst_lsb_chunks; i++) {
         const entity chunk = zox_tst_lsb_chunk[i];
         if (!zox_valid(chunk) || zox_getv(chunk, ChunkPosition).x != column || zox_getv(chunk, RenderDepth) == depth) {
@@ -236,15 +253,22 @@ static inline void zox_tst_lsb_column_depth(ecs* world, int column, byte depth) 
         zox_setv(chunk, RenderDepth, depth);
         chunk_neighbors_rebuild_sides(world, chunk);
         zox_setv(chunk, ChunkLodDirty, zox_chunk_lod_dirty_start);
+        changed++;
     }
+    return changed;
 }
 
-// the stream script: refine x 0, unload x -1, spawn x 2 (generated coarse), refine x 1, coarsen x 0, refine x 2
+// the stream script: refine x 0; refine x 1 and unload x -1 together; spawn x 2 coarse, coarsen x 1 then x 0,
+// refine x 2. The first two actions overlap refinements beside each other.
 static inline void zox_tst_lsb_stream_action(ecs* world, entity parent, int action) {
     const byte full = terrain_depth;
+    int changed = 0;
     if (action == 0) {
-        zox_tst_lsb_column_depth(world, 0, full);
+        changed = zox_tst_lsb_column_depth(world, 0, full);
     } else if (action == 1 || action == 2) {
+        if (action == 1) {
+            changed += zox_tst_lsb_column_depth(world, 1, full);
+        }
         ChunkLinks* links = zox_get_mut(parent, ChunkLinks);
         for (int i = 0; i < zox_tst_lsb_chunks; i++) {
             const entity chunk = zox_tst_lsb_chunk[i];
@@ -255,6 +279,7 @@ static inline void zox_tst_lsb_stream_action(ecs* world, entity parent, int acti
             if (action == 1) {
                 chunk3_unload(world, chunk, links, p, 0);
                 zox_tst_lsb_drew[i] = 0;
+                changed++;
             }
         }
         if (action == 2) {
@@ -275,15 +300,17 @@ static inline void zox_tst_lsb_stream_action(ecs* world, entity parent, int acti
                 zox_tst_lsb_chunk[i] = chunk;
                 zox_tst_lsb_drew[i] = 0;
                 zox_tst_lsb_generate(world, chunk, zox_tst_lsb_solid);
+                changed++;
             }
         }
     } else if (action == 3) {
-        zox_tst_lsb_column_depth(world, 1, full - 1);
+        changed = zox_tst_lsb_column_depth(world, 1, full - 1);
     } else if (action == 4) {
-        zox_tst_lsb_column_depth(world, 0, full - 1);
+        changed = zox_tst_lsb_column_depth(world, 0, full - 1);
     } else {
-        zox_tst_lsb_column_depth(world, 2, full);
+        changed = zox_tst_lsb_column_depth(world, 2, full);
     }
+    zox_tst_lsb_action_counts[action] = changed;
 }
 
 void zox_tst_lod_refine_overlap_setup() {
@@ -358,6 +385,32 @@ static inline void zox_tst_lsb_frame(ecs* world) {
     }
 }
 
+static inline void zox_tst_lsb_light_wait_check(ecs* world) {
+    if (zox_tst_lsb_wait_checked) {
+        return;
+    }
+    for (int i = 0; i < zox_tst_lsb_chunks; i++) {
+        const entity chunk = zox_tst_lsb_chunk[i];
+        const entity mesh = zox_valid(chunk) ? zox_tst_ls_drawn(world, chunk) : 0;
+        const entity above = zox_valid(chunk) ? zox_get(chunk, ChunkNeighbors)->value[direction_up] : 0;
+        if (!mesh || !zox_valid(above)) {
+            continue;
+        }
+        const byte ready_before = chunk_mesh_ready(world, chunk, mesh, 1);
+        const byte dirty = zox_getv(above, LightOctreeDirty);
+        zox_setv(above, LightOctreeDirty, 1);
+        const byte own_busy = zox_chunk_lighting_busy(world, chunk);
+        const byte settling = zox_chunk_lights_settling(world, chunk);
+        const byte ready = chunk_mesh_ready(world, chunk, mesh, 1);
+        zox_setv(above, LightOctreeDirty, dirty);
+        zox_tst_check(ready_before && !own_busy && settling, "the light-wait fixture couldn't isolate a neighbour relighting");
+        zox_tst_check(!ready, "an lod swap is ready while a neighbouring chunk relights");
+        zox_tst_lsb_wait_checked = 1;
+        return;
+    }
+    zox_tst_check(0, "no settled mesh and neighbour for the light-wait check");
+}
+
 byte zox_tst_lod_swap_borders_ready(ecs* world) {
     zox_tst_lsb_frames++;
     zox_tst_lsb_frame_count++;
@@ -366,8 +419,8 @@ byte zox_tst_lod_swap_borders_ready(ecs* world) {
     if (zox_tst_lsb_stage >= 2) {
         zox_tst_lsb_frame(world);
     }
-    // after the stream script's last action, nothing changing: each face's light as drawn
-    if (zox_tst_lsb_stage == 7) {
+    // throughout the stream script: each face's light as drawn, including early swaps beside refinements
+    if (zox_tst_lsb_stream && zox_tst_lsb_stage >= 6) {
         zox_tst_lsb_faces_seen(world);
     }
     if (zox_tst_lsb_refine && zox_tst_lsb_stage >= 1) {
@@ -443,6 +496,9 @@ byte zox_tst_lod_swap_borders_ready(ecs* world) {
     if (zox_tst_lsb_settled < 3) {
         return 0;
     }
+    if (zox_tst_lsb_stream) {
+        zox_tst_lsb_light_wait_check(world);
+    }
     if (zox_tst_lsb_stage == 1) {
         // the surface built: from here every frame is watched
         zox_tst_lsb_stage = 2;
@@ -451,6 +507,16 @@ byte zox_tst_lod_swap_borders_ready(ecs* world) {
             // straight to overlapping once this first (all coarse) is checked, as the last step's would be
             zox_tst_lsb_checked = zox_tst_lsb_steps - 1;
             zox_tst_lsb_step = zox_tst_lsb_steps - 1;
+        }
+    }
+    if (zox_tst_lsb_stream) {
+        for (int i = 0; i < zox_tst_lsb_chunks; i++) {
+            const entity chunk = zox_tst_lsb_chunk[i];
+            if (zox_valid(chunk) && zox_tst_unlit_under_sun(world, chunk)) {
+                const int3 at = zox_getv(chunk, ChunkPosition);
+                zox_tst_lsb_unlit++;
+                zox_log("[tst] lod_light_flash: chunk [%i %i %i] settled dark under sunlit air", at.x, at.y, at.z);
+            }
         }
     }
     zox_tst_seam_reset();
@@ -512,9 +578,20 @@ void zox_tst_lod_swap_borders_check(ecs* world) {
     zox_tst_check(zox_tst_lsb_checked >= checks, "it stopped at check [%i] of [%i] (stage [%i])", zox_tst_lsb_checked,
         checks, zox_tst_lsb_stage);
     if (zox_tst_lsb_stream) {
-        zox_log("[tst] [metric] lod_stream_borders [%i] faces watched, [%i] 40 lighter as a lod round them changed",
+        zox_log("[tst] [metric] lod_light_flash [%i] faces watched, [%i] 40 lighter as a lod round them changed",
             zox_tst_lsb_tracked, zox_tst_lsb_relods);
         zox_tst_check(zox_tst_lsb_tracked > 0, "no faces were read from what's drawn, no flash was looked for");
+        for (int i = 0; i < zox_tst_lsb_actions; i++) {
+            zox_tst_check(zox_tst_lsb_action_counts[i] > 0, "stream action [%i] changed no chunks", i);
+        }
+        for (int i = 0; i < 3; i++) {
+            zox_tst_check(zox_tst_lsb_column_faces[i] > 0, "no drawn faces tracked in stream column [%i]", i);
+        }
+        const uint baked = zox_chunk_gpu_meshes_baked_dark - zox_tst_lsb_baked_start;
+        zox_log("[tst] [metric] lod_light_flash [%u] meshes baked while their lights settled, [%i] never lit under sunlight",
+            baked, zox_tst_lsb_unlit);
+        zox_tst_check(!baked, "[%u] shown meshes baked their lights while the lights round them settled", baked);
+        zox_tst_check(!zox_tst_lsb_unlit, "[%i] settled chunks never lit under sunlight", zox_tst_lsb_unlit);
     }
     zox_tst_check(!zox_tst_lsb_dips, "[%i] faces flashed: drawn, then 40 lighter, no lod changing round them", zox_tst_lsb_dips);
     // the checks it made: overlapping first skips the settled steps but the first
