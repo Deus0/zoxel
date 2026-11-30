@@ -163,6 +163,9 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
             return 0;
         }
         zox_tst_waiting = "the player to respawn";
+        if (zox_getv(player, PlayerState) == zox_player_state_respawning && zox_getv(player, PlayerStateTimer)) {
+            zox_setv(player, PlayerStateTimer, zox_current_time - 16);
+        }
         if (zox_getv(player, PlayerState) != zox_player_state_playing || !zox_valid(character) ||
             character == zox_tst_navinv_dead || zox_has(character, Dead)) {
             return 0;
@@ -230,11 +233,17 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
                     const int4 t = get_element_pointer_bounds(world, &viewport, tooltip, zox_getv(tooltip, Position2), zox_getv(tooltip, LayoutSize));
                     const int4 b = get_element_pointer_bounds(world, &viewport, icon, zox_getv(icon, Position2), zox_getv(icon, LayoutSize));
                     zox_tst_navinv_tip_off = (int2) { t.y - b.y, t.w - b.z };
+                    zox_tst_check(abs(zox_tst_navinv_tip_off.x) <= viewport.size.x / 4 &&
+                        zox_tst_navinv_tip_off.y <= 0 && zox_tst_navinv_tip_off.y >= -8,
+                        "the first tooltip is [%i %i] from its icon, past its viewport-adjusted spot",
+                        zox_tst_navinv_tip_off.x, zox_tst_navinv_tip_off.y);
                     zox_log("[tst] icon [%s] bounds [%i %i %i %i], tooltip [%i %i %i %i] disabled [%i] text [%i]",
                         zox_get_name(icon), b.x, b.y, b.z, b.w, t.x, t.y, t.z, t.w, zox_getv(tooltip, RenderDisabled),
                         text->length);
                 }
                 zox_tst_nav2_next();
+                zox_set_enabled(camera_render3_system, 0);
+                zox_set_enabled(camera_render_ui_system, 0);
             }
             return 0;
         case 4:
