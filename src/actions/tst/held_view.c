@@ -15,6 +15,7 @@ float3 zox_tst_hv_hand[zox_tst_hv_views];    // the hand's
 float3 zox_tst_hv_up[zox_tst_hv_views];      // the block's up in the camera's space
 float zox_tst_hv_size[zox_tst_hv_views];     // the block's half diagonal, its reach round its middle
 byte zox_tst_hv_measured = 0;
+byte zox_tst_hv_steady = 0;
 
 byte zox_tst_held_view_ready(ecs* world) {
     // held_item's steps: a block given, selected, raised
@@ -30,6 +31,8 @@ byte zox_tst_held_view_ready(ecs* world) {
     const entity head = zox_valid(skeleton) ? zox_get_link(world, skeleton, HeadBoneLink) : 0;
     const entity camera = zox_valid(head) ? zox_get_child_by_id(world, head, zox_id(Camera)) : 0;
     const entity hand = zox_valid(skeleton) ? zox_get_link(world, skeleton, HandBoneLink) : 0;
+    const entity shoulder = zox_valid(skeleton) ? zox_get_link(world, skeleton, ShoulderBoneLink) : 0;
+    const float weight = zox_valid(shoulder) && zox_has(shoulder, IKWeight) ? zox_getv(shoulder, IKWeight) : 0;
     const entity held = zox_valid(hand) ? zox_get_child_by_id(world, hand, zox_id(HeldAction)) : 0;
     zox_tst_progress(zox_tst_hv_view * 100 + (int) ((zox_current_time - zox_tst_hv_time) * 10));
     if (!zox_valid(camera) || !zox_valid(held)) {
@@ -41,11 +44,13 @@ byte zox_tst_held_view_ready(ecs* world) {
     }
     zox_tst_waiting = "the held block at each look";
     const float pitch = zox_tst_hv_pitches[zox_tst_hv_view] * degrees_to_radians;
-    zox_setv(camera, LocalRotation3D, euler_to_quaternion((float3) { pitch, is_camera_positive_z ? M_PI : 0, 0 }));
-    if (zox_screenshot_request[0] || zox_current_time - zox_tst_hv_time < 1.5) {
+    const float4 look = euler_to_quaternion((float3) { pitch, is_camera_positive_z ? M_PI : 0, 0 });
+    zox_setv(camera, LocalRotation3D, look);
+    const float4 world_look = quaternion_rotate(zox_getv(head, Rotation3D), look);
+    const byte view_ready = fabsf(float4_dot(world_look, zox_getv(camera, Rotation3D))) > 0.9999f;
+    if (zox_screenshot_request[0] || zox_current_time - zox_tst_hv_time < 0.1 || weight < 0.999f || !view_ready) {
         return 0;
     }
-    // measured, a screenshot taken, the next
     const float4 inverse = quaternion_inverse(zox_getv(camera, Rotation3D));
     const float3 eye = zox_getv(camera, Position3D);
     const byte v = zox_tst_hv_view;
@@ -58,15 +63,28 @@ byte zox_tst_held_view_ready(ecs* world) {
     }
     const float3 middle = float3_add(zox_getv(held, Position3D), float4_rotate_float3(zox_getv(held, Rotation3D),
         float3_scale(float3_mid(low, high), zox_getv(held, LocalScale1))));
-    zox_tst_hv_block[v] = float4_rotate_float3(inverse, float3_sub(middle, eye));
-    zox_tst_hv_size[v] = float3_length(float3_scale(float3_sub(high, low), zox_getv(held, LocalScale1))) / 2;
-    zox_tst_hv_hand[v] = float4_rotate_float3(inverse, float3_sub(bone_centre_now(world, hand), eye));
-    zox_tst_hv_up[v] = float4_rotate_float3(quaternion_rotate(inverse, zox_getv(held, Rotation3D)), float3_up);
+    const float3 block = float4_rotate_float3(inverse, float3_sub(middle, eye));
+    const float size = float3_length(float3_scale(float3_sub(high, low), zox_getv(held, LocalScale1))) / 2;
+    const float3 hand_middle = float4_rotate_float3(inverse, float3_sub(bone_centre_now(world, hand), eye));
+    const float3 up = float4_rotate_float3(quaternion_rotate(inverse, zox_getv(held, Rotation3D)), float3_up);
+    const byte steady = zox_tst_hv_steady && float3_distance(block, zox_tst_hv_block[v]) < 0.001f &&
+        float3_distance(hand_middle, zox_tst_hv_hand[v]) < 0.001f && float3_distance(up, zox_tst_hv_up[v]) < 0.001f &&
+        fabsf(size - zox_tst_hv_size[v]) < 0.001f;
+    zox_tst_hv_block[v] = block;
+    zox_tst_hv_size[v] = size;
+    zox_tst_hv_hand[v] = hand_middle;
+    zox_tst_hv_up[v] = up;
+    zox_tst_hv_steady = steady ? zox_tst_hv_steady + 1 : 1;
+    if (zox_tst_hv_steady < 3) {
+        return 0;
+    }
+    // measured, a screenshot taken, the next
     zox_tst_hv_measured |= 1 << v;
     char name[64];
     snprintf(name, sizeof(name), "held_view_%s.ppm", zox_tst_hv_names[v]);
     snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path(name));
     zox_tst_hv_view++;
+    zox_tst_hv_steady = 0;
     zox_tst_hv_time = zox_current_time;
     return 0;
 }
