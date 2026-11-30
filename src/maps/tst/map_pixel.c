@@ -13,7 +13,7 @@ int2 zox_tst_mp_drawn;
 color zox_tst_mp_before[zox_tst_mp_texels_max * zox_tst_mp_texels_max];
 int zox_tst_mp_texels = 0;
 byte zox_tst_mp_still = 0, zox_tst_mp_moved = 0, zox_tst_mp_redrawn = 0, zox_tst_mp_cleared = 0;
-int zox_tst_mp_compared = 0, zox_tst_mp_mismatched = 0, zox_tst_mp_version = 0;
+int zox_tst_mp_compared = 0, zox_tst_mp_mismatched = 0, zox_tst_mp_version = 0, zox_tst_mp_before_version = 0;
 double zox_tst_mp_draw_ms = -1;
 
 // its terrain's map version (set once a tunk's colours are first cleared)
@@ -34,6 +34,14 @@ static inline entity zox_tst_mp_find_view(ecs* world, entity e, byte depth) {
         }
     }
     return found;
+}
+
+static inline void zox_tst_mp_restart(int before, int now) {
+    zox_log("[tst] map colours changed [%i to %i] during the shift, retaking its before picture", before, now);
+    zox_tst_mp_stage = 1;
+    zox_tst_mp_frames = 0;
+    zox_tst_mp_compared = 0;
+    zox_tst_mp_mismatched = 0;
 }
 
 byte zox_tst_map_pixel_ready(ecs* world) {
@@ -62,7 +70,8 @@ byte zox_tst_map_pixel_ready(ecs* world) {
     const entity view = zox_tst_mp_view;
     if (zox_tst_mp_stage == 1) {
         zox_tst_waiting = "the minimap drawn and settled";
-        if (zox_tst_mp_frames < 90) {
+        if (zox_tst_mp_frames < 90 || zox_getv(view, MapDrawnVersion) != zox_tst_mp_maps_version(world, terrain))
+        {
             return 0;   // the land round it streamed in, its tunks made
         }
         const TextureData* data = zox_get(view, TextureData);
@@ -73,6 +82,7 @@ byte zox_tst_map_pixel_ready(ecs* world) {
         }
         memcpy(zox_tst_mp_before, data->value, data->length * sizeof(color));
         zox_tst_mp_drawn = zox_getv(view, MapDrawnAt);
+        zox_tst_mp_before_version = zox_getv(view, MapDrawnVersion);
         // a third of a block east: the same texel
         zox_tst_mp_at.x += scale / 3;
         zox_tst_mp_stage = 2;
@@ -81,6 +91,12 @@ byte zox_tst_map_pixel_ready(ecs* world) {
     }
     if (zox_tst_mp_stage == 2) {
         if (zox_tst_mp_frames < 5) {
+            return 0;
+        }
+        const int version = zox_getv(view, MapDrawnVersion);
+        if (version != zox_tst_mp_before_version) {
+            zox_tst_mp_at.x -= scale / 3;
+            zox_tst_mp_restart(zox_tst_mp_before_version, version);
             return 0;
         }
         zox_tst_mp_still = int2_equals(zox_getv(view, MapDrawnAt), zox_tst_mp_drawn);
@@ -92,6 +108,12 @@ byte zox_tst_map_pixel_ready(ecs* world) {
     }
     if (zox_tst_mp_stage == 3) {
         if (zox_tst_mp_frames < 5) {
+            return 0;
+        }
+        const int version = zox_getv(view, MapDrawnVersion);
+        if (version != zox_tst_mp_before_version) {
+            zox_tst_mp_at.x -= scale * zox_getv(view, MapBlocksPerTexel);
+            zox_tst_mp_restart(zox_tst_mp_before_version, version);
             return 0;
         }
         const int2 drawn = zox_getv(view, MapDrawnAt);
