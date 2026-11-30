@@ -1,6 +1,7 @@
 // tst: guard_pitch, the raised guard looking up and down (bones/ik/sys/swing.c, ik/sys/arm_ik.c)
-//  - raised, the first person camera pitched level, up 60, 75, 85, 89 and down 60 degrees, a second each, turned there in
-//    mouse sized steps as mouse look turns it (camera_pitch_add)
+//  - raised, the first person camera pitched level, up 60, 75, 85, 89 and down 60 degrees, turned there in
+//    mouse sized steps as mouse look turns it (camera_pitch_add); measured once that pitch and the arm's ik settle,
+//    not after a wall-clock delay that a slow frame can overrun
 //  - the head and the camera don't roll (their z): the head's right level with the body's, the camera's right level
 //  - no part of the arm (its hand, elbow, the forearm's middle) in front of the camera crosses to the left of the
 //    view's centre: the right arm stays on the right
@@ -13,7 +14,8 @@
 //  - run: bash bsh/tst.sh guard_pitch
 #define zox_tst_gp_stages 6
 const float zox_tst_gp_pitches[zox_tst_gp_stages] = { 0, 60, 85, -60, 75, 89 };   // degrees, up positive
-double zox_tst_gp_start = 0;
+int zox_tst_gp_stage = 0;
+byte zox_tst_gp_settled = 0;
 float3 zox_tst_gp_seen[zox_tst_gp_stages];     // the hand in the camera's space (it faces -z)
 float zox_tst_gp_ahead[zox_tst_gp_stages];     // the hand from the head along the body's level facing, of the reach
 float zox_tst_gp_bend[zox_tst_gp_stages];      // the elbow's w: 1 straight
@@ -40,13 +42,9 @@ byte zox_tst_guard_pitch_ready(ecs* world) {
         zox_tst_waiting = "the player's arm and first person camera";
         return 0;
     }
-    if (!zox_tst_gp_start) {
-        zox_tst_gp_start = zox_current_time;
-    }
-    const double t = zox_current_time - zox_tst_gp_start;
-    const int stage = (int) (t / 1.2);
-    zox_tst_progress(t * 10);
+    zox_tst_progress(zox_tst_gp_stage * 1000 + zox_tst_gp_settled);
     zox_getm(skeleton, RaiseShoulder)->value = 1;
+    const int stage = zox_tst_gp_stage;
     if (stage >= zox_tst_gp_stages) {
         return 1;
     }
@@ -62,9 +60,15 @@ byte zox_tst_guard_pitch_ready(ecs* world) {
         const float3 probed = float4_rotate_float3(camera_pitch_add(local, 0.01f, 89 * degrees_to_radians), (float3) { 0, 0, -1 });
         const float up_sign = probed.y > ahead.y ? 1 : -1;
         zox_setv(camera, LocalRotation3D, camera_pitch_add(local, up_sign * (pitch > now ? step : -step), 89 * degrees_to_radians));
+        zox_tst_gp_settled = 0;
+        return 0;
     }
-    zox_tst_waiting = "the guard at each pitch";
-    if (t - stage * 1.2 < 1.0) {
+    zox_tst_waiting = "the guard's arm settled at the pitch";
+    if (zox_getv(shoulder, IKWeight) < 0.999f) {
+        zox_tst_gp_settled = 0;
+        return 0;
+    }
+    if (++zox_tst_gp_settled < 4) {
         return 0;
     }
     const entity elbow = arm.bones[arm.length - 2];
@@ -98,6 +102,8 @@ byte zox_tst_guard_pitch_ready(ecs* world) {
     zox_tst_gp_palm[stage] = float4_rotate_float3(hand_seen, float3_forward);
     zox_tst_gp_thumb[stage] = float4_rotate_float3(hand_seen, (float3) { -1, 0, 0 });
     zox_tst_gp_measured |= 1 << stage;
+    zox_tst_gp_stage++;
+    zox_tst_gp_settled = 0;
     return 0;
 }
 

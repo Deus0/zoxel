@@ -27,9 +27,20 @@ static int zox_tst_overlap_compare(const void* a, const void* b) {
 }
 
 static inline void zox_tst_overlap_log(ecs* world, entity e) {
+    if (!zox_alive(e)) {
+        zox_log("[tst]   [%lu] deleted before its overlap was logged", e);
+        return;
+    }
+    const entity parent = zox_get_parent(world, e);
+    const entity instance = zox_get_link(world, e, InstanceLink);
+    const char* name = ecs_get_name(world, e);
+    const char* parent_name = zox_alive(parent) ? ecs_get_name(world, parent) : NULL;
+    const char* instance_name = zox_alive(instance) ? ecs_get_name(world, instance) : NULL;
     zox_log("[tst]   [%s] %lu parent [%s] %lu render depth [%i] disabled [%i] mesh [%s] %lu",
-        zox_getn(e), e, zox_getn(zox_get_parent(world, e)), zox_get_parent(world, e), zox_getv(e, RenderDepth), zox_getv(e, RenderDisabled), zox_getn(zox_get_link(world, e, InstanceLink)),
-        zox_get_link(world, e, InstanceLink));
+        name ? name : "unnamed", e, parent_name ? parent_name : "none", parent,
+        zox_has(e, RenderDepth) ? zox_getv(e, RenderDepth) : -1,
+        zox_has(e, RenderDisabled) ? zox_getv(e, RenderDisabled) : -1,
+        instance_name ? instance_name : "none", instance);
 }
 
 void tst_grass_overlap_system(iter* it) {

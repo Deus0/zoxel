@@ -55,24 +55,24 @@ static inline byte zox_tst_bvl_chunk_settled(ecs* world, entity chunk) {
     return 1;
 }
 
-// average light color of chunk's terrain meshes
+typedef struct {
+    double total;
+    int count;
+} zox_tst_bvl_mesh_light;
+
+static inline void zox_tst_bvl_mesh_color(ecs* world, entity terrain, const zox_tst_mesh_face* face, void* data) {
+    (void) world;
+    (void) terrain;
+    zox_tst_bvl_mesh_light* light = data;
+    light->total += face->sky;
+    light->count++;
+}
+
+// average sky light of the chunk's drawn terrain faces, on the cpu or gpu
 static inline float zox_tst_bvl_mesh_colors(ecs* world, entity chunk) {
-    double total = 0;
-    int count = 0;
-    entity it2_meshes[zox_chunk_meshes_max];
-    const uint it2_count = get_chunk_meshes(world, chunk, it2_meshes);
-    for (uint j = 0; j < it2_count; j++) {
-        const entity mesh = it2_meshes[j];
-        if (!zox_has(mesh, ChunkMesh) || !zox_has(mesh, MeshColors)) {
-            continue;
-        }
-        const MeshColors* colors = zox_get(mesh, MeshColors);
-        for (int k = 0; k < colors->length; k++) {
-            total += colors->value[k].r;
-            count++;
-        }
-    }
-    return count ? (float) (total / count) : 0;
+    zox_tst_bvl_mesh_light light = { 0 };
+    zox_tst_chunk_mesh_faces(world, local_terrain, chunk, zox_tst_bvl_mesh_color, &light);
+    return light.count ? (float) (light.total / light.count) : 0;
 }
 
 // counts settled minivoxes, and the ones whose Brightness is stale

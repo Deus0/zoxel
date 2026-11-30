@@ -247,7 +247,7 @@ aesthetic_tests=(aesthetic_town aesthetic_particles)
 #   a net port of their own (--net-port), not a game hosting on the machine
 paired_tests=(network_pair)
 net_port="${zox_tst_net_port:-23460}"
-seeded_tests=(gpu_restore_game move_feel move_feel_10fps move_feel_turn)
+seeded_tests=(gpu_restore_game move_feel move_feel_10fps move_feel_turn tables_stream)
 run_game() {
     local tst="$1"
     local log="$2"
