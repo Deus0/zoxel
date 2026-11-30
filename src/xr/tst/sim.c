@@ -12,12 +12,13 @@ int zox_tst_xr_sim_last[2] = { -1, -1 };  // the last screenshot's coloured pixe
 #define zox_tst_xr_sim_shots_max 16
 
 // the left eye's coloured pixels (the ground's, the sky's grey has none) over and under its horizon, -1 without it
-static inline void zox_tst_xr_sim_coloured(const char* path, int coloured[2]) {
+// returns an eye's pixel count, 0 without a screenshot
+static inline int zox_tst_xr_sim_coloured(const char* path, int coloured[2]) {
     coloured[0] = coloured[1] = -1;
     int2 size;
     byte* pixels = zox_tst_load_ppm(path, &size);
     if (!pixels) {
-        return;
+        return 0;
     }
     coloured[0] = coloured[1] = 0;
     for (int y = 0; y < size.y; y++) {
@@ -28,6 +29,7 @@ static inline void zox_tst_xr_sim_coloured(const char* path, int coloured[2]) {
         }
     }
     free(pixels);
+    return size.x / 2 * size.y;
 }
 
 void zox_tst_xr_sim_setup() {
@@ -52,8 +54,9 @@ byte zox_tst_xr_sim_eyes_ready(ecs* world) {
         zox_setv(xr_camera, Rotation3D, float4_identity);
         xr_sim_head_euler = float3_zero;
     }
-    // screenshots every 30 frames from 120 till two running show the same: the ground streamed in and drawn (a fixed
-    //  240 frames caught ci's slow streaming half way, "not upright"); a wrong picture that's settled still fails
+    // screenshots every 30 frames from 120 till two running show the same, with enough ground for the final check:
+    //  a fixed 240 frames, or matching nearly empty frames, caught ci's slow streaming half way ("not upright");
+    //  a wrong picture that's settled still fails
     if (zox_screenshot_request[0]) {
         return 0;
     }
@@ -61,13 +64,15 @@ byte zox_tst_xr_sim_eyes_ready(ecs* world) {
         zox_tst_xr_sim_shot = 0;
         zox_tst_xr_sim_shots++;
         int coloured[2];
-        zox_tst_xr_sim_coloured(zox_tst_path("xr_sim.ppm"), coloured);
+        const int total = zox_tst_xr_sim_coloured(zox_tst_path("xr_sim.ppm"), coloured);
         zox_tst_progress(zox_tst_xr_sim_shots);
-        const byte same = coloured[0] >= 0 && abs(coloured[0] - zox_tst_xr_sim_last[0]) <= 50 &&
+        const byte same = coloured[0] >= 0 && zox_tst_xr_sim_last[0] >= 0 && abs(coloured[0] - zox_tst_xr_sim_last[0]) <= 50 &&
             abs(coloured[1] - zox_tst_xr_sim_last[1]) <= coloured[1] / 100 + 50;
         zox_tst_xr_sim_last[0] = coloured[0];
         zox_tst_xr_sim_last[1] = coloured[1];
-        if (same || zox_tst_xr_sim_shots >= zox_tst_xr_sim_shots_max) {
+        zox_log("[tst] xr_sim_eyes shot [%i]: coloured top [%i] bottom [%i]", zox_tst_xr_sim_shots, coloured[0], coloured[1]);
+        // nearly empty streaming frames can match too; the final check needs at least this much ground
+        if ((same && coloured[1] > total * 0.01f) || zox_tst_xr_sim_shots >= zox_tst_xr_sim_shots_max) {
             return 1;
         }
     }
