@@ -1,117 +1,139 @@
-// tst: stream_seams, every border between chunks is watertight as drawn, where lods meet too (seams.c)
-//  - a world of its own, a streamer: checked once it first settles (a game loaded, looking at the distance), then at
-//    each step as it walks out and back, a chunk at a time and in jumps, so chunks change lod both ways
-//  - each check: every border between two ready chunks, each side's faces read from its meshes (cpu arrays, gpu
-//    buffers read back) against what the other side draws (seams.c): no code shared with the meshers, so a wrong rule
-//    in them fails here (it replaced stream_sides and stream_gpu_sides, which used the meshers' own rules)
-//  - gpu or cpu meshing as the build has it (vulkan: gpu), --gpu_meshing / --cpu_meshing for the other
-//  - checks too: no water faces between chunks' water (seen through it), no hidden faces between chunks at one depth
-//    (play test 2026-11-28: water faces between chunks; its land, seed 666, has no water on its borders: tst
-//    water_border sets water across borders exactly)
-//  - run: bash bsh/tst.sh stream_seams --vulkan (medium terrain, tst.sh; zox_tst_seed=666 for the same land)
-static const int3 zox_tst_seams_steps[] = {
-    { 1, 0, 0 }, { 1, 0, 0 }, { 1, 0, 0 }, { 0, 0, 1 }, { 0, 0, 1 },
-    { -3, 0, 0 },   // a jump: chunks change lod by more than one
-    { 0, 0, -2 }, { 0, 1, 0 }, { 4, 0, 4 }, { -4, -1, -4 } };
-#define zox_tst_seams_steps_count ((int) (sizeof(zox_tst_seams_steps) / sizeof(zox_tst_seams_steps[0])))
-byte zox_tst_seams_stage = 0;
-int zox_tst_seams_step = 0;
-int zox_tst_seams_settled = 0;
-int zox_tst_seams_frames = 0;
-entity zox_tst_seams_streamer = 0;
-zox_tst_seam_result zox_tst_seams_total = { 0 };
-int zox_tst_seams_bad_steps = 0;
+// tst: stream_seams, every border between manually spawned chunks is watertight as drawn, where lods meet too
+//  - 27 chunks with explicit blocks and voxels; no generated realm, terrain, tunks, height maps or streamer
+//  - full detail, mixed lods, multi-depth jumps, overlapping swaps, unload, late coarse replacement and refinement
+//  - vertical edits open and close a border; two enclosed water cells test liquid faces between chunks
+//  - every settled eligible border is checked against the actual meshes by the independent seams.c oracle
+//  - stream_seams_world retains procedural stream scheduling and seed coverage as a game test
+//  - run: bash bsh/tst.sh stream_seams [--vulkan]
+#define zox_tst_ss_stages 11
+int zox_tst_ss_stage = 0;
+int zox_tst_ss_settled = 0;
+byte zox_tst_ss_waiting = 0;
+zox_tst_seam_result zox_tst_ss_total = { 0 };
 
-static void zox_tst_seams_check_step(ecs* world, entity terrain) {
+static void zox_tst_ss_liquid(ecs* world) {
+    const entity left = zox_tst_sf_chunk((int3) { 0, 0, 0 });
+    const entity right = zox_tst_sf_chunk((int3) { 1, 0, 0 });
+    const byte3 around_left[5] = { { 14, 6, 6 }, { 15, 5, 6 }, { 15, 7, 6 }, { 15, 6, 5 }, { 15, 6, 7 } };
+    const byte3 around_right[5] = { { 1, 6, 6 }, { 0, 5, 6 }, { 0, 7, 6 }, { 0, 6, 5 }, { 0, 6, 7 } };
+    for (int i = 0; i < 5; i++) {
+        zox_tst_sf_edit(world, left, around_left[i], zox_tst_sf_solid);
+        zox_tst_sf_edit(world, right, around_right[i], zox_tst_sf_solid);
+    }
+    zox_tst_sf_edit(world, left, (byte3) { 15, 6, 6 }, zox_tst_sf_liquid);
+    zox_tst_sf_edit(world, right, (byte3) { 0, 6, 6 }, zox_tst_sf_liquid);
+}
+
+static void zox_tst_ss_action(ecs* world, int stage) {
+    const byte full = terrain_depth;
+    if (stage == 1) {
+        zox_tst_sf_column_depth(world, -1, full - 1);
+        const entity coarse = zox_tst_sf_chunk((int3) { -1, 0, 0 });
+        const entity fine = zox_tst_sf_chunk((int3) { 0, 0, 0 });
+        for (int y = 0; y < 2; y++) for (int z = 0; z < 2; z++) {
+            zox_tst_sf_edit(world, coarse, (byte3) { 15, y, z }, zox_tst_sf_solid);
+            zox_tst_sf_edit(world, fine, (byte3) { 0, y, z }, y == 0 && z == 0 ? 0 : zox_tst_sf_solid);
+        }
+    } else if (stage == 2) {
+        zox_tst_sf_row_depth(world, -1, full - 2);
+    } else if (stage == 3) {
+        zox_tst_sf_layer_depth(world, 1, full - 1);
+    } else if (stage == 4) {
+        zox_tst_sf_column_depth(world, 0, full);
+        zox_tst_sf_column_depth(world, 1, full - 2);
+    } else if (stage == 5) {
+        zox_tst_sf_unload(world, -1);
+    } else if (stage == 6) {
+        zox_tst_sf_respawn(world, -1, full - 2);
+    } else if (stage == 7 || stage == 8) {
+        zox_tst_sf_layer_depth(world, 1, full);
+        const entity lower = zox_tst_sf_chunk((int3) { 0, 0, 0 });
+        const entity upper = zox_tst_sf_chunk((int3) { 0, 1, 0 });
+        zox_tst_sf_edit(world, lower, (byte3) { 4, 15, 4 }, zox_tst_sf_solid);
+        zox_tst_sf_edit(world, upper, (byte3) { 4, 0, 4 }, stage == 7 ? 0 : zox_tst_sf_solid);
+    } else if (stage == 9) {
+        zox_tst_sf_column_depth(world, 1, full);
+        zox_tst_ss_liquid(world);
+    } else if (stage == 10) {
+        zox_tst_sf_column_depth(world, -1, full);
+        zox_tst_sf_column_depth(world, 0, full);
+        zox_tst_sf_column_depth(world, 1, full);
+        zox_tst_sf_row_depth(world, -1, full);
+        zox_tst_sf_layer_depth(world, 1, full);
+    }
+}
+
+static void zox_tst_ss_audit(ecs* world, int stage) {
     zox_tst_seam_reset();
-    zox_tst_seam_result step = { 0 };
-    zox_tst_seam_check(world, terrain, 0, &step);
-    zox_log("[tst] step [%i]: [%i] borders ([%i] between lods), [%i] seams in [%i] of them ([%i] between lods), "
-        "[%i] hidden faces drawn ([%i] water, [%i] between lods), [%i] water borders, [%i] beside a chunk not ready "
-        "(generating [%i], no materials [%i], a material unbuilt [%i])",
-        zox_tst_seams_step, step.pairs, step.lod_pairs, step.missing, step.seam_pairs, step.missing_lod, step.extra,
-        step.extra_liquid, step.extra_lod, step.liquid_pairs, step.unready,
-        step.unready_why[1], step.unready_why[2], step.unready_why[3]);
-    zox_tst_seams_bad_steps += step.missing > 0;
-    zox_tst_seams_total.pairs += step.pairs;
-    zox_tst_seams_total.lod_pairs += step.lod_pairs;
-    zox_tst_seams_total.missing += step.missing;
-    zox_tst_seams_total.missing_lod += step.missing_lod;
-    zox_tst_seams_total.extra += step.extra;
-    zox_tst_seams_total.extra_liquid += step.extra_liquid;
-    zox_tst_seams_total.extra_lod += step.extra_lod;
-    zox_tst_seams_total.liquid_pairs += step.liquid_pairs;
-    zox_tst_seams_total.unready += step.unready;
-    zox_tst_seams_total.unknown += step.unknown;
-    zox_tst_seams_total.seam_pairs += step.seam_pairs;
+    zox_tst_seam_result result = { 0 };
+    zox_tst_seam_check(world, zox_tst_sf_parent, 0, &result);
+    const int expected = stage == 5 ? 33 : 54;
+    zox_log("[tst] stream_seams stage [%i]: [%i] borders, [%i] mixed lod, [%i] missing, [%i] hidden, [%i] liquid",
+        stage, result.pairs, result.lod_pairs, result.missing, result.extra, result.liquid_pairs);
+    zox_tst_check(result.pairs == expected, "stage [%i] checked [%i] borders, expected [%i]", stage, result.pairs, expected);
+    zox_tst_check(!result.unready && !result.unknown, "stage [%i] settled with [%i] unready and [%i] uploading", stage,
+        result.unready, result.unknown);
+    zox_tst_check(!result.missing, "stage [%i] has [%i] border cells owed a face", stage, result.missing);
+    zox_tst_check(result.extra == result.extra_lod, "stage [%i] has [%i] hidden faces at one depth", stage,
+        result.extra - result.extra_lod);
+    zox_tst_check(!result.extra_liquid, "stage [%i] has [%i] liquid faces between liquids", stage, result.extra_liquid);
+    if (stage > 0 && stage < 10) {
+        zox_tst_check(result.lod_pairs > 0, "stage [%i] checked no mixed lod borders", stage);
+    }
+    if (stage == 9) {
+        zox_tst_check(result.liquid_pairs > 0, "the liquid scenario checked no liquid border");
+    }
+    zox_tst_ss_total.pairs += result.pairs;
+    zox_tst_ss_total.lod_pairs += result.lod_pairs;
+    zox_tst_ss_total.missing += result.missing;
+    zox_tst_ss_total.extra += result.extra;
+    zox_tst_ss_total.extra_liquid += result.extra_liquid;
+    zox_tst_ss_total.liquid_pairs += result.liquid_pairs;
     zox_tst_seam_reset();
 }
 
 byte zox_tst_stream_seams_ready(ecs* world) {
-    const entity terrain = zox_tst_world_ready(world);
-    if (!terrain) {
+    zox_tst_sf_generating(world);
+    const entity parent = zox_tst_sf_ready(world);
+    if (!parent) {
+        zox_tst_waiting = "the manual blocks, tilemap and chunks";
         return 0;
     }
-    const float chunk = octree_size(zox_getv(terrain, NodeDepth)) * zox_getv(terrain, BlockScale);
-    zox_tst_seams_frames++;
-    if (zox_tst_seams_stage == 0) {
-        zox_tst_seams_streamer = spawn_streamer(world, prefab_streamer, terrain, (float3) { chunk * 0.5f, chunk, chunk * 0.5f });
-        zox_setv(zox_tst_seams_streamer, StreamerLevel, 1);
-        zox_tst_seams_stage = 1;
-        return 0;
-    }
-    // progress is the stream's own (its step, what's still busy), not frames: a stream stuck at a step stalls (fails
-    //  fast, saying which) rather than running out its time (ci killed it at 200s, not knowing where)
-    static char waiting[128];
-    const int busy = zox_tst_terrain_busy(world, terrain);
-    snprintf(waiting, sizeof(waiting), "the stream and its meshes to settle, step [%i] of [%i], [%i] busy",
-        zox_tst_seams_step, zox_tst_seams_steps_count, busy);
-    zox_tst_waiting = waiting;
-    zox_tst_progress(zox_tst_seams_step * 100000 + busy * 10 + (zox_tst_seams_settled ? 1 : 0));
-    zox_tst_seams_settled = busy ? 0 : zox_tst_seams_settled + 1;
-    if (zox_tst_seams_frames < 10 || zox_tst_seams_settled < 3) {
-        return 0;
-    }
-    zox_tst_seams_check_step(world, terrain);
-    if (zox_tst_seams_step >= zox_tst_seams_steps_count) {
+    if (zox_tst_ss_stage >= zox_tst_ss_stages) {
         return 1;
     }
-    const int3 move = zox_tst_seams_steps[zox_tst_seams_step];
-    float3 position = zox_getv(zox_tst_seams_streamer, Position3D);
-    position = float3_add(position, (float3) { move.x * chunk, move.y * chunk, move.z * chunk });
-    zox_setv(zox_tst_seams_streamer, Position3D, position);
-    zox_tst_seams_step++;
-    zox_tst_seams_settled = 0;
-    zox_tst_seams_frames = 0;
+    if (!zox_tst_ss_waiting) {
+        zox_tst_ss_action(world, zox_tst_ss_stage);
+        zox_tst_ss_waiting = 1;
+        zox_tst_ss_settled = 0;
+        return 0;
+    }
+    const int busy = zox_tst_chunks_busy(world, parent);
+    zox_tst_progress(zox_tst_ss_stage * 1000 + busy * 3 + zox_tst_ss_settled);
+    zox_tst_waiting = "the manual chunks to settle";
+    zox_tst_ss_settled = busy ? 0 : zox_tst_ss_settled + 1;
+    if (zox_tst_ss_settled < 3) {
+        return 0;
+    }
+    zox_tst_ss_audit(world, zox_tst_ss_stage);
+    zox_tst_ss_stage++;
+    zox_tst_ss_waiting = 0;
     return 0;
 }
 
 void zox_tst_stream_seams_check(ecs* world) {
     (void) world;
-    const zox_tst_seam_result* t = &zox_tst_seams_total;
-    zox_log("[tst] [metric] stream_seams [%s meshing] [%i] borders checked, [%i] between lods: [%i] seams ([%i] between lods) "
-        "in [%i] borders over [%i] of [%i] checks, [%i] hidden faces drawn ([%i] water, [%i] between lods), [%i] beside "
-        "chunks not ready, [%i] mid upload",
-        zox_chunks3_gpu_meshing ? "gpu" : "cpu", t->pairs, t->lod_pairs, t->missing, t->missing_lod, t->seam_pairs,
-        zox_tst_seams_bad_steps, zox_tst_seams_steps_count + 1, t->extra, t->extra_liquid, t->extra_lod, t->unready,
-        t->unknown);
-    zox_log("[tst] [metric] stream_seams [%i] borders with water both sides", t->liquid_pairs);
-    zox_tst_check(zox_tst_seams_step >= zox_tst_seams_steps_count, "the stream stopped at step [%i]", zox_tst_seams_step);
-    zox_tst_check(t->pairs > 1000, "only [%i] borders checked", t->pairs);
-    zox_tst_check(t->lod_pairs > 100, "only [%i] borders between lods, the lods weren't tested", t->lod_pairs);
-    zox_tst_check(!t->missing, "[%i] border cells owed a face and drawn without one (holes), [%i] where lods meet",
-        t->missing, t->missing_lod);
-    // a settled stream: everything beside a ready chunk is ready, or almost (its edge's last generating)
-    zox_tst_check(t->unready * 20 < t->pairs, "[%i] borders beside chunks not ready, of [%i]", t->unready, t->pairs);
-    // hidden faces: water's are seen through it; solids' between chunks at one depth are drawn for nothing (between
-    //  lods a coarse side can't say, they're allowed)
-    zox_tst_check(!t->extra_liquid, "[%i] water faces drawn between chunks' water (seen through it)", t->extra_liquid);
-    zox_tst_check(t->extra == t->extra_lod, "[%i] hidden faces drawn between chunks at one depth", t->extra - t->extra_lod);
+    zox_log("[tst] [metric] stream_seams [%i] settled borders checked, [%i] mixed lod", zox_tst_ss_total.pairs,
+        zox_tst_ss_total.lod_pairs);
+    zox_tst_check(zox_tst_ss_stage == zox_tst_ss_stages, "stopped at stage [%i]", zox_tst_ss_stage);
+    zox_tst_check(zox_tst_ss_total.pairs == 573, "checked [%i] total borders, expected 573", zox_tst_ss_total.pairs);
+    zox_tst_check(zox_tst_ss_total.lod_pairs > 0, "no mixed lod borders checked");
+    zox_tst_check(zox_tst_ss_total.liquid_pairs > 0, "no liquid borders checked");
+    zox_tst_check(!zox_tst_ss_total.missing, "[%i] total missing border faces", zox_tst_ss_total.missing);
+    zox_tst_check(!zox_tst_ss_total.extra_liquid, "[%i] total hidden liquid faces", zox_tst_ss_total.extra_liquid);
 }
 
-
 void zox_tsts_stream_seams(ecs* world) {
-    (void) world;
-    zox_tst_add("stream_seams", zox_tst_stream_seams_ready, zox_tst_stream_seams_check, 240);
-    zox_tst_set_setup("stream_seams", NULL, 1);
+    zox_tst_add("stream_seams", zox_tst_stream_seams_ready, zox_tst_stream_seams_check, 90);
+    zox_tst_set_setup("stream_seams", zox_tst_world_setup, 1);
 }

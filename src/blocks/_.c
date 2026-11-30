@@ -25,6 +25,9 @@ float block_place_range = 2;
 #include "pre/_.c"
 #include "ins/_.c"
 #include "sys/_.c"
+#ifdef zox_tests
+#include "tst/_.c"
+#endif
 
 void import_blocks(ecs* world) {
     zox_module(blocks);

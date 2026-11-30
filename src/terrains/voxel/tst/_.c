@@ -23,7 +23,9 @@
 #include "stream_unload.c"
 #include "gpu_mesh.c"
 #include "seams.c"
+#include "seam_fixture.c"
 #include "stream_seams.c"
+#include "stream_seams_world.c"
 #include "water_border.c"
 #include "lod_floor_lights.c"
 #include "lod_swap_borders.c"
@@ -77,6 +79,7 @@ void zox_tsts_terrain(ecs* world) {
     zox_tsts_perf_terrain(world);
     zox_tsts_stream_unload(world);
     zox_tsts_stream_seams(world);
+    zox_tsts_stream_seams_world(world);
     zox_tsts_chunk_mesh_flicker(world);
     zox_tsts_lod_flyby(world);
     zox_tst_add("perf_idle", zox_tst_perf_idle_ready, zox_tst_perf_idle_check, 600);

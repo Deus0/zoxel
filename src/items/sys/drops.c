@@ -148,7 +148,8 @@ void terrain_item_drop_system(iter* it) {
             }
             entity block_item = zox_get_link(world, block, ItemLink);
             if (!zox_valid(block_item)) {
-                zox_loge("block [%s] has no valid item", zox_get_name(block));
+                zox_logv("block [%s] has no item, dropping nothing", zox_get_name(block));
+                continue;
             }
             float3 positionf = byte3_to_float3(update.position);
             float3_scale_p(&positionf, scale->value);

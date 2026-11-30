@@ -93,7 +93,7 @@ section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what
   reason names its functions (tst.sh crash_where)
 - water_splash (ci, 2026-11-29, now and then; passes here and in ci's runs before and after): "[0] splashes falling
   into the water, not one"
-- tst stream_seams on 4 cores (zox_cores=4, ci's): 1 to 3 cells a run between two settled chunks at one depth, a hole
+- tst stream_seams_world on 4 cores (zox_cores=4, ci's): 1 to 3 cells a run between two settled chunks at one depth, a hole
   or a hidden face, both +y at chunk [2x0x5] (2026-11-30, 3 runs in 5; before the day's swap waits too): a voxel
   of the chunk over changed and the one under's mesh never followed. Passes with all cores
 - a lod swap waiting on the lights round it (chunk_mesh_ready) lets its old mesh build again meanwhile
