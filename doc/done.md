@@ -1,6 +1,9 @@
 # Done
 
 ## 2026-11-30
+-x Lamp removal stayed lit beside a chunk's border: a queued flood spread in at its old light after the source had
+  gone dark. LightUpdate keeps its spread direction, capped at the neighbour cell's current light decayed into this
+  one. lamp_light waits for both lamps lit, then both dark, rather than fixed 1.5s reads; 5 of 5 on windows
 -x Texture logic checks: voronoi wrapping includes diagonal neighbours and each colour channel uses its own variance;
   water checks extreme fills, alpha, deterministic seeds and non-square seams; bmp checks top-down rows and its 24 bit
   colour key, including disabled. The texture test index lists all seven

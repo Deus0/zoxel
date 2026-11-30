@@ -31,6 +31,7 @@ typedef struct {
     byte depth;
     byte distance;
     byte channel;   // zox_light_sky or zox_light_block
+    byte spread;    // a flood spread in from a neighbour (its direction into this chunk, plus 1; 0 none): sys/flood.c
 } LightUpdate;
 
 typedef struct {

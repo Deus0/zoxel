@@ -90,7 +90,8 @@ static inline byte flood_light(
                     .pos = pos,
                     .depth = depth,
                     .distance = distance - 1,
-                    .channel = channel
+                    .channel = channel,
+                    .spread = dir + 1     // where from: its light then is checked against its light when it floods
                 });
             spin_unlock(&nqueue->lock);
             continue;
@@ -258,6 +259,25 @@ void light_flood_system(iter* it) {
             const LightOctree** neighbor_lights = neighbor_lights_of[update.channel == zox_light_block];
             byte current_light = getv_LightOctree(root_lnode, update.depth, update.pos);
             byte spread_light = update.light;
+            // spread in from a neighbour at the light its cell had then: no brighter than that cell's light now, a
+            //  step on. Gone dark since, the flood's budget had held it past the dark that cleared it and it relit what
+            //  the dark took: a lamp removed by a chunk's border stayed lit (tst lamp_light)
+            if (update.spread && spread_light > darklight) {
+                const byte from = (byte) ((update.spread - 1) ^ 1);
+                spinlock* source_lock = neighbor_locks[from];
+                if (source_lock) {
+                    spin_lock(source_lock);
+                }
+                const LightOctree* source = get_neighbor_LightOctree(root_lnode, neighbor_lights, from, update.pos, update.depth);
+                const byte source_light = source ? source->value : darklight;
+                if (source_lock) {
+                    spin_unlock(source_lock);
+                }
+                const byte now = light_flood_decay(source_light, voxel, liquids, light_air_decay, darklight);
+                if (now < spread_light) {
+                    spread_light = now;
+                }
+            }
             if (dbg_log) {
                 zox_log("[%s]: [%s] ^ Light Flooding at [%ix%ix%i] l[%i] spread [%i] flooded [%i]",
                     current_light > spread_light ? "Skip" : "Run",

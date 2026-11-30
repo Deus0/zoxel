@@ -178,7 +178,8 @@ byte zox_tst_lamp_light_ready(ecs* world) {
     const byte lamp = zox_tst_block_id(world, realm, zox_id(BlockLamp));
     const byte filler = zox_tst_block_id(world, realm, zox_id(BlockFiller));
     const double t = zox_current_time - zox_tst_ll_time;
-    zox_tst_progress(zox_tst_ll_stage);
+    // by the second too: its stages wait on the light, up to 20s each
+    zox_tst_progress(zox_tst_ll_stage * 1000 + (int) t);
     if (zox_tst_ll_stage == 0) {
         zox_tst_waiting = "solid ground under the player";
         const int length = octree_size(zox_getv(terrain, NodeDepth));
@@ -224,26 +225,35 @@ byte zox_tst_lamp_light_ready(ecs* world) {
         return 0;
     }
     if (zox_tst_ll_stage == 2) {
+        // till both are lit from their heads, 20s at most (a fixed 1.5s read ci's before its light came)
         zox_tst_waiting = "the lamps to light";
-        if (t < 1.5) {
-            return 0;
-        }
+        const int head = zox_tst_ll_emits - light_air_decay;
+        byte lit = 1;
         for (int l = 0; l < zox_tst_ll_lamps; l++) {
             const int3 b = zox_tst_ll_bases[l];
             zox_tst_ll_lit[l] = zox_tst_ll_light(world, terrain, (int3) { b.x, b.y + 3, b.z });
-            zox_tst_ll_place(world, terrain, b, 0, 0);
+            lit &= zox_tst_ll_lit[l] >= head;
+        }
+        if (t < 1.5 || (!lit && t < 20)) {
+            return 0;
+        }
+        for (int l = 0; l < zox_tst_ll_lamps; l++) {
+            zox_tst_ll_place(world, terrain, zox_tst_ll_bases[l], 0, 0);
         }
         zox_tst_ll_stage = 3;
         zox_tst_ll_time = zox_current_time;
         return 0;
     }
+    // till both are dark again, 20s at most
     zox_tst_waiting = "the lamps' light to go";
-    if (t < 1.5) {
-        return 0;
-    }
+    byte dark = 1;
     for (int l = 0; l < zox_tst_ll_lamps; l++) {
         const int3 b = zox_tst_ll_bases[l];
         zox_tst_ll_dark[l] = zox_tst_ll_light(world, terrain, (int3) { b.x, b.y + 3, b.z });
+        dark &= zox_tst_ll_dark[l] <= darklight + 4;
+    }
+    if (t < 1.5 || (!dark && t < 20)) {
+        return 0;
     }
     zox_tst_ll_stage = 4;
     return 1;
