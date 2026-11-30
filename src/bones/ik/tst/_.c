@@ -56,6 +56,9 @@ void zox_tst_ik_two_bone_check(ecs* world) {
     zox_tst_check(wrong_side == 0, "[%i] elbows bent away from the pole", wrong_side);
 }
 
+#include "punch_motion.c"
+
 void zox_tsts_ik(ecs* world) {
     zox_tst_add("ik_two_bone", zox_tst_ik_ready, zox_tst_ik_two_bone_check, 30);
+    zox_tsts_punch_motion(world);
 }

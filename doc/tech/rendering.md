@@ -87,8 +87,8 @@ The camera's view, one uniform block every 3D shader gets as it loads ([view.gls
 - **Precision:** the block's members are `mediump` (gles: one precision in both stages); the fog's distances are
   `highp` locals (far depths overflow a half float). Fragments write their output once from locals (vulkan,
   lavapipe drew nothing reading it back). Not yet tried on the Mali (the Khadas).
-- Tests: sky/tst day_night (the sky's light through a day, paused), sky_day (screenshots at dawn, noon, dusk,
-  midnight and the dusk horizon), terrains underwater, the view tests (body_views, gpu_mesh_views, instance_views).
+- Tests: sky/tst day_night (the sky's light through a day, paused), sky_day (screenshots at dawn, noon, dusk and
+  midnight from a bare realm and camera), terrains underwater, the view tests (body_views, gpu_mesh_views, instance_views).
 
 ## Notes
 

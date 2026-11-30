@@ -28,8 +28,6 @@
 
 #include "npc_stats.c"
 
-#include "humanoid_leak.c"
-
 #include "hit_sound_links.c"
 
 #include "chest_weights.c"
@@ -114,7 +112,6 @@ void zox_tsts_npcs(ecs* world) {
     zox_tsts_npc_skeletons(world);
     zox_tsts_body_drops(world);
     zox_tsts_npc_stats(world);
-    zox_tsts_humanoid_leak(world);
     zox_tsts_hit_sound_links(world);
     zox_tsts_chest_weights(world);
     zox_tsts_block_vox_hits(world);

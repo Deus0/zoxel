@@ -1,4 +1,5 @@
-// a camera's sky light from its realm's suns (its streamer's terrain's realm), for its view (rendering's RenderView)
+// a camera's sky light from its realm's suns, for its view (rendering's RenderView)
+//  - the realm linked directly, or through its streamer's terrain for existing game cameras
 //  - the suns' light summed, at least the night's; the direction is the brightest's
 //  - a camera without a realm (menus, viewports) keeps its own: full daylight from above
 #define camera_sky_suns_max 4
@@ -15,8 +16,11 @@ void camera_sky_system(iter* it) {
         zox_sys_o(SkyTint, tint);
         zox_sys_o(SunDirection, direction);
         zox_sys_o(SunColor, sun_color);
-        const entity terrain = zox_get_link(world, e, StreamLink);
-        const entity realm = zox_valid(terrain) ? zox_get_link(world, terrain, RealmLink) : 0;
+        entity realm = zox_get_link(world, e, RealmLink);
+        if (!zox_valid(realm)) {
+            const entity terrain = zox_get_link(world, e, StreamLink);
+            realm = zox_valid(terrain) ? zox_get_link(world, terrain, RealmLink) : 0;
+        }
         if (!zox_valid(realm) || !zox_has(realm, ClockTime)) {
             continue;
         }

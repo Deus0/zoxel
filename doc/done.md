@@ -1,6 +1,13 @@
 # Done
 
 ## 2026-11-30
+-x Texture logic checks: voronoi wrapping includes diagonal neighbours and each colour channel uses its own variance;
+  water checks extreme fills, alpha, deterministic seeds and non-square seams; bmp checks top-down rows and its 24 bit
+  colour key, including disabled. The texture test index lists all seven
+-x Faster isolated tests: sky_day uses a paused realm, sun, camera and skybox without a player, terrain or clouds;
+  punch_motion solves a bare skeleton's guard, pull back and hit directly in bones/ik; arrayd_moves and queue_moves
+  check allocated components through ecs table moves in core, replacing humanoid_leak and monster_leak. Test runs skip
+  the start screen vox, and no-player weather setup stays quiet
 -x water_flow failed on ci (its mesh drew no water): a swap's wait on the lights round it held a material new at the
   depth its chunk draws (water placed) hidden, flowing water relighting its chunk all the while. Only a change of lod
   waits on them (chunk_lod_changing), a new material shows as an edit's rebuild does; the test waits on its mesh

@@ -1,10 +1,10 @@
 // tst: day_night, a realm's sun lights its cameras by the realm's time (sys/camera_sky.c, doc/plans/day_night.md)
 //  - a realm with a sun (spawn_sun, its game spawns it as the realm generates: gam/zoxel/sys/solar.c)
-//  - a camera in it (its streamer's terrain's realm): noon full daylight from above, dawn dimmer, its sunset's
+//  - a camera linked straight to the realm: noon full daylight from above, dawn dimmer, its sunset's
 //    colour, low in the east,
 //    midnight the night's light with the sun under the ground
 //  - paused (its clock's scale 0) the time of day holds
-//  - no player, no game: a realm, a terrain linking it, a camera streaming from that terrain
+//  - no player, no game: a realm, a camera linked to it
 //  - run: bash bsh/tst.sh day_night
 int zox_tst_day_night_frame = 0;
 entity zox_tst_day_night_realm = 0;
@@ -33,14 +33,12 @@ byte zox_tst_day_night_ready(ecs* world) {
     if (f == 1) {
         const entity realm = zox_ins(world, prefab_realm);
         zox_setv(realm, ClockScale, 0);     // paused: the time only moves as set here
-        const entity terrain = zox_new();
-        zox_link(world, terrain, RealmLink, realm);
         const entity e = zox_new();
         zox_add(e, Camera);
         zox_setv(e, SkyTint, float3_one);
         zox_setv(e, SunDirection, float3_up);
         zox_setv(e, SunColor, float3_one);
-        zox_link(world, e, StreamLink, terrain);
+        zox_link(world, e, RealmLink, realm);
         spawn_sun(world, realm, zox_tst_day_night_sunset);
         zox_tst_day_night_realm = realm;
         zox_tst_day_night_camera = e;

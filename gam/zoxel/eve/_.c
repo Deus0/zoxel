@@ -1,6 +1,11 @@
 // we should just add dirty hook to the settings entities
 
 void app_initialize_zoxel(ecs* world, entity app) {
+#ifdef zox_tests
+    if (zox_tst_name) {
+        return;
+    }
+#endif
     entity e2 = spawn_test_vox_at(
         world,
         float3_zero,

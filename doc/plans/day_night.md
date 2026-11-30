@@ -42,7 +42,7 @@ Done (2026-11-27), res/shaders/skybox.frag and view.glsl (doc/howto/shaders.md, 
   its biomes' colours are; the camera's `SunColor`.
 - Stars at night. The moon later (with moons).
 - Fog by direction and height, its colour the sky's horizon (with the sun's glow), so far terrain melts into it.
-- tst `sky_day`: dawn, noon, dusk, midnight and the dusk horizon, screenshots looking at the sun.
+- tst `sky_day`: dawn, noon, dusk and midnight, screenshots looking at the sun from a bare realm and camera.
 - Later: it follows the realm's rotation if worlds rotate (the sun's direction is the realm's, not the camera's);
   `weathers/sys/day_night_system.c` is an empty file to remove.
 

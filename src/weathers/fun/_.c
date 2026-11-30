@@ -60,6 +60,9 @@ entity blend_sky_to(ecs* world, entity skybox, color_rgb sky_color) {
 }
 
 void spawn_weather(ecs *world, entity app) {
+    if (!zox_is_players) {
+        return;
+    }
     if (!zox_valid(app)) {
         zox_loge("[spawn_weather] Invalid [app]");
         return;

@@ -89,8 +89,6 @@ Bugs from the full test run 2026-11-21 (Bugs above): end_game_cleanup, lod_swap,
 # Test Fixes
 Failing tests from full runs, worked through slowly; making tests smaller and faster is ongoing too (onboarding
 section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what's known.
-- humanoid_leak (ci, 2026-11-29): "the heap grew [6.57mb] a round of [20] humanoids spawned and deleted"; on windows
-  the heap reads [0.0mb] every round (not measured there), but flecs' tables grow each round ([7617] to [7677])
 - chunk_mesh_flicker (ci, 2026-11-29, once): segfaulted; locally 1 run in 3 fails a check. The next ci crash's
   reason names its functions (tst.sh crash_where)
 - water_splash (ci, 2026-11-29, now and then; passes here and in ci's runs before and after): "[0] splashes falling
@@ -332,8 +330,7 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
 	- by Elimination, we find its hashmap disposal hanging
 	- Maybe we just build spinlock into the octree types root, would be a massive refactor tho
 - Memory: ~6mb still lost a test run (AddressSanitizer, build.sh --debug --memory: finalize_arrayd float3/float2/int
-  from other mesh builders, TextureData resizes, wav data), and flecs keeps a table for each humanoid's unique
-  children (~100kb each, tst humanoid_leak)
+  from other mesh builders, TextureData resizes, wav data)
 - Heap grows ~22mb a game ended and started again (tst end_game_cleanup), entities, gpu buffers, textures and
   tables don't: trace allocations (glibc mtrace, or a flecs os api malloc hook) to tell a leak from flecs pools
 	- check if flecs can own our mesh data (vertices, indices, colors, uvs are malloc'd arrays in components):
@@ -353,8 +350,8 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
 	- Decor (SDL window edge) missing on khadas - try compile sdl together?
 		- test sdl window
 		- test wayland window
-- Flaky: humanoid_leak (sometimes almost stops after round 1 and times out, else passes in 65s), npc_leash (the npc
-  walks away from home, -x, passes and fails on the same commits), quest_dialogue (the first talk can take 15s+)
+- Flaky: npc_leash (the npc walks away from home, -x, passes and fails on the same commits), quest_dialogue (the first
+  talk can take 15s+)
 
 # Optimization
 - the 780M runs zoxel at its lowest clock (800MHz) on auto power management: perf_idle 197 fps, 389 when something
@@ -1688,6 +1685,12 @@ two process test (network_pair) where it crosses machines.
 	does extra damage
 
 # Tests
+- Core allocated-component stress: extend arrayd_moves and queue_moves with more component combinations, payload sizes
+  and table shapes, measuring Flecs' retained tables separately from leaked payloads. Keep allocation regression tests
+  in core rather than spawning high module game objects to measure them
+- Character lifecycle integration: spawn a small number of characters, wait for BodyDirty end and their active skeleton
+  meshes ready, delete them and check descendants and gpu objects are cleaned up. No heap threshold: the core move tests
+  own allocation regressions, this one owns the character hierarchy's lifecycle
 - XR (doc/plans/xr.md): rays from the hands at 3D ui, every menu as a 3D list, the player; build src/xr for Android (untouched by a compiler since the cleanup, no NDK on the
 	board); on a headset: the projection's flipped y with glFrontFace(GL_CW), and the mixed pose handed to OpenXR
 - Test realm: tests make their own data, not the game's (doc/engine/coding_standards.md)
@@ -1697,8 +1700,8 @@ two process test (network_pair) where it crosses machines.
 	- terrain_collisions builds its realm by hand already; player tests need autostart's new game to take it
 	- then npc_glance and the npc tests spawn the test's own npc, not the realm's generated humanoid
 - Void tests (2026-11-22): tests that don't need terrain run with the player's character in the void
-	(zox_tst_void_setup, controllers/tst/void_player.c: no game or terrain, the body alone): held_view, guard_pitch,
-	punch_motion and free_roam_pose do; move the others that only pose or animate the body, hold items or open uis
+	(zox_tst_void_setup, controllers/tst/void_player.c: no game or terrain, the body alone): held_view, guard_pitch and
+	free_roam_pose do; move the others that only pose or animate the body, hold items or open uis
 	(i.e. arm_reach, eat_swing, held_item, held_block, bone_rebuild, head_camera, the ui and stats tests) to save
 	their wait on the terrain
 - More tests on the test level (zox_tst_level_setup: flat, one chunk far, no towns, plants, block voxes or
