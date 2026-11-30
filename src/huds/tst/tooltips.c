@@ -49,6 +49,12 @@ static inline void zox_tst_tooltips_add_button(
     zox_tst_tooltips_buttons_count++;
 }
 
+static inline void zox_tst_tooltips_refresh_positions(ecs* world, entity canvas) {
+    for (int i = 0; i < zox_tst_tooltips_buttons_count; i++) {
+        zox_tst_ui_pointer_position(world, canvas, zox_tst_tooltips_buttons[i], &zox_tst_tooltips_positions[i]);
+    }
+}
+
 byte zox_tst_tooltips_ready(ecs* world) {
     const entity player = dbg_player;
     const entity canvas = zox_valid(player) ? zox_get_link(world, player, CanvasLink) : 0;
@@ -89,7 +95,8 @@ byte zox_tst_tooltips_ready(ecs* world) {
             canvas_position.x + canvas_size.x - 4,
             canvas_position.y + canvas_size.y - 4
         };
-        zox_log("[tst] sweeping [%i] buttons for [%i] rounds", zox_tst_tooltips_buttons_count, zox_tst_tooltips_rounds);
+        zox_log("[tst] sweeping [%i] buttons for [%i] rounds, without drawing", zox_tst_tooltips_buttons_count, zox_tst_tooltips_rounds);
+        rendering = 0;
         zox_tst_tooltips_stage = 2;
         zox_tst_tooltips_frames = 0;
         return 0;
@@ -104,6 +111,7 @@ byte zox_tst_tooltips_ready(ecs* world) {
     if (zox_tst_tooltips_stage == 2) {
         // sweeping: a new hover every [hold] frames
         if (zox_tst_tooltips_step == 0 && zox_tst_tooltips_frames == 1) {
+            zox_tst_tooltips_refresh_positions(world, canvas);
             zox_tst_tooltips_hold = 1 + (int) (zox_tst_tooltips_random() % 2);
             zox_tst_tooltips_rest = (int) (zox_tst_tooltips_random() % zox_tst_tooltips_buttons_count);
         }
@@ -119,6 +127,7 @@ byte zox_tst_tooltips_ready(ecs* world) {
             zox_tst_tooltips_step++;
             return 0;
         }
+        zox_tst_tooltips_refresh_positions(world, canvas);
         zox_tst_mouse(zox_tst_tooltips_positions[zox_tst_tooltips_rest], 0);
         zox_tst_tooltips_stage = 3;
         return 0;
@@ -147,6 +156,13 @@ byte zox_tst_tooltips_ready(ecs* world) {
                 if (shown) {
                     free(shown);
                 }
+                const entity backlink = zox_get_link(world, button, TooltipLink);
+                const entity hovered = zox_tst_mouse_target(world, player);
+                zox_log("[tst]   button point [%ix%i] mouse [%ix%i] hovered [%s] selected [%i] tooltipper [%i] event [%i] backlink [%s]",
+                    zox_tst_tooltips_positions[zox_tst_tooltips_rest].x, zox_tst_tooltips_positions[zox_tst_tooltips_rest].y,
+                    zox_mouse_fake_position.x, zox_mouse_fake_position.y, zox_valid(hovered) ? zox_getn(hovered) : "none",
+                    zox_has(button, SelectState) ? zox_getv(button, SelectState) : -1,
+                    zox_has(button, Tooltipper), zox_has(button, TooltipEvent), zox_valid(backlink) ? zox_getn(backlink) : "none");
             }
         }
         zox_tst_mouse(zox_tst_tooltips_empty, 0);
