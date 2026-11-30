@@ -9,6 +9,8 @@ web, lod_light_flash and xr_frustum; its two failures are first. Run 100's other
   (ci run 101)
 - grass_overlap: segfault in zox_tst_overlap_log < zox_tst_overlap_count_copies < zox_tst_grass_overlap_ready (ci run 100)
 - tables_stream: a chunk step made [211] tables, over [200] (ci run 100)
+- gravity_cube_vode: stalled with no progress for [40s] waiting for the cube's block vox to spawn and play its frames
+  (ci run 102)
 
 # Notes
 - Bugs first, then by module (play test notes first in each). Done items move to [done.md](done.md).
@@ -117,6 +119,9 @@ section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what
   (player3d_trigger_system's ZevicePointerRight), so it sets the trigger itself; find why, then press it
 - 2026-11-24 full runs: 391 of 395 pass (the rest pass alone, flaky under load: stream_seams, tables_stream,
   punch_wind_up, map_pixel, door_save, town_furniture)
+- xr stick facing a flat wall directly: the body's own shallow collision bounds can put the near-plane probe in the
+  wall even with no stick lead; the original angled staircase wall doesn't. Head-in-wall fading is still not done
+  (doc/tech/vr.md): decide the body clearance / fade behavior together and give direct penetration and recovery a test
 - block_vox_lights --vulkan (2026-11-28, solo): stalls waiting on settled minivoxes, before the light split too
 - town_view (2026-11-28, solo, some seeds, i.e. 619665966 and 723353684): "no town in the player's region"; HEAD
   before the day and night work fails seed 619665966 too, its towns' generation, not rendering
@@ -207,7 +212,7 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
 - tst gpu_restore fails on master (2026-11-26, gl): the picture's average colour changes after the restore (36 to 40)
 - tst block_vox_hits failed once on vulkan (15 of 72 rays at doors' tops), then passed 4 times; once on gl (6 of 72)
 - Block voxes never spawn on the test level (zox_tst_level_setup: BlocksSpawned stays off, even the player's chunk);
-  tests of them run in a game (tst doors, gravity_cube_vode)
+  tests of them use a game (tst doors) or a no-player world of their own (gravity_cube_vode)
 - physics on lower lod chunks used to bug (not sure anymore, might still glitch)
 - alt tab on windows, mouse lock stays locked
 - mouse now doesnt go over hte shared player canvas, make mouse on a seperate canvas over others

@@ -184,5 +184,6 @@ void zox_tsts_activations(ecs* world) {
     zox_tst_add("gravity_flip", zox_tst_gravity_flip_ready, zox_tst_gravity_flip_check, 60);
     zox_tst_set_setup("gravity_flip", NULL, 1);
     zox_tst_add("gravity_cube_vode", zox_tst_gravity_cube_vode_ready, zox_tst_gravity_cube_vode_check, 90);
+    zox_tst_set_setup("gravity_cube_vode", NULL, 1);
     zox_tsts_door_rays(world);
 }

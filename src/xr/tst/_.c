@@ -6,6 +6,7 @@
 #include "room.c"
 #include "body.c"
 #include "lean.c"
+#include "stick_world.c"
 #include "stick.c"
 #include "frustum.c"
 #include "reach.c"
