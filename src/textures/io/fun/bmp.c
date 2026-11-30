@@ -64,11 +64,10 @@ byte load_texture_from_bmp(
     int width = info.biWidth;
     int height = info.biHeight;
     byte flip = 0;
-    /*int flip = 1;
     if (height < 0) {
         height = -height;
-        flip = 0; // already top-down
-    }*/
+        flip = 1;
+    }
     size->x = width;
     size->y = height;
     resize_TextureData(data, (uint)(width * height));

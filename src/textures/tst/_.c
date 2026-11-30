@@ -65,9 +65,17 @@ void zox_tst_texture_outline_check(ecs* world) {
 }
 
 #include "crack.c"
+#include "water.c"
+#include "graybox.c"
+#include "voronoi.c"
+#include "bmp.c"
 
 void zox_tsts_textures() {
     zox_tst_add("texture_noise", zox_tst_textures_ready, zox_tst_texture_noise_check, 30);
     zox_tst_add("texture_outline", zox_tst_textures_ready, zox_tst_texture_outline_check, 30);
     zox_tst_add("texture_crack", zox_tst_textures_ready, zox_tst_texture_crack_check, 30);
+    zox_tst_add("texture_water", zox_tst_textures_ready, zox_tst_texture_water_check, 30);
+    zox_tst_add("texture_graybox", zox_tst_textures_ready, zox_tst_texture_graybox_check, 30);
+    zox_tst_add("texture_voronoi", zox_tst_textures_ready, zox_tst_texture_voronoi_check, 30);
+    zox_tst_add("texture_bmp", zox_tst_textures_ready, zox_tst_texture_bmp_check, 30);
 }

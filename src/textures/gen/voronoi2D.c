@@ -1,34 +1,19 @@
 // critical for finding voronoi index from a position
 int get_closest_index(int2 point, int2 *points, int points_length, int2 size) {
-    float2 point2 = (float2) { point.x, point.y };
-    float smallestDistance = 100000; // float.MaxValue;
-    float smallestIndex = 0;
+    const float2 point2 = (float2) { point.x, point.y };
+    float smallestDistance = 100000;
+    int smallestIndex = 0;
     for (int i = 0; i < points_length; i++) {
-        int2 otherPoint = points[i];
-        float distance = float2_distance(point2, (float2) { otherPoint.x, otherPoint.y });
-        float distance2 = float2_distance(point2, (float2) { otherPoint.x, otherPoint.y + size.y });
-        float distance3 = float2_distance(point2, (float2) { otherPoint.x, otherPoint.y - size.y });
-        float distance4 = float2_distance(point2, (float2) { otherPoint.x + size.x, otherPoint.y });
-        float distance5 = float2_distance(point2, (float2) { otherPoint.x - size.x, otherPoint.y });
-        if (distance < smallestDistance) {
-            smallestDistance = distance;
-            smallestIndex = i;
-        }
-        if (distance2 < smallestDistance) {
-            smallestDistance = distance2;
-            smallestIndex = i;
-        }
-        if (distance3 < smallestDistance) {
-            smallestDistance = distance3;
-            smallestIndex = i;
-        }
-        if (distance4 < smallestDistance) {
-            smallestDistance = distance4;
-            smallestIndex = i;
-        }
-        if (distance5 < smallestDistance) {
-            smallestDistance = distance5;
-            smallestIndex = i;
+        const int2 otherPoint = points[i];
+        for (int y = -1; y <= 1; y++) {
+            for (int x = -1; x <= 1; x++) {
+                const float distance = float2_distance(point2,
+                    (float2) { otherPoint.x + x * size.x, otherPoint.y + y * size.y });
+                if (distance < smallestDistance) {
+                    smallestDistance = distance;
+                    smallestIndex = i;
+                }
+            }
         }
     }
     return smallestIndex;
@@ -66,8 +51,8 @@ void voronoi2D(color *pixels, const int2 size, const color base_color, color var
         }
         points[i] = newPoint;
         byte r = (byte)(base_color.r + (variance.r ? zox_rand() % variance.r : 0));
-        byte g = (byte)(base_color.g + (variance.r ? zox_rand() % variance.g : 0));
-        byte b = (byte)(base_color.b + (variance.r ? zox_rand() % variance.b : 0));
+        byte g = (byte)(base_color.g + (variance.g ? zox_rand() % variance.g : 0));
+        byte b = (byte)(base_color.b + (variance.b ? zox_rand() % variance.b : 0));
         regionColors[i] = (color) { r, g, b, 255 };
 
         // zox_log("region color [%i] %ix%ix%i\n", i, r, g, b)
