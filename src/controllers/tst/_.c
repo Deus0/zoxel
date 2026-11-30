@@ -186,12 +186,13 @@ void zox_tst_player_spawn_check(ecs* world) {
     const byte depth = zox_getv(terrain, NodeDepth);
     const int length = octree_size(depth);
     const float lowest = -(render_distance_y + 1) * length * scale;
-    zox_log("[tst] character [%s] at [%.1fx%.1fx%.1f], world bottom [%.1f]",
+    zox_log("[tst] character [%s] at [%.6fx%.6fx%.6f], world bottom [%.1f]",
         zox_getn(character), position.x, position.y, position.z, lowest);
     zox_tst_check(isfinite(position.x) && isfinite(position.y) && isfinite(position.z), "character position isn't finite");
     zox_tst_check(position.y > lowest, "character fell out of the world, y [%.1f] below [%.1f]", position.y, lowest);
-    // the block the character stands in is air
-    const int3 block = real_position_to_block_position(position, scale);
+    // an origin resting exactly on a block's upper face isn't inside it; sample just above that numerical boundary
+    const float epsilon = scale * 0.0001f + 0.000001f;
+    const int3 block = real_position_to_block_position((float3) { position.x, position.y + epsilon, position.z }, scale);
     const int3 chunk_position = block_position_to_chunk_position(block, depth);
     const ChunkLinks* chunks = zox_get(terrain, ChunkLinks);
     const entity chunk = int3_hashmap_get(chunks->value, chunk_position);
