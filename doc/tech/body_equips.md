@@ -65,10 +65,12 @@ Each step sets the next by the character's `BodyDirty` and `GenerateCharacter`.
    - It spawns the other slots with their anchors and offsets, and links a user item in each.
    - It also makes the empty gear slots: the shirt over the chest, shorts over the hips, a shoe over each foot, the hat
      on the head.
-2. `character_player_equips_system` (`src/equipment/sys/character.c`), players only, when generation ends:
-   - `equip_realm_item` puts the realm's first `Hat`, `Shirt`, `Shorts` and `Shoes` in every slot with the matching tag
-     (a shoe in each `ShoeSlot`).
-   - Then it sets `BodyDirty` again.
+2. Equipment systems run when generation ends:
+   - `character_player_equips_system` (`src/equipment/sys/character.c`) puts the realm's first `Hat`, `Shirt`, `Shorts`
+     and `Shoes` in every player slot with the matching tag (a shoe in each `ShoeSlot`).
+   - `character_npc_equips_system` (`gam/zoxel/sys/equipment.c`) gives each town villager a shirt and shorts variant
+     selected from its own `Seed`, independently of spawn order and the global random stream.
+   - Both set `BodyDirty` again. Other npc kinds keep their gear slots empty.
 3. `body_combine_system` (`src/parts/sys/combine.c`): `build_body_parts` walks the slots from the chest, depth first.
    - It places each part from its parent slot by its anchor.
    - A part below 0 shifts everything placed before it, and the body's size grows to fit.
@@ -118,10 +120,11 @@ Each step sets the next by the character's `BodyDirty` and `GenerateCharacter`.
     (`get_chest_blobs`), so it steps out from the belly to the ribs to the shoulders, a neck hole. Each sleeve is a
     cap over the shoulder, from its tip in to the ribs, and a tube hanging from it round the top of the upper arm, its
     cuff facing down (a sleeve straight out read as a t-pose). Edges are bevelled (`spawn_blueprint_bevel`, voxel 0
-    cuts). Trim: hem, collar, cuffs, buttons. The realm has a **Shirt** (worn) and a sleeveless **Vest** (inventory).
+    cuts). Trim: hem, collar, cuffs, buttons. The realm has fitted and loose **Shirts** and sleeveless **Vests**;
+    players wear the first shirt and keep the first vest as an inventory spare.
   - **Shorts** (`spawn_blueprint_shorts`): a waist box over the hips, a leg over each thigh, `zox_shorts_leg` long.
     Their slot's `PartOffset` drops them that far, so the waist lines up with the hips. Trim: waistband, hems,
-    drawstring.
+    drawstring. Three fitted or loose variants share these proportions, with different realm-seeded colours.
   - **Shoes** (`spawn_blueprint_shoe`): one shoe, worn in both feet's slots, up all but the foot's top voxel. Its
     upright, toe and heel edges are bevelled.
     Trim: sole, collar, laces.
@@ -137,7 +140,8 @@ Each step sets the next by the character's `BodyDirty` and `GenerateCharacter`.
 2. Tag what it is (`Shirt`).
 3. Add its slot where its parent slot is made (`character_body_spawn_system`), with an anchor and a tag (`ShirtSlot`).
    - Clothes use `body_anchor_over`.
-4. To give it to players, call `equip_realm_item` with the slot and item tags.
+4. To give it to players, call `equip_realm_item` with the slot and item tags. Town villagers use `equip_item` with
+   their seeded variant; add to `zoxel_shirt_variants` or `zoxel_shorts_variants` when adding one of those.
 5. Name its `SlotType` in `slot_names` (tooltips).
 6. Test it in `tst clothes`, and look at the body it logs.
 
@@ -150,6 +154,8 @@ Each step sets the next by the character's `BodyDirty` and `GenerateCharacter`.
   - logs every part's place and size, the body from the front and side, and a slice through each piece from above
     (S shirt, P shorts, B shoes, o skin)
 - `npc_skeletons`: npc bodies and bones.
+- `npc_clothes`: every town villager wears the shirt and shorts variant selected by its seed, multiple variants appear,
+  a repeated seed repeats its outfit, and a non-villager humanoid keeps its gear slots empty.
 
 ## Problems found
 
@@ -162,5 +168,4 @@ Logged in [todo.md](../todo.md) (Refactors). Fixed: the second hat never reached
   - Parts could be too, or the realm could link each part kind.
 - `character_body_spawn_system` is one long nested function. The slot tree could be data: a table of parent,
   anchor, offset and part, walked once.
-- Only players get gear. Npcs have the empty slots.
 - Body positions are bytes, and the body is capped at 256 a side (`max_model_length`).

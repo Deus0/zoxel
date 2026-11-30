@@ -1,4 +1,5 @@
-
+#define zoxel_shirt_variants 4
+#define zoxel_shorts_variants 3
 
 // NOTE: Something disposes of Model when Realm Dies
 //  - We clone the model here otherwise it crashes on second Realm spawn (reload game)
@@ -173,12 +174,57 @@ void equips_realm_spawn_system(iter* it) {
                 zox_slot_hat);
             zox_add(tophat, Hat);
         }
-        // cubey gear, generated from blueprints like body parts (doc/body_equips.md): the first of each is worn
+        // cubey gear, generated from blueprints like body parts (doc/tech/body_equips.md): the first of each is worn by players
         spawn_realm_shirt(world, e, "Shirt", 4441, 0, 1);   // with sleeves over the shoulders
-        spawn_realm_shirt(world, e, "Vest", 5557, 0, 0);    // sleeveless
+        spawn_realm_shirt(world, e, "Vest", 5557, 0, 0);    // sleeveless, the player's spare shirt
+        spawn_realm_shirt(world, e, "Loose Shirt", 6991, 1, 1);
+        spawn_realm_shirt(world, e, "Loose Vest", 7919, 1, 0);
         spawn_realm_shorts(world, e, "Shorts", 6673, 0);
+        spawn_realm_shorts(world, e, "Loose Shorts", 8887, 1);
+        spawn_realm_shorts(world, e, "Town Shorts", 9973, 0);
         spawn_realm_shoes(world, e, "Shoes", 7789, 1);
         zox_logv("Realm [bodys] [X] spawned.");
     }
     zox_sys_on_end();
 } zoxd_system(equips_realm_spawn_system);
+
+// each villager's outfit comes from its own seed, independently of spawn order and the global random stream
+static inline void zoxel_town_outfit(lint seed, byte* shirt, byte* shorts) {
+    *shirt = seed_range((uint) seed, 0, zoxel_shirt_variants);
+    *shorts = seed_range((uint) seed + 0x9E3779B9u, 0, zoxel_shorts_variants);
+}
+
+void character_npc_equips_system(iter* it) {
+    zox_sys_on_begin();
+    zox_sys_world();
+    zox_sys_begin();
+    zox_sys_in(GenerateCharacter);
+    zox_sys_in(Seed);
+    zox_sys_out(BodyDirty);
+    for (int i = 0; i < it->count; i++) {
+        zox_sys_e();
+        zox_sys_i(GenerateCharacter, state);
+        zox_sys_i(Seed, seed);
+        zox_sys_o(BodyDirty, dirty);
+        if (state->value != zox_dirty_end) {
+            continue;
+        }
+        const entity realm = zox_get_link(world, e, RealmLink);
+        const entity chest_slot = zox_get_child_by_id(world, e, zox_id(Body));
+        if (!zox_valid(realm) || !zox_valid(chest_slot)) {
+            continue;
+        }
+        entity realm_items[256];
+        const uint count = zox_get_children_by_id(world, realm, realm_items, 256, zox_id(Item));
+        byte shirt_index, shorts_index;
+        zoxel_town_outfit(seed->value, &shirt_index, &shorts_index);
+        const entity shirt = find_slot_type_index(world, realm_items, count, zox_slot_shirt, shirt_index);
+        const entity shorts = find_slot_type_index(world, realm_items, count, zox_slot_shorts, shorts_index);
+        byte body_updated = equip_item(world, e, chest_slot, zox_id(ShirtSlot), shirt);
+        body_updated |= equip_item(world, e, chest_slot, zox_id(ShortsSlot), shorts);
+        if (body_updated) {
+            dirty->value = zox_generate_body_start;
+        }
+    }
+    zox_sys_on_end();
+} zoxd_system(character_npc_equips_system);

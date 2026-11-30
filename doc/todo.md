@@ -31,7 +31,6 @@ web, lod_light_flash and xr_frustum; its two failures are first. Run 100's other
 	- curve difficulty by stats, which should be scaled by level too (speed and intelligence are, 2026-11-23)
 	- npcs wander at the prefab's speed till their first battle (their speed stat is read as their behaviour changes)
 	- tentacle: stop at other characters on its way too (blocks stop it now)
-- Give Humanoids in town clothes
 - Add a female humanoid
 - rework color picking, centralize in realm, give themes, color entities
 	- pick themes per realm

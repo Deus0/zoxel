@@ -29,23 +29,32 @@ uint get_equip_slots_in_children(ecs* world, entity e, entity id, entity* found,
     return count;
 }
 
-// gives a character the realm's first item with a tag (Hat, Shirt, Shoes), in each of its body's slots with a tag (HatSlot)
-byte equip_realm_item(ecs* world, entity character, entity realm, entity chest_slot, entity slot_tag, entity item_tag) {
+// gives a character a realm item in each of its body's slots with a tag (a shoe in each ShoeSlot)
+byte equip_item(ecs* world, entity character, entity chest_slot, entity slot_tag, entity realm_item) {
     entity slots[8];
     const uint length = get_equip_slots_in_children(world, chest_slot, slot_tag, slots, 8);
     if (!length) {
         zox_loge("No [%s] on character [%s]", zox_get_name(slot_tag), zox_get_name(character));
         return 0;
     }
-    const entity realm_item = zox_get_child_by_id(world, realm, item_tag);
     if (!zox_valid(realm_item)) {
-        zox_loge("No [%s] in the realm", zox_get_name(item_tag));
+        zox_loge("No gear for [%s] on character [%s]", zox_get_name(slot_tag), zox_get_name(character));
         return 0;
     }
     for (uint k = 0; k < length; k++) {
         zox_set_link(world, slots[k], DataLink, spawn_user_item(world, character, realm_item));
     }
     return 1;
+}
+
+// gives a character the realm's first item with a tag (Hat, Shirt, Shoes), in each of its body's slots with a tag (HatSlot)
+byte equip_realm_item(ecs* world, entity character, entity realm, entity chest_slot, entity slot_tag, entity item_tag) {
+    const entity realm_item = zox_get_child_by_id(world, realm, item_tag);
+    if (!zox_valid(realm_item)) {
+        zox_loge("No [%s] in the realm", zox_get_name(item_tag));
+        return 0;
+    }
+    return equip_item(world, character, chest_slot, slot_tag, realm_item);
 }
 
 // NOTE: Has to run after body parts spawn for slots attachment

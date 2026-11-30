@@ -122,4 +122,13 @@ void zox_systems_zoxel(ecs *world) {
         [out] characters3.CharactersChanceMax,
         [none] realms.Realm
     );
+    zox_system_1(
+        character_npc_equips_system,
+        zoxp_spawn,
+        [in] characters.GenerateCharacter,
+        [in] core.Seed,
+        [out] parts.BodyDirty,
+        [none] ai.Npc,
+        [none] characters.Villager,
+    );
 }

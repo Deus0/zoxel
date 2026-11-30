@@ -1,3 +1,5 @@
+#include "npc_clothes.c"
+
 // tst: boot_menu, zoxel boots into its start menu (eve/, on zox_game_boot), once, and no other menu
 //  - the game went boot, then none (the menu)
 //  - run: bash bsh/tst.sh boot_menu
@@ -74,7 +76,7 @@ void zox_tst_zoxel_solar_check(ecs* world) {
 }
 
 void zox_tsts_zoxel(ecs* world) {
-    (void) world;
+    zox_tsts_npc_clothes(world);
     zox_tst_add("boot_menu", zox_tst_boot_menu_ready, zox_tst_boot_menu_check, 60);
     zox_tst_set_setup("boot_menu", NULL, 1);
     zox_tst_add("zoxel_solar", zox_tst_zoxel_solar_ready, zox_tst_zoxel_solar_check, 60);

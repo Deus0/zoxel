@@ -20,7 +20,7 @@ entity spawn_realm_item_equip(
     return e;
 }
 
-// gear made from a blueprint (a shirt), like body parts are (spawn_realm_blueprint_item, doc/body_equips.md)
+// gear made from a blueprint (a shirt), like body parts are (spawn_realm_blueprint_item, doc/tech/body_equips.md)
 entity spawn_realm_item_equip_blueprint(
     ecs* world,
     entity realm,
