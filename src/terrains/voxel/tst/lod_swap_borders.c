@@ -233,9 +233,10 @@ static inline void zox_tst_lsb_faces_seen(ecs* world) {
     for (int i = 0; i < zox_tst_lsb_chunks; i++) {
         const entity chunk = zox_tst_lsb_chunk[i];
         const entity mesh = zox_valid(chunk) ? zox_tst_ls_drawn(world, chunk) : 0;
-        // cpu built, not uploaded (MeshDirty, MeshColorsDirty): the gpu draws its last, its arrays aren't what's drawn
-        //  (new faces at the full sky's placeholder light, read as lit)
-        if (mesh && (zox_has(mesh, GpuMesh) || (!zox_has(mesh, MeshDirty) && !zox_has(mesh, MeshColorsDirty)))) {
+        // cpu built or relit, not uploaded (or rebuilding against newer voxels): the gpu draws its last buffers,
+        //  its arrays aren't what's drawn (new faces at placeholder light, or partially relit stale geometry)
+        if (mesh && (zox_has(mesh, GpuMesh) || (!zox_has(mesh, BuildMesh) && !zox_has(mesh, MeshDirty) &&
+            !zox_has(mesh, BuildMeshColors) && !zox_has(mesh, MeshColorsDirty)))) {
             byte data[2] = { zox_getv(mesh, RenderDepth), (byte) i };
             zox_tst_mesh_faces(world, zox_tst_chunks_parent, chunk, mesh, zox_tst_lsb_face_seen, data);
         }

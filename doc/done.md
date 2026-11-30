@@ -1,6 +1,16 @@
 # Done
 
 ## 2026-11-30
+-x xr_frustum checks 288 fixed eye corners through the production angle union, projection and plane helpers, with no
+  game or player; removing the eye margin fails at 0.0244 outside. The moving-head simulator soak stays
+  xr_frustum_world, a game test, instead of its fixed five-frame settle flaking with ci's frame times
+-x lod_light_flash's cpu face oracle skips BuildMesh and BuildMeshColors as well as uploads: stale relighting partly
+  rewrites arrays before the gpu gets them, not a drawn flash. Four-core cpu runs went 0 of 5 (16 to 32 false flashes)
+  to 5 of 5 with none, matching ci's 9
+-x player_spawn's wait recognises chunk mesh work while neighbours rebuild: a test-only MeshDirty observer adds a
+  cumulative count to its progress, beside the most near chunks loaded (a loaded-count dip alone still isn't progress).
+  Web's 309 to 245 to 295 loaded dip had 11.5s without a new maximum; active remeshing can no longer be read as idle,
+  while an idle pipeline still stalls. Desktop spawn and web spawn, held item and respawn pass at 4x cpu throttle
 -x block breaking split into manual damage, dispatch and streaming tests: two explicit solid chunks, no generated
   realm, player or streamer. Damage checks health then lethal cleanup; dispatch checks both seam directions, interior
   and corner faces and the first gpu grid; streaming unloads and returns the neighbour, including an immediate return.

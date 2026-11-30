@@ -19,6 +19,15 @@ extern char zox_screenshot_request[256];
 const double zox_tst_spawn_settle = 3.0;
 double zox_tst_spawn_seen = 0;
 double zox_tst_spawn_start = 0;
+uint zox_tst_spawn_mesh_work = 0;
+
+void zox_tst_spawn_mesh_work_event(iter* it) {
+    zox_sys_world();
+    for (int i = 0; i < it->count; i++) {
+        zox_sys_e();
+        zox_tst_spawn_mesh_work += zox_has(e, ChunkMesh);
+    }
+}
 
 // the voxel at a world block position, -1 if its chunk isn't loaded
 static inline int zox_tst_terrain_voxel(ecs* world, entity terrain, int3 block) {
@@ -135,9 +144,10 @@ byte zox_tst_player_spawn_ready(ecs* world) {
                 zox_tst_spawn_dump_column(world, local_terrain, camera_chunk);
             }
         }
-        // progress: chunks streamed in, chunks finishing generation, and the most near chunks loaded yet (their sides
-        //  and meshes build long after generating on a slow cpu, web in ci; the most, as neighbours' rebuilds dip it,
-        //  so a loop going up and down still stalls; far land can take a minute to load, tst aesthetic_town)
+        // progress: chunks streamed in, chunks finishing generation, the most near chunks loaded yet, and cumulative
+        //  chunk mesh uploads queued. The most handles neighbours' rebuilds dipping the loaded count; the mesh counter
+        //  sees their work through such a dip (web in ci), without treating a loaded-count oscillation alone as progress.
+        //  Far land can take a minute to load, tst aesthetic_town.
         if (zox_valid(local_terrain) && zox_has(local_terrain, ChunkLinks)) {
             static uint loaded_most = 0;
             if (zox_stream_end_loaded > loaded_most) {
@@ -146,7 +156,7 @@ byte zox_tst_player_spawn_ready(ecs* world) {
             const ChunkLinks* chunks = zox_get(local_terrain, ChunkLinks);
             const int count = count_int3_hashmap(chunks->value);
             const int generating = zox_count_types(GenerateChunk);
-            zox_tst_progress(count * 100000000.0 + loaded_most * 10000.0 + generating);
+            zox_tst_progress(count * 100000000.0 + loaded_most * 10000.0 + generating + zox_tst_spawn_mesh_work);
         }
         return 0;
     }
@@ -300,6 +310,7 @@ void zox_tst_screenshot_check(ecs* world) {
 #include "move_feel.c"
 
 void zox_tsts_controllers(ecs* world) {
+    zox_on_add(zox_tst_spawn_mesh_work_event, [none] rendering.MeshDirty);
     zox_tsts_third_person_moves(world);
     zox_tsts_move_feel(world);
     zox_tsts_music(world);

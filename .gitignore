@@ -21,6 +21,8 @@
 /exp
 # tst: Test binaries
 /tst
+# loc: local files
+/loc
 # app settings
 /.build_settings
 /.game
