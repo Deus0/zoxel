@@ -1,8 +1,12 @@
 # Todo
 
 # Flaky broken tests
-Current nightly/release blockers; keep here until a full github run passes. Run 101 passed 529 of 531 tests, including
-web, lod_light_flash and xr_frustum; its two failures are first. Run 100's other intermittent failures remain below.
+Current nightly/release blockers; keep here until a full github run passes. Run 111's two failures are first; older
+intermittent failures remain below.
+- map_pixel: one of [11520] texels differed after the one-block shift (ci run 111); fixed locally by retaking the before
+  picture if TunkMapsVersion changed during the comparison, awaiting a full github run
+- xr_sim_eyes: two nearly empty streaming screenshots counted as settled ([153] coloured pixels below the horizon);
+  fixed locally by requiring the final check's minimum ground coverage and a previous screenshot, awaiting a full run
 - block_vox_lights: the darkened chunk's meshes didn't rebuild their light colors, [107.3] to [107.3] (ci run 101);
   run 100 instead had only [0] of [7] inner minivoxes go dark after their chunk's lights did
 - guard_pitch: looking [60] degrees up, the palm faces [-0.76 0.65 0.06], the thumb [0.65 0.76 0.01], not in and up
@@ -11,11 +15,6 @@ web, lod_light_flash and xr_frustum; its two failures are first. Run 100's other
 - tables_stream: a chunk step made [211] tables, over [200] (ci run 100)
 - gravity_cube_vode: stalled with no progress for [40s] waiting for the cube's block vox to spawn and play its frames
   (ci run 102)
-- held_view: slow ci sampled a mid-raise arm ([0.64] off the view's middle, reach [0.36]); fixed locally by waiting for
-  the settled ik, requested camera orientation and three stable poses, awaiting a full github run
-- web player_spawn: an origin at a block's upper face sampled the solid below (y [8.0], block y [15]); fixed locally
-  with the collision code's boundary epsilon, awaiting a full github run
-- both coop navigators' tooltip offsets and xr_stick's startup sampling are fixed locally, awaiting a full github run
 
 # Notes
 - Bugs first, then by module (play test notes first in each). Done items move to [done.md](done.md).
@@ -252,6 +251,13 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
 	- door_rays fails about 1 in 2: "closed, [0] rays at the door found its neighbour, [12] nothing"
 	- coop_pause: "the shared canvas didn't reuse a low id" (from 2026-11-20)
 	- quest_dialogue timed out once waiting for the player (the machine busy), passes alone
+- play test 2026-12-01:
+	- resizing a window moves its opposite edge again (a regression); cover each grabber with a test that the opposite
+	  edge stays anchored
+	- npc fireballs fly too fast; tune their projectile speed and cover it with an npc skill test
+	- towns have too little grass; check the town population/biome's grass spawn density
+	- shirts and shorts look too samey and need an art pass: more distinct silhouettes, trims and patterns, adding
+	  blueprint model nodes if the current boxes/bevels/paint can't express them
 - play test 2026-11-20:
 	- cloth sticks to a forearm: part of the shirt follows it (cloth should stick together)
 	- the crack overlay is missing in coop (the second player's screen), not reproduced: tst coop_block_crack shows
