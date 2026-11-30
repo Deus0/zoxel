@@ -11,6 +11,10 @@ web, lod_light_flash and xr_frustum; its two failures are first. Run 100's other
 - tables_stream: a chunk step made [211] tables, over [200] (ci run 100)
 - gravity_cube_vode: stalled with no progress for [40s] waiting for the cube's block vox to spawn and play its frames
   (ci run 102)
+- held_view: looking down the held block covers the view, [0.64] off its middle with reach [0.36] (latest ci)
+- web player_spawn: failed [1/7] while held_item and player_respawn passed (latest ci; get the detailed assertion)
+- latest ci: both coop navigators rejected a valid first-tooltip offset [78 -2]; xr_stick sampled startup motion,
+  [0.970 to 1.843] of [1.280] at 72fps
 
 # Notes
 - Bugs first, then by module (play test notes first in each). Done items move to [done.md](done.md).

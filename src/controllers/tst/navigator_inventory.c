@@ -51,6 +51,37 @@ int zox_tst_navinv_tips_off = 0;        // not under their icon
 int zox_tst_navinv_tips_missing = 0;
 int zox_tst_navinv_tips_stale = 0;     // showing another item, or one on an empty slot    // a ui with a tooltip, none shown
 
+// reference for the gamepad tooltip's canvas-local layout, including split-screen viewport removal and clamping
+static inline int2 zox_tst_navinv_expected_layout(ecs* world, entity canvas, entity icon, entity tooltip) {
+    CanvasViewport viewport;
+    get_canvas_viewport(world, canvas, &viewport);
+    const int4 screen = get_element_pointer_bounds(world, &viewport, icon, zox_getv(icon, Position2), zox_getv(icon, LayoutSize));
+    const int2 canvas_size = zox_getv(canvas, LayoutSize);
+    const float2 scale = { (float) canvas_size.x / viewport.size.x, (float) canvas_size.y / viewport.size.y };
+    const int4 bounds = {
+        (int) ((screen.x - viewport.position.x) * scale.x), (int) ((screen.y - viewport.position.x) * scale.x),
+        (int) ((screen.z - viewport.position.y) * scale.y), (int) ((screen.w - viewport.position.y) * scale.y)
+    };
+    int2 output = { bounds.y, bounds.z - tooltip_navigated_gap };
+    const int2 size = zox_getv(tooltip, LayoutSize);
+    if (output.x - size.x < 0) {
+        output.x = size.x;
+    }
+    if (output.x > canvas_size.x) {
+        output.x = canvas_size.x;
+    }
+    if (output.y - size.y < 0) {
+        output.y = bounds.w + tooltip_navigated_gap + size.y;
+    }
+    if (output.y > canvas_size.y) {
+        output.y = canvas_size.y;
+    }
+    const float2 anchor = zox_getv(tooltip, Anchor);
+    output.x -= anchor.x * canvas_size.x;
+    output.y -= anchor.y * canvas_size.y;
+    return output;
+}
+
 // the selection's tooltip: shown, with its background, under it
 static inline void zox_tst_navinv_tip(ecs* world, entity canvas) {
     const entity tooltip = zox_get_child_by_id(world, canvas, zox_id(Tooltip));
@@ -233,10 +264,11 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
                     const int4 t = get_element_pointer_bounds(world, &viewport, tooltip, zox_getv(tooltip, Position2), zox_getv(tooltip, LayoutSize));
                     const int4 b = get_element_pointer_bounds(world, &viewport, icon, zox_getv(icon, Position2), zox_getv(icon, LayoutSize));
                     zox_tst_navinv_tip_off = (int2) { t.y - b.y, t.w - b.z };
-                    zox_tst_check(abs(zox_tst_navinv_tip_off.x) <= viewport.size.x / 4 &&
-                        zox_tst_navinv_tip_off.y <= 0 && zox_tst_navinv_tip_off.y >= -8,
-                        "the first tooltip is [%i %i] from its icon, past its viewport-adjusted spot",
-                        zox_tst_navinv_tip_off.x, zox_tst_navinv_tip_off.y);
+                    const int2 expected_layout = zox_tst_navinv_expected_layout(world, canvas, icon, tooltip);
+                    const int2 actual_layout = zox_getv(tooltip, LayoutPosition);
+                    zox_tst_check(int2_equals(actual_layout, expected_layout),
+                        "the first tooltip's layout [%i %i] isn't its viewport-adjusted [%i %i]",
+                        actual_layout.x, actual_layout.y, expected_layout.x, expected_layout.y);
                     zox_log("[tst] icon [%s] bounds [%i %i %i %i], tooltip [%i %i %i %i] disabled [%i] text [%i]",
                         zox_get_name(icon), b.x, b.y, b.z, b.w, t.x, t.y, t.z, t.w, zox_getv(tooltip, RenderDisabled),
                         text->length);
