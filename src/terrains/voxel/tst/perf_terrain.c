@@ -2,7 +2,7 @@
 //  - no player, npcs, hud or particles: a realm and terrain of its own (world_only.c), one streamer (level 1), one
 //      camera looking over it from above the streamer
 //  - load: from the streamer's spawn until every chunk is generated, lit, meshed and settled (zox_tst_terrain_busy)
-//  - idle: 8 seconds standing still once loaded (idle rendering)
+//  - idle: 1 second standing still once loaded to stabilize its screenshot (idle rendering)
 //  - stream: the streamer moves a chunk along x, 6 steps, each until it settles (stream remeshing)
 //  - tst/perf_terrain.ppm: its view once loaded
 //  - the stream's frames are profiled: its slowest frames and their systems, each system's slowest and average
@@ -10,7 +10,7 @@
 //  - logs each phase's frames (frames.c: fps average and 1% low, frame times, frames under 60 and 30 fps), the load
 //      and step times, and the chunk meshes (cpu and gpu) at the end; compare cpu and gpu meshing with --gpu_meshing
 //  - numbers: zox_tst_seed=666 bash bsh/tst.sh perf_terrain --release --gpu --stress --far 8 [--vulkan] [--gpu_meshing]
-#define zox_tst_perf_terrain_idle_ms 8000.0
+#define zox_tst_perf_terrain_idle_ms 1000.0
 #define zox_tst_perf_terrain_steps 6
 #define zox_tst_perf_terrain_step_max 30.0
 extern byte nohud;
