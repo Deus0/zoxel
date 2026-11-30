@@ -1,5 +1,14 @@
 # Todo
 
+# Flaky broken tests
+Current nightly/release blockers; keep here until a full github run passes. Run 100's named failures below; run 101's
+web test and shard 7 pass (including lod_light_flash and xr_frustum), its shards 2 and 3 failed before the report was
+available.
+- block_vox_lights: only [0] of [7] inner minivoxes went dark after their chunk's lights did (ci run 100)
+- grass_overlap: segfault in zox_tst_overlap_log < zox_tst_overlap_count_copies < zox_tst_grass_overlap_ready (ci run 100)
+- tables_stream: a chunk step made [211] tables, over [200] (ci run 100)
+- ci run 101: read the published results for tests 2/8 and 3/8 and replace this with their failed test names and reasons
+
 # Notes
 - Bugs first, then by module (play test notes first in each). Done items move to [done.md](done.md).
 - Refactors are a section here (# Refactors). Also see:
