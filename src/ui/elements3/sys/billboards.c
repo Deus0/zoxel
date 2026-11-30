@@ -49,7 +49,6 @@ void billboard_system(iter* it) {
     }
     zox_sys_query_end();
     if (!cameras_count) {
-        zox_loge("No Cameras in [billboard_system]");
         return;
     }
     zox_sys_begin();

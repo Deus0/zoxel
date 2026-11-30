@@ -1,6 +1,12 @@
 # Done
 
 ## 2026-11-30
+-x block breaking split into manual damage, dispatch and streaming tests: two explicit solid chunks, no generated
+  realm, player or streamer. Damage checks health then lethal cleanup; dispatch checks both seam directions, interior
+  and corner faces and the first gpu grid; streaming unloads and returns the neighbour, including an immediate return.
+  5, 15 and 8 checks, each under 0.3s; dispatch and streaming 5 of 5 at 4 cores, Vulkan, block_health and both crack
+  paths pass. Lethal removal, stale first-dispatch voxels and omitted seam faces each fail their antithesis. The old
+  64-break procedural loop stays block_break_streaming_world, a game test; billboards without cameras stay quiet
 -x lod_light_flash uses the 27-chunk manual stream fixture instead of a far-16 walk: adjacent refinements, unload and
   replacement, coarsening and overlapping swaps, faces watched through the script, no baked-dark meshes or settled
   chunks dark under sunlit air, and a direct neighbour-relighting swap-wait check. 26 checks in ~2.6s, 5 of 5 at 4

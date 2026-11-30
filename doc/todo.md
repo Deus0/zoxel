@@ -372,6 +372,12 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
 
 # Refactors
 Code to restructure (refactors.md merged in here 2026-11-21). Done items go to [done.md](done.md)
+- Split block_damage_queue_system's health/edit work from its sounds, popups and crack effects; terrain damage should be
+  testable with a block manager and chunk alone, without realm-stat or presentation setup
+- Move damage_terrain_block's queue entry point beside the terrain damage system that consumes it (skills currently
+  owns the entry point, vodes3 the application), so terrain edits don't depend on combat skills
+- Share the tests' cpu/gpu drawn-face readback and voxel-face lookup rather than each test reimplementing vertex
+  strides, packed directions and gpu command reads
 - Block activations (doors opened and shut, gravity cubes switched) on a queue like block edits (VoxelNodeQueue)
 	- now terrain_set_active sets ActiveOctree straight (items/fun/multi_block.c), so chunks3/net can't see them to
 	  share with a room: queued with an origin (zox_voxel_origin_*), its net code shares them as it does edits
