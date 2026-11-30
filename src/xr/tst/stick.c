@@ -7,7 +7,7 @@
 //  - the body and its head camera are checked every frame: a dead body or detached view fails instead of measuring air
 //  - run: bash bsh/tst.sh xr_stick
 #define zox_tst_xs_phases 5
-#define zox_tst_xs_input_start 6
+#define zox_tst_xs_input_start 30
 #define zox_tst_xs_walk_frames 30
 #define zox_tst_xs_phase_cap 150
 #define zox_tst_xs_depth 4
