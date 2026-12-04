@@ -2,12 +2,13 @@ extern char zox_screenshot_request[256];
 // tst: game_log, lines logged to a player (game_log) stack at the bottom left of their screen and fade out
 //  - eight lines a frame apart: the newest at the bottom, each above the one after it, their left edges together
 //  - at most game_log_max stay, the oldest fading early
+//  - the menu canvas, no game: delayed events advance by their delta, the real fade system runs at its end time
 //  - after game_log_seconds and its fade they're all gone; a screenshot of them up, tst/game_log.ppm
 //  - run: bash bsh/tst.sh game_log
 int zox_tst_glog_stage = 0;
 int zox_tst_glog_frames = 0;
-double zox_tst_glog_time = 0;
 int zox_tst_glog_open = -1, zox_tst_glog_left_off = -1, zox_tst_glog_order_bad = -1, zox_tst_glog_bottom = 0, zox_tst_glog_after = -1;
+int zox_tst_glog_delays = 0, zox_tst_glog_delay_bad = 0;
 
 // the canvas's log lines not fading, by height
 static inline int zox_tst_glog_lines(ecs* world, entity canvas, entity* lines, int capacity) {
@@ -24,11 +25,12 @@ static inline int zox_tst_glog_lines(ecs* world, entity canvas, entity* lines, i
 }
 
 byte zox_tst_game_log_ready(ecs* world) {
-    if (!zox_tst_player_spawn_ready(world)) {
-        return 0;
-    }
     const entity player = zox_players[0];
     const entity canvas = zox_get_link(world, player, CanvasLink);
+    if (!zox_valid(canvas)) {
+        zox_tst_waiting = "the menu canvas";
+        return 0;
+    }
     zox_tst_glog_frames++;
     zox_tst_progress(zox_tst_glog_stage * 1000 + zox_tst_glog_frames);
     if (zox_tst_glog_stage == 0) {
@@ -41,7 +43,6 @@ byte zox_tst_game_log_ready(ecs* world) {
         }
         zox_tst_glog_stage = 1;
         zox_tst_glog_frames = 0;
-        zox_tst_glog_time = zox_current_time;
         return 0;
     }
     if (zox_tst_glog_stage == 1) {
@@ -82,10 +83,39 @@ byte zox_tst_game_log_ready(ecs* world) {
         zox_tst_glog_stage = 2;
         return 0;
     }
-    zox_tst_waiting = "the lines faded out";
-    if (zox_current_time - zox_tst_glog_time < game_log_seconds + game_log_fade_time + 0.5) {
+    if (zox_tst_glog_stage == 2) {
+        zox_tst_waiting = "the log delay";
+        zox_each_begin(EventInput);
+            zox_each_o(EventInput, input);
+            if (!zox_has(input->value, GameLogLine)) {
+                continue;
+            }
+            zox_tst_glog_delays++;
+            const double delay = zox_getv(e, EventTime);
+            zox_tst_glog_delay_bad += delay <= 0 || delay > game_log_seconds;
+            zox_setv(e, EventTime, 0);
+        zox_each_end();
+        zox_tst_glog_stage = 3;
+        zox_tst_glog_frames = 0;
         return 0;
     }
+    if (zox_tst_glog_stage == 3) {
+        zox_tst_waiting = "the delayed log lines to start closing";
+        entity lines[64];
+        if (!zox_tst_glog_lines(world, canvas, lines, 64)) {
+            zox_tst_glog_stage = 4;
+            return 0;
+        }
+        return ++zox_tst_glog_frames > 10;
+    }
+    if (zox_tst_glog_stage == 4) {
+        zox_tst_waiting = "the log fades";
+        zox_tst_animation_run_at(world, zox_id(lerp_float_system), zox_current_time + game_log_fade_time + 0.1);
+        zox_tst_glog_stage = 5;
+        zox_tst_glog_frames = 0;
+        return 0;
+    }
+    zox_tst_waiting = "the faded lines to be deleted";
     int after = 0;
     iter it = zox_children(world, canvas);
     while (zox_children_next(it)) {
@@ -94,7 +124,7 @@ byte zox_tst_game_log_ready(ecs* world) {
         }
     }
     zox_tst_glog_after = after;
-    return 1;
+    return !after || ++zox_tst_glog_frames > 4;
 }
 
 void zox_tst_game_log_check(ecs* world) {
@@ -106,9 +136,12 @@ void zox_tst_game_log_check(ecs* world) {
     zox_tst_check(!zox_tst_glog_order_bad, "[%i] lines above a newer one, the newest isn't at the bottom", zox_tst_glog_order_bad);
     zox_tst_check(zox_tst_glog_bottom > 0 && zox_tst_glog_bottom < 80 * ui_scale, "the newest line's bottom is [%i] up, not near the bottom",
         zox_tst_glog_bottom);
+    zox_tst_check(zox_tst_glog_delays >= zox_tst_glog_open && !zox_tst_glog_delay_bad,
+        "log delay events [%i] for [%i] lines, invalid [%i]", zox_tst_glog_delays, zox_tst_glog_open, zox_tst_glog_delay_bad);
     zox_tst_check(zox_tst_glog_after == 0, "[%i] lines left after they faded", zox_tst_glog_after);
 }
 
 void zox_tsts_game_log(ecs* world) {
     zox_tst_add("game_log", zox_tst_game_log_ready, zox_tst_game_log_check, 90);
+    zox_tst_set_setup("game_log", NULL, 1);
 }

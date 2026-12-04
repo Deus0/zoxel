@@ -9,6 +9,7 @@
 //  - the third talk: "You did well..." then "I shall reward thee.", the quest is handed in, "Go on, giitt."
 //  - the fourth talk: only "You did well..." (handed in already, no second reward)
 //  - the npc babbles its lines in its voice (voice sounds spawn)
+//  - the test level and a made npc, no town or streamed world; typing itself is covered by text_order
 //  - run: bash bsh/tst.sh quest_dialogue
 #define zox_tst_qd_max_lines 12
 int zox_tst_qd_stage = 0;
@@ -72,7 +73,17 @@ static inline entity zox_tst_qd_make_npc(ecs* world, entity character) {
             }
         }
     }
-    return 0;
+    const entity realm = zox_get_link(world, character, RealmLink);
+    const entity humanoid = zox_tst_realm_humanoid(world, realm);
+    float3 position = zox_getv(character, Position3D);
+    position.x += 2;
+    const entity npc = spawn_character3_npc(world, humanoid, realm, zox_get_link(world, character, TerrainLink),
+        666, 0, 0, position, quaternion_identity, NULL);
+    zox_add(npc, DisableMovement);
+    zox_link(world, npc, Dialogue, tree);
+    zox_add(npc, QuestGiver);
+    spawn_quest_giving(world, npc, zox_get_link(world, tree, QuestLink));
+    return npc;
 }
 
 // the quest its dialogue gives (its QuestLink)
@@ -160,6 +171,17 @@ static inline byte zox_tst_qd_talk(ecs* world, int talk) {
         zox_log("[tst] talk [%i] line [%i]: %s", talk, *count, line);
         (*count)++;
         zox_tst_qd_settled = 0;
+    }
+    if (line[0]) {
+        zox_muter(label, TextData, data);
+        const uint length = strlen(typed);
+        if (data->length < length) {
+            set_zext_cut(data, typed, length);
+            zox_setv(label, AnimateTextBegin, 0);
+            zox_add(label, GlyphSpawnedDirty);
+            zox_add(label, Refresh);
+            zox_add(label, AnimateTextEnded);
+        }
     }
     const TextData* shown = zox_get(label, TextData);
     if (line[0] && shown->length >= (int) strlen(typed)) {
@@ -355,4 +377,5 @@ void zox_tst_quest_dialogue_check(ecs* world) {
 
 void zox_tsts_quest_dialogue(ecs* world) {
     zox_tst_add("quest_dialogue", zox_tst_quest_dialogue_ready, zox_tst_quest_dialogue_check, 120);
+    zox_tst_set_setup("quest_dialogue", zox_tst_level_setup, 0);
 }

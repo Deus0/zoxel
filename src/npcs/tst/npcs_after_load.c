@@ -40,7 +40,7 @@ static inline int zox_tst_nal_population_at(ecs* world, entity terrain, float3 p
     return region_population_at(world, region, (int2) { chunk.x * chunk_length, chunk.z * chunk_length }, chunk_length);
 }
 
-static inline byte zox_tst_nal_spawn_settled(ecs* world, int* zones, int* spawned) {
+static inline byte zox_tst_npcs_spawn_settled(ecs* world, int* zones, int* spawned, int* dirty_out, int* pending_out) {
     int dirty = 0, pending = 0;
     *zones = 0;
     *spawned = 0;
@@ -68,6 +68,8 @@ static inline byte zox_tst_nal_spawn_settled(ecs* world, int* zones, int* spawne
             }
         }
     }
+    if (dirty_out) *dirty_out = dirty;
+    if (pending_out) *pending_out = pending;
     return *zones > 0 && !dirty && !pending;
 }
 
@@ -88,7 +90,7 @@ byte zox_tst_npcs_after_load_ready(ecs* world) {
     const entity terrain = zox_get_link(world, character, TerrainLink);
     const float scale = zox_getv(terrain, BlockScale);
     if (zox_tst_nal_spot < 0) {
-        const byte settled = zox_tst_nal_spawn_settled(world, &zox_tst_nal_zones, &zox_tst_nal_spawned_chunks);
+        const byte settled = zox_tst_npcs_spawn_settled(world, &zox_tst_nal_zones, &zox_tst_nal_spawned_chunks, NULL, NULL);
         if (!settled && zox_current_time - zox_tst_nal_spawned < 8) {
             return 0;
         }
@@ -120,7 +122,7 @@ byte zox_tst_npcs_after_load_ready(ecs* world) {
             zox_tst_nal_streamed = zox_current_time;
         }
         int zones, spawned;
-        if (zox_tst_nal_streamed && !zox_tst_nal_spawn_settled(world, &zones, &spawned) &&
+        if (zox_tst_nal_streamed && !zox_tst_npcs_spawn_settled(world, &zones, &spawned, NULL, NULL) &&
             zox_current_time - zox_tst_nal_streamed < 8)
         {
             return 0;

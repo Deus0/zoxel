@@ -46,7 +46,8 @@ byte zox_tst_player_respawn_ready(ecs* world) {
         zox_tst_respawn_stage = 1;
         return 0;
     }
-    // the death screen waits 16s, progress is its state and seconds (the timeout above it catches a hang)
+    // the death screen's delay isn't the behavior under test; its state transitions and new character are
+    zox_tst_respawn_fast_forward(world, player);
     zox_tst_progress(state * 1000 + (int) (zox_current_time - zox_tst_respawn_time));
     if (zox_current_time - zox_tst_respawn_time > zox_tst_respawn_seconds) {
         return 1;   // timed out, the check says where

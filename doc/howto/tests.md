@@ -36,6 +36,16 @@ there on its own.
 - **No second edit on one voxel in a frame**: two edits queued for one voxel, the second one wins. A room's walls laid
   over its glow stone's spot left bricks there; its light at placement still lit the room once, so the test looked right
   and checked nothing.
+- **Read mesh faces with the shared helper**: `zox_tst_chunk_mesh_faces` and `zox_tst_mesh_faces`
+  (`src/terrains/voxel/tst/light_helpers.c`) read actual CPU vertices/colors or GPU buffers, with corners and sky/block
+  light in the same form. Upload can leave zero-length CPU arrays or remove those components; that is not a blank mesh or
+  a light flash. Include `light_helpers.c` before the test that uses them rather than adding another mesh traversal.
+
+## Reports and isolated runs
+
+- **Build and test in separate targets when runs overlap**: `zox_tst_dir=<name>` writes logs under `tst/<name>/` and the executable under `bin/tst_<name>/`. Two runners must not use the same output target.
+- **Regenerate the full report with `bash bsh/tests/report.sh`**. It reads `tst/results.tsv` and replaces `doc/tests.md` with the run's summary, duration bands, failures and per-test timings. Optional arguments are a different TSV and output path: `bash bsh/tests/report.sh tst/results.tsv tst/report_preview.md`.
+- The usual complete sequence is `bash bsh/tst.sh all`, then `bash bsh/tests/report.sh`. The report script returns nonzero when the run had failures.
 
 ## Tools, not tests
 

@@ -6,6 +6,8 @@
 //  - network_pair_client, the client: from the menus, Multiplayer, the host's room's row joined; its game loads the
 //    room's realm, its character spawns, the host's body is where the host streams it; it moves 3 metres, streams
 //    a while, places a block (the host's terrain gets it), sees the host's block in its own, passes, and leaves
+//  - a block is placed only once its chunk and VoxelNodeQueue are there; a slow client's missing chunk used to skip
+//    the edit and advance, leaving both processes waiting for blocks that were never queued
 //  - run: bash bsh/tst.sh network_pair
 static byte zox_tst_net_pair_stage = 0;
 static float3 zox_tst_net_pair_first;       // where the client's peer first was (host)
@@ -23,18 +25,23 @@ static entity zox_tst_net_pair_terrain(ecs* world, entity player) {
 }
 
 // places a block as a player does (shared with its room): the realm's first, 4 blocks over a character
-static int3 zox_tst_net_pair_place(ecs* world, entity player, int3 offset) {
+static byte zox_tst_net_pair_place(ecs* world, entity player, int3 offset, int3* placed) {
     const entity terrain = zox_tst_net_pair_terrain(world, player);
     const entity character = zox_get_link(world, player, CharacterLink);
+    if (!zox_valid(terrain) || !zox_valid(character)) {
+        return 0;
+    }
     const int3 block = int3_add(real_position_to_block_position(zox_getv(character, Position3D),
         zox_getv(terrain, BlockScale)), offset);
     byte3 local;
     const entity chunk = terrain_chunk_local(world, terrain, block, &local);
-    if (chunk) {
-        zox_muter(chunk, VoxelNodeQueue, queue);
-        a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .position = local, .value = 1, .origin = zox_voxel_origin_player });
+    if (!zox_valid(chunk) || !zox_has(chunk, VoxelNodeQueue)) {
+        return 0;
     }
-    return block;
+    zox_muter(chunk, VoxelNodeQueue, queue);
+    a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .position = local, .value = 1, .origin = zox_voxel_origin_player });
+    *placed = block;
+    return 1;
 }
 
 // the host's room's first peer, 0 till one joins
@@ -99,7 +106,10 @@ byte zox_tst_network_pair_ready(ecs* world) {
         if (!log->length || terrain_voxel_at(world, zox_tst_net_pair_terrain(world, player), log->value[0].block) != 1) {
             return 0;
         }
-        zox_tst_net_pair_host_block = zox_tst_net_pair_place(world, player, (int3) { 0, 4, 0 });
+        if (!zox_tst_net_pair_place(world, player, (int3) { 0, 4, 0 }, &zox_tst_net_pair_host_block)) {
+            zox_tst_waiting = "the host's block's chunk to load";
+            return 0;
+        }
         zox_tst_net_pair_placed = 1;
         zox_tst_net_pair_stage = 5;
     }
@@ -179,7 +189,10 @@ byte zox_tst_network_pair_client_ready(ecs* world) {
         if (zox_getv(net_player, NetTick) < zox_tst_net_pair_sent_at + 2 * zox_net_transform_rate) {
             return 0;
         }
-        zox_tst_net_pair_host_block = zox_tst_net_pair_place(world, player, (int3) { 0, 4, 0 });
+        if (!zox_tst_net_pair_place(world, player, (int3) { 0, 4, 0 }, &zox_tst_net_pair_host_block)) {
+            zox_tst_waiting = "the client's block's chunk to load";
+            return 0;
+        }
         zox_tst_net_pair_stage = 5;
         return 0;
     }

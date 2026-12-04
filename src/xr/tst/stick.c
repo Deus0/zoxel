@@ -1,5 +1,6 @@
 // tst: xr_stick, stick locomotion through the real controller, character physics and XR body systems
-//  - a full character on bare floor and wall collision chunks, no game, streaming or rendering
+//  - a full character on bare floor and wall collision chunks, no game, streaming or rendering; the first phase waits
+//    for its complete two-legged skeleton, eyes and view scale to settle, not a fixed spawn delay
 //  - 72 and 90 fps: the view walks at its top speed three frames after input, steadily, and stops three after release
 //  - turning while walking keeps that speed; turning still doesn't swing the eyes sideways
 //  - the body walks by physics and recentres after release; at the wall it stays behind while the led eyes and near
@@ -20,6 +21,9 @@ entity zox_tst_xs_floor = 0;
 entity zox_tst_xs_walls = 0;
 entity zox_tst_xs_realm = 0;
 int zox_tst_xs_fixture_frames = 0;
+int zox_tst_xs_fixture_stable = 0;
+float3 zox_tst_xs_fixture_eyes;
+float zox_tst_xs_fixture_scale = -1;
 float3 zox_tst_xs_rest = { 0, 3, 0 };
 const float zox_tst_xs_yaw = 0.45f;
 int zox_tst_xs_phase = 0;
@@ -187,10 +191,25 @@ static inline byte zox_tst_xs_fixture_ready(ecs* world) {
         return 0;
     }
     const entity character = xr_body_character(world);
-    zox_tst_waiting = "the physics body on the manual floor";
-    if (!zox_valid(character) || !xr_body_head(world, xr_camera) || zox_getv(character, Grounded) != 1 ||
+    zox_tst_waiting = "the complete XR body to settle on the manual floor";
+    float3 feet[2];
+    if (!zox_valid(character) || !xr_body_head(world, xr_camera) ||
+        !zox_tst_xr_body_feet_get(world, character, feet) || zox_getv(character, Grounded) != 1 ||
         fabsf(zox_getv(character, Velocity3D).y) > 0.05f)
     {
+        zox_tst_xs_fixture_stable = 0;
+        return 0;
+    }
+    const float3 eyes = zox_tst_xr_body_eyes();
+    const byte still = zox_tst_xs_fixture_scale >= 0 &&
+        float3_distance(eyes, zox_tst_xs_fixture_eyes) < 0.0001f &&
+        fabsf(xr_view_scale - zox_tst_xs_fixture_scale) < 0.00001f &&
+        float3_length(xr_stick_lead) < 0.001f;
+    zox_tst_xs_fixture_stable = still ? zox_tst_xs_fixture_stable + 1 : 0;
+    zox_tst_xs_fixture_eyes = eyes;
+    zox_tst_xs_fixture_scale = xr_view_scale;
+    zox_tst_progress(zox_tst_xs_fixture_stable);
+    if (zox_tst_xs_fixture_stable < 10) {
         return 0;
     }
     zox_tst_xs_rest = zox_getv(character, Position3D);

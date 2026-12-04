@@ -32,6 +32,9 @@ typedef struct {
     double ms;
     int frame;
     double wall_ms;     // the whole frame, rendering too
+    double merge_ms;
+    long adds, removes, deletes, sets, tables;
+    char moved[512];
     double gap_ms;      // its largest gap between systems, after gap_after, before gap_before
     entity gap_after;
     entity gap_before;
@@ -54,8 +57,12 @@ double zox_tst_profile_observer_frame[zox_observer_timings_max];
 double zox_tst_profile_observer_worst[zox_observer_timings_max];
 
 // every frame's accounting summed (zox_tst_profile_log averages it): the whole frame, its systems (spans' union), flecs'
-//  merges (deferred changes applied) and observers, the rest (rendering waits, presenting, the loop)
+//  merges (including their observers), and the rest; observers are reported too, but aren't subtracted twice
 double zox_tst_profile_sum_wall = 0, zox_tst_profile_sum_systems = 0, zox_tst_profile_sum_merges = 0, zox_tst_profile_sum_observers = 0;
+double zox_tst_profile_sum_commands = 0, zox_tst_profile_sum_merge_calls = 0, zox_tst_profile_sum_tables = 0;
+double zox_tst_profile_sum_adds = 0, zox_tst_profile_sum_removes = 0, zox_tst_profile_sum_deletes = 0;
+double zox_tst_profile_sum_sets = 0;
+double zox_tst_profile_sum_observer_calls = 0;
 double zox_tst_profile_sum_pipeline = 0;    // the pipeline's start (zoxp_dbg_begin) to the profiler's call
 double zox_tst_profile_sum_progress = 0, zox_tst_profile_sum_rematch = 0;   // flecs' whole frame, its query rematching
 int zox_tst_profile_sum_frames = 0;
@@ -248,10 +255,25 @@ void zox_tst_profile_frame(ecs* world) {
         // the test's own time ran inside flecs' frame too
         zox_tst_profile_sum_progress += (world_times.frame - last.frame) * 1000.0 - excluded_ms;
         zox_tst_profile_sum_rematch += (world_times.rematch - last.rematch) * 1000.0;
+        zox_tst_profile_sum_commands += (world_times.adds - last.adds) + (world_times.removes - last.removes) +
+            (world_times.deletes - last.deletes) + (world_times.sets - last.sets);
+        zox_tst_profile_sum_adds += world_times.adds - last.adds;
+        zox_tst_profile_sum_removes += world_times.removes - last.removes;
+        zox_tst_profile_sum_deletes += world_times.deletes - last.deletes;
+        zox_tst_profile_sum_sets += world_times.sets - last.sets;
+        zox_tst_profile_sum_merge_calls += world_times.merges - last.merges;
+        zox_tst_profile_sum_tables += world_times.tables - last.tables;
+        zox_tst_profile_sum_observer_calls += world_times.observers - last.observers;
         zox_tst_profile_sum_frames++;
     }
     zox_tst_profile_ecs_worst_ms = fmax(zox_tst_profile_ecs_worst_ms, ecs_ms);
     frame.ms = ecs_ms;
+    frame.merge_ms = merge_ms;
+    frame.adds = world_times.adds - last.adds;
+    frame.removes = world_times.removes - last.removes;
+    frame.deletes = world_times.deletes - last.deletes;
+    frame.sets = world_times.sets - last.sets;
+    frame.tables = world_times.tables - last.tables;
     frame.gap_ms = zox_tst_profile_gap_ms;
     frame.gap_after = zox_tst_profile_gap_after;
     frame.gap_before = zox_tst_profile_gap_before;
@@ -294,7 +316,7 @@ void zox_tst_profile_frame(ecs* world) {
             (long) (world_times.sets - last.sets), (long) (world_times.observers - last.observers), (long) (world_times.tables - last.tables));
     }
     if (!(zox_profile_spikes && frame.wall_ms > zox_profile_spike_ms)) {
-        memset(zox_id_counts, 0, sizeof(zox_id_counts));
+        zox_count_ids_top(world, frame.moved, sizeof(frame.moved), 8);
     }
     // the tables now, the next frame's new ones are what it made (only with --profile, it's a scan)
     if (zox_profile_spikes) {
@@ -343,11 +365,17 @@ void zox_tst_profile_log(ecs* world, const char* name) {
         const double n = zox_tst_profile_sum_frames;
         const double wall = zox_tst_profile_sum_wall / n, systems = zox_tst_profile_sum_systems / n;
         const double merges = zox_tst_profile_sum_merges / n, observers = zox_tst_profile_sum_observers / n;
-        zox_log("[tst] [metric] %s an average frame [%.2fms]: systems [%.2fms] merges [%.2fms] observers [%.2fms] the rest [%.2fms] (rendering waits, presenting, the loop)",
-            name, wall, systems, merges, observers, wall - systems - merges - observers);
+        zox_log("[tst] [metric] %s an average frame [%.2fms]: systems [%.2fms] merges [%.2fms] observers [%.2fms] "
+            "the rest [%.2fms] (merge time includes its observers; outside observers and rendering are in the rest)",
+            name, wall, systems, merges, observers, wall - systems - merges);
         const double progress = zox_tst_profile_sum_progress / n, rematch = zox_tst_profile_sum_rematch / n;
         zox_log("[tst] [metric] %s an average frame: flecs' progress [%.2fms] (its query rematching [%.2fms]), outside flecs [%.2fms]",
             name, progress, rematch, wall - progress);
+        zox_log("[tst] [metric] %s an average frame's flecs changes: commands [%.1f] add [%.1f] remove [%.1f] "
+            "set [%.1f] delete [%.1f] merge calls [%.1f] observer calls [%.1f] new tables [%.2f]", name,
+            zox_tst_profile_sum_commands / n, zox_tst_profile_sum_adds / n, zox_tst_profile_sum_removes / n,
+            zox_tst_profile_sum_sets / n, zox_tst_profile_sum_deletes / n, zox_tst_profile_sum_merge_calls / n,
+            zox_tst_profile_sum_observer_calls / n, zox_tst_profile_sum_tables / n);
     }
     for (int w = 0; w < zox_tst_profile_worst_frames && zox_tst_profile_frames[w].ms > 0; w++) {
         const ZoxTstProfileFrame* f = &zox_tst_profile_frames[w];
@@ -358,6 +386,9 @@ void zox_tst_profile_log(ecs* world, const char* name) {
         zox_log("[tst] [metric] %s slow frame [%i] took [%.1fms], its largest gap between systems [%.1fms]: after %s, before %s",
             name, f->frame, f->wall_ms, f->gap_ms, f->gap_after ? zox_get_name(f->gap_after) : "-",
             f->gap_before ? zox_get_name(f->gap_before) : "-");
+        zox_log("[tst] [metric] %s slow frame [%i] changes: merge [%.2fms] add [%li] remove [%li] set [%li] delete [%li] "
+            "new tables [%li]; moved most: %.240s", name, f->frame, f->merge_ms, f->adds, f->removes, f->sets,
+            f->deletes, f->tables, f->moved);
     }
     // what moved entities between tables most (adds and removes, each a table move and observer checks)
     {

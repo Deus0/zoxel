@@ -8,8 +8,9 @@
 //      camera, in front of the ground, it shows
 //  - run: bash bsh/tst.sh ui3_occlusion
 #define zox_tst_u3_height 24
+static inline int zox_tst_terrain_busy(ecs* world, entity terrain);
 int zox_tst_u3_stage = 0;
-int zox_tst_u3_frames = 0;
+int zox_tst_u3_frames = 0, zox_tst_u3_settled = 0;
 entity zox_tst_u3_canvas = 0;
 float3 zox_tst_u3_at;
 int zox_tst_u3_hidden_red = -1, zox_tst_u3_shown_red = -1, zox_tst_u3_hidden_distance = 0;
@@ -123,8 +124,9 @@ byte zox_tst_ui3_occlusion_ready(ecs* world) {
     zox_setv(character, RenderDisabled, 1);
     zox_setv(camera, LocalRotation3D, euler_to_quaternion((float3) { -0.5f, is_camera_positive_z ? M_PI : 0, 0 }));
     if (zox_tst_u3_stage == 1) {
-        zox_tst_waiting = "the camera to settle";
-        if (zox_tst_u3_frames < 40) {
+        zox_tst_waiting = "the camera and terrain to settle";
+        zox_tst_u3_settled = zox_tst_terrain_busy(world, terrain) ? 0 : zox_tst_u3_settled + 1;
+        if (zox_tst_u3_frames < 40 || zox_tst_u3_settled < 3) {
             return 0;
         }
         // its view: which way along it is down
@@ -146,7 +148,12 @@ byte zox_tst_ui3_occlusion_ready(ecs* world) {
             return 1;
         }
         zox_tst_u3_hidden_distance = distance + 3;
-        zox_tst_u3_spawn(world, float3_add(eye, float3_scale(view, zox_tst_u3_hidden_distance * scale)));
+        const float3 hidden = float3_add(eye, float3_scale(view, zox_tst_u3_hidden_distance * scale));
+        const int hidden_ground = zox_tst_u3_ground_at(world, terrain, (int2) { (int) floorf(hidden.x / scale),
+            (int) floorf(hidden.z / scale) });
+        zox_log("[tst] ui3_occlusion hidden at [%.2f %.2f %.2f], player ground [%i], its ground [%i]",
+            hidden.x, hidden.y, hidden.z, zox_tst_u3_ground, hidden_ground);
+        zox_tst_u3_spawn(world, hidden);
         zox_tst_u3_stage = 2;
         zox_tst_u3_frames = 0;
         return 0;

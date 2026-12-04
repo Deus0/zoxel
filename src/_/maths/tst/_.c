@@ -28,7 +28,7 @@ static inline float zox_tst_maths_error3(const float3 a, const float3 b) {
 }
 
 // q and -q are the same rotation
-static inline float zox_tst_maths_error4(const float4 a, const float4 b) {
+float zox_tst_maths_error4(const float4 a, const float4 b) {
     const float d1 = float4_length(float4_subtract(a, b));
     const float d2 = float4_length(float4_add(a, b));
     return d1 < d2 ? d1 : d2;

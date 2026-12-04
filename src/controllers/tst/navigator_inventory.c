@@ -194,9 +194,7 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
             return 0;
         }
         zox_tst_waiting = "the player to respawn";
-        if (zox_getv(player, PlayerState) == zox_player_state_respawning && zox_getv(player, PlayerStateTimer)) {
-            zox_setv(player, PlayerStateTimer, zox_current_time - 16);
-        }
+        zox_tst_respawn_fast_forward(world, player);
         if (zox_getv(player, PlayerState) != zox_player_state_playing || !zox_valid(character) ||
             character == zox_tst_navinv_dead || zox_has(character, Dead)) {
             return 0;

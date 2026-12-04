@@ -71,9 +71,10 @@ static inline int zox_tst_bh_grid(ecs* world) {
     byte hides[256];
     memset(hides, 1, sizeof(hides));
     voxel_grid grid;
-    chunk_voxel_grid(world, zox_tst_bh_chunk, depth, hides, buffer, &grid);
+    chunk_voxel_grid(world, zox_tst_bh_chunk, 0, depth, hides, buffer, &grid);
     const byte3 p = zox_tst_bh_position;
     const int value = buffer ? grid.voxels[voxel_grid_index(grid.length, p.x, p.y, p.z)] : -1;
+    free(grid.borders.samples);
     free(buffer);
     return value;
 }

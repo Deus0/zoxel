@@ -5,6 +5,7 @@
 //  - stood above the ground looking level: the ground (coloured, its texture and reach vary) under the horizon,
 //      the sky (grey) above, upright (the projection once flipped y: the ground drew on top, its faces inside out)
 //  - run: bash bsh/tst.sh xr_sim_eyes
+extern char zox_screenshot_request[256];
 int zox_tst_xr_sim_frames = 0;
 byte zox_tst_xr_sim_shot = 0;
 int zox_tst_xr_sim_shots = 0;
@@ -44,6 +45,10 @@ byte zox_tst_xr_sim_eyes_ready(ecs* world) {
         zox_tst_waiting = "the xr camera";
         return 0;
     }
+    const entity terrain = zox_tst_world_ready(world);
+    if (!terrain) {
+        return 0;
+    }
     zox_tst_xr_sim_frames++;
     zox_tst_waiting = "the world to draw";
     if (zox_tst_xr_sim_frames == 1) {
@@ -53,6 +58,13 @@ byte zox_tst_xr_sim_eyes_ready(ecs* world) {
         zox_setv(xr_camera, Position3D, ((float3) { 0, 6, 0 }));
         zox_setv(xr_camera, Rotation3D, float4_identity);
         xr_sim_head_euler = float3_zero;
+        prefab_add_streamer(world, xr_camera);
+        zox_set_link(world, xr_camera, StreamLink, terrain);
+        zox_setv(xr_camera, StreamerLevel, 1);
+    }
+    if (zox_get(terrain, TerrainSpawnQueue)->count || zox_tst_chunks_busy(world, terrain)) {
+        zox_tst_waiting = "the test terrain to stream and settle";
+        return 0;
     }
     // screenshots every 30 frames from 120 till two running show the same, with enough ground for the final check:
     //  a fixed 240 frames, or matching nearly empty frames, caught ci's slow streaming half way ("not upright");

@@ -1,7 +1,7 @@
  entity zox_dbg_element_transforms;
 
 void zox_dbg_spawn_element_transforms(ecs *world, ClickEventData data) {
-    entity player = dbg_player;
+    entity player = zox_valid(data.clicker) ? data.clicker : dbg_player;
     zox_log("Testing [element]: %lu", zox_dbg_element_transforms);
     if (zox_dbg_element_transforms) {
         zox_delete(zox_dbg_element_transforms);

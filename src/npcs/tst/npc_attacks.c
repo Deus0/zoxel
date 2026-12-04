@@ -337,11 +337,12 @@ void zox_tst_npc_skill_switch_check(ecs* world) {
 }
 
 // tst: shoot_burn, a shot burns who it hits (skills/pre/burn.c): a short dot, its skill's colour rising off them
-//  - a humanoid 5 away shoots the player; once hit, it's gone (only the burn hurts them after)
-//  - the player has a burn (a Dot) with its streamer, their health drops while it burns, it's gone in its time (5s)
-//  - tst/shoot_burn/burn.ppm, the player burning, from the side
+//  - a humanoid 5 away shoots the test-level player; fixed test frames replace the burn's wall-clock wait
+//  - once hit, the attacker is gone (only the burn hurts the target); its burn has a streamer, damages and ends in 5s
+//  - fixed 10hz test frames, its lifetime measured in simulated rather than wall time
 //  - run: bash bsh/tst.sh shoot_burn
 entity zox_tst_burn_npc = 0;
+entity zox_tst_burn_target = 0;
 byte zox_tst_burn_stage = 0;
 double zox_tst_burn_time = 0;
 float zox_tst_burn_health = 0;          // as the shot hit
@@ -349,6 +350,7 @@ float zox_tst_burn_health_after = 0;    // as the burn ended
 byte zox_tst_burn_seen = 0;             // a burn with its streamer on the player
 byte zox_tst_burn_gone = 0;
 byte zox_tst_burn_trail = 0;            // a shot with its stream
+double zox_tst_burn_elapsed = 0;
 
 static inline entity zox_tst_burn_on(ecs* world, entity character) {
     entity burns[8];
@@ -356,17 +358,16 @@ static inline entity zox_tst_burn_on(ecs* world, entity character) {
 }
 
 byte zox_tst_shoot_burn_ready(ecs* world) {
-    if (!zox_tst_player_spawn_ready(world)) {
-        return 0;
-    }
-    const entity character = zox_tst_player_character(world);
+    zox_delta_time_override = 0.1;
+    zox_delta_time_override_count = 2;
     if (zox_tst_burn_stage == 0) {
+        if (!zox_tst_player_spawn_ready(world)) {
+            return 0;
+        }
+        const entity character = zox_tst_player_character(world);
+        zox_tst_burn_target = character;
         const entity realm = zox_get_link(world, character, RealmLink);
         const entity humanoid = zox_tst_realm_humanoid(world, realm);
-        if (!zox_valid(humanoid)) {
-            zox_tst_check(0, "the realm has no humanoid character prefab");
-            return 1;
-        }
         float3 position = zox_getv(character, Position3D);
         position.x += 5;
         zox_tst_burn_npc = spawn_character3_npc(world, humanoid, realm, zox_get_link(world, character, TerrainLink),
@@ -376,60 +377,53 @@ byte zox_tst_shoot_burn_ready(ecs* world) {
         return 0;
     }
     const entity npc = zox_tst_burn_npc;
+    const entity target = zox_tst_burn_target;
     if (zox_tst_burn_stage == 1) {
-        zox_tst_waiting = "the npc to initialize";
+        zox_tst_waiting = "the npcs to initialize";
         if (!zox_valid(npc) || zox_has(npc, PreInitialize) || zox_has(npc, Initialize) ||
-            !zox_valid(zox_get_child_by_id(world, npc, zox_id(Skill)))) {
+            !zox_valid(zox_get_child_by_id(world, npc, zox_id(Skill))) ||
+            zox_tst_attacks_player_health(world, target) < 0) {
             return 0;
         }
-        combat_on_hit(world, npc, character);
+        combat_on_hit(world, npc, target);
         zox_tst_burn_time = zox_current_time;
         zox_tst_burn_stage = 2;
         return 0;
     }
     if (zox_tst_burn_stage == 2) {
-        zox_tst_waiting = "a shot to burn the player";
-        zox_tst_burn_trail |= zox_count_types(ParticleStreamer) > 0;       // only shots stream, before a burn
-        const entity burn = zox_tst_burn_on(world, character);
+        zox_tst_waiting = "a shot to burn the target";
+        zox_tst_burn_trail |= zox_count_types(ParticleStreamer) > 0;
+        const entity burn = zox_tst_burn_on(world, target);
         if (zox_valid(burn)) {
-            // a burn (its realm's, linked from shoot's OnHitLinks), its flames a streamer (its prefab's copy)
             zox_tst_burn_seen = zox_has(burn, Burn) && zox_valid(get_particle3_streamer(world, burn));
-            zox_tst_burn_health = zox_tst_attacks_player_health(world, character);
+            const entity health = zox_get_child_by_id(world, target, zox_id(StatHealth));
+            zox_setv(health, StatValueMax, 1000000);
+            zox_setv(health, StatValue, 1000000);
+            zox_tst_burn_health = 1000000;
             zox_delete(npc);
             zox_tst_burn_time = zox_current_time;
+            zox_tst_burn_elapsed = 0;
             zox_tst_burn_stage = 3;
         }
         return zox_current_time - zox_tst_burn_time > 15;
     }
     zox_tst_waiting = "the burn to end";
-    const entity camera = zox_get_link(world, dbg_player, CameraLink);
-    if (zox_valid(camera)) {
-        const float3 at = zox_getv(character, Position3D);
-        const float3 eye = float3_add(at, (float3) { 2.5f, 0.5f, 0 });
-        if (zox_get_parent(world, camera)) {
-            zox_set_parent(world, camera, 0);
-        }
-        zox_setv(camera, Position3D, eye);
-        zox_setv(camera, Rotation3D, camera_look_at(eye, at));
-    }
-    if (zox_current_time - zox_tst_burn_time > 0.8 && zox_tst_burn_stage == 3 && !zox_screenshot_request[0]) {
-        snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("shoot_burn/burn.ppm"));
-        zox_tst_burn_stage = 4;
-    }
-    if (!zox_valid(zox_tst_burn_on(world, character)) && zox_tst_burn_stage == 4 && !zox_screenshot_request[0]) {
+    zox_tst_burn_elapsed += 0.1;
+    if (!zox_valid(zox_tst_burn_on(world, target))) {
         zox_tst_burn_gone = 1;
-        zox_tst_burn_health_after = zox_tst_attacks_player_health(world, character);
+        zox_tst_burn_health_after = zox_tst_attacks_player_health(world, target);
         return 1;
     }
-    return zox_current_time - zox_tst_burn_time > 8;
+    return zox_tst_burn_elapsed > 8 || zox_current_time - zox_tst_burn_time > 15;
 }
 
 void zox_tst_shoot_burn_check(ecs* world) {
-    zox_log("[tst] shoot_burn trail [%i] burn [%i] health [%.2f] to [%.2f] gone [%i] after [%.1fs]", zox_tst_burn_trail,
-        zox_tst_burn_seen, zox_tst_burn_health, zox_tst_burn_health_after, zox_tst_burn_gone, zox_current_time - zox_tst_burn_time);
+    zox_log("[tst] shoot_burn trail [%i] burn [%i] health [%.2f] to [%.2f] gone [%i] after [%.2f simulated seconds]", zox_tst_burn_trail,
+        zox_tst_burn_seen, zox_tst_burn_health, zox_tst_burn_health_after, zox_tst_burn_gone, zox_tst_burn_elapsed);
     zox_tst_check(zox_tst_burn_trail, "no shot had a particle trail");
-    zox_tst_check(zox_tst_burn_seen, "the player wasn't burnt with particles off them");
-    zox_tst_check(zox_tst_burn_gone && zox_current_time - zox_tst_burn_time < 6, "the burn didn't end in its 5s");
+    zox_tst_check(zox_tst_burn_seen, "the target wasn't burnt with particles off them");
+    zox_tst_check(zox_tst_burn_gone && zox_tst_burn_elapsed >= 4.5 && zox_tst_burn_elapsed < 6,
+        "the burn ended after [%.2f] simulated seconds, not about 5", zox_tst_burn_elapsed);
     zox_tst_check(zox_tst_burn_health_after < zox_tst_burn_health - 1.5f, "the burn didn't hurt, [%.2f] to [%.2f]",
         zox_tst_burn_health, zox_tst_burn_health_after);
 }

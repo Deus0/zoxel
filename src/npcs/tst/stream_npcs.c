@@ -1,6 +1,6 @@
-// tst: stream_npcs, the player walks across chunks, npcs spawn and despawn with their chunks
-//  - after the player spawns, moves its character one chunk at a time around a loop
-//  - after each step settles, checks every chunk and npc:
+// tst: stream_npcs, a streamer crosses chunks, npcs spawn and despawn with their chunks
+//  - a world of its own, no player: a bare streamer moves one chunk at a time around a loop
+//  - after each step's npc spawning and unlink callbacks settle, checks every chunk and npc:
 //      - a chunk's linked npcs are alive, and no npc is linked from two chunks
 //      - every npc in the realm belongs to a chunk (no orphans left by despawning)
 //      - a chunk whose spawn zone settled inactive has no npcs left
@@ -15,9 +15,9 @@ static const sbyte2 zox_tst_stream_path[] = {
     { 0, -1 }, { 0, -1 },
 };
 #define zox_tst_stream_steps (int) (sizeof(zox_tst_stream_path) / sizeof(sbyte2))
-const double zox_tst_stream_step_seconds = 3.0;
-int zox_tst_stream_step = -1;   // -1 waiting for the player to spawn
-double zox_tst_stream_step_time = 0;
+entity zox_tst_stream_streamer = 0;
+int zox_tst_stream_step = -1;   // -1 waiting for the first chunks and npcs
+int zox_tst_stream_settled = 0;
 int zox_tst_stream_most_npcs = 0;
 int zox_tst_stream_despawned_chunks = 0;    // chunks seen going inactive after having npcs
 int zox_tst_stream_failed_steps = 0;
@@ -46,7 +46,7 @@ static inline byte zox_tst_stream_had_npcs_has(entity chunk) {
 }
 
 void zox_tst_stream_verify(ecs* world, const char* label) {
-    const entity terrain = local_terrain;
+    const entity terrain = zox_tst_world_terrain;
     const entity realm = zox_valid(terrain) ? zox_get_parent(world, terrain) : 0;
     if (!zox_valid(realm)) {
         zox_tst_check(0, "[%s] no terrain or realm", label);
@@ -216,54 +216,74 @@ static inline void zox_tst_stream_mark_deaths(ecs* world) {
     }
 }
 
+static inline byte zox_tst_stream_npcs_spawn_ready(ecs* world, int* zones, int* spawned, int* dirty, int* pending) {
+    *zones = *spawned = *dirty = *pending = 0;
+    ecs_iter_t it = ecs_each_id(world, zox_id(NpcSpawnZone));
+    while (ecs_each_next(&it)) {
+        const NpcSpawnZone* values = ecs_field(&it, NpcSpawnZone, 0);
+        for (int i = 0; i < it.count; i++) {
+            const entity chunk = it.entities[i];
+            *zones += values[i].value != 0;
+            *spawned += zox_has(chunk, CharactersSpawned);
+            *dirty += zox_has(chunk, NpcSpawnZoneDirty) && zox_getv(chunk, NpcSpawnZoneDirty);
+            if (values[i].value && zox_has(chunk, VoxelNode) && !zox_has(chunk, CharactersSpawned)) {
+                const VoxelNode* voxels = zox_get(chunk, VoxelNode);
+                *pending += has_children_VoxelNode(voxels) && voxels->value;
+            }
+        }
+    }
+    return *zones > 0 && !*dirty && !*pending;
+}
+
+static inline byte zox_tst_stream_npcs_settled(ecs* world) {
+    int zones = 0, spawned = 0, dirty = 0, pending = 0;
+    const byte settled = !zox_getv(zox_tst_stream_streamer, StreamDirty) && !zox_unlinks_count &&
+        zox_tst_stream_npcs_spawn_ready(world, &zones, &spawned, &dirty, &pending);
+    static char waiting[256];
+    snprintf(waiting, sizeof(waiting), "npcs settling: active [%i] spawned [%i] dirty [%i] pending [%i] stream dirty [%i] unlinks [%i] disabled [%i]",
+        zones, spawned, dirty, pending, zox_getv(zox_tst_stream_streamer, StreamDirty), zox_unlinks_count, disable_npcs);
+    zox_tst_waiting = waiting;
+    zox_tst_progress((zox_tst_stream_step + 1) * 100000 + zones * 1000 + spawned);
+    zox_tst_stream_settled = settled ? zox_tst_stream_settled + 1 : 0;
+    return zox_tst_stream_settled >= 3;
+}
+
 byte zox_tst_stream_npcs_ready(ecs* world) {
     zox_tst_stream_mark_deaths(world);
+    const entity terrain = zox_tst_world_ready(world);
+    if (!terrain) {
+        return 0;
+    }
+    const float scale = zox_getv(terrain, BlockScale);
+    const float chunk_length = octree_size(zox_getv(terrain, NodeDepth)) * scale;
+    if (!zox_tst_stream_streamer) {
+        zox_tst_stream_streamer = spawn_streamer(world, prefab_streamer, terrain,
+            (float3) { chunk_length * 0.5f, chunk_length, chunk_length * 0.5f });
+        zox_setv(zox_tst_stream_streamer, StreamerLevel, 1);
+        return 0;
+    }
+    zox_tst_waiting = "the streamer's npcs to spawn or despawn and their unlink callbacks to finish";
+    if (!zox_tst_stream_npcs_settled(world)) {
+        return 0;
+    }
     if (zox_tst_stream_step == -1) {
-        if (!zox_tst_player_spawn_ready(world)) {
-            return 0;
-        }
         zox_tst_stream_step = 0;
-        zox_tst_stream_step_time = zox_current_time;
         zox_tst_stream_verify(world, "spawned");
         return 0;
     }
-    zox_tst_waiting = "the player to walk the chunk loop";
-    zox_tst_progress(zox_tst_stream_step);
-    if (zox_current_time - zox_tst_stream_step_time < zox_tst_stream_step_seconds) {
-        return 0;
-    }
-    // unlink callbacks run next frame (i.e. a deleted chunk's npcs), check once they've run
-    if (zox_unlinks_count) {
-        return 0;
-    }
-    if (zox_tst_stream_step > 0) {
-        char label[32];
-        snprintf(label, sizeof(label), "step %i", zox_tst_stream_step);
-        zox_tst_stream_verify(world, label);
-        if (zox_tst_stream_failed_steps >= 3) {
-            return 1;
-        }
-    }
-    if (zox_tst_stream_step >= zox_tst_stream_steps) {
+    char label[32];
+    snprintf(label, sizeof(label), "step %i", zox_tst_stream_step);
+    zox_tst_stream_verify(world, label);
+    if (zox_tst_stream_failed_steps >= 3 || zox_tst_stream_step >= zox_tst_stream_steps) {
         return 1;
     }
-    const entity character = zox_tst_player_character(world);
-    zox_tst_check(character, "player character is gone at step [%i]", zox_tst_stream_step);
-    if (!character) {
-        return 1;
-    }
-    // move one chunk, a little up so it lands on the new ground
-    const entity terrain = local_terrain;
-    const float scale = zox_getv(terrain, BlockScale);
-    const float chunk_length = octree_size(zox_getv(terrain, NodeDepth)) * scale;
     const sbyte2 direction = zox_tst_stream_path[zox_tst_stream_step];
-    float3 position = zox_getv(character, Position3D);
+    float3 position = zox_getv(zox_tst_stream_streamer, Position3D);
     position.x += direction.x * chunk_length;
     position.z += direction.y * chunk_length;
-    position.y += scale * 2;
-    zox_setv(character, Position3D, position);
+    zox_setv(zox_tst_stream_streamer, Position3D, position);
     zox_tst_stream_step++;
-    zox_tst_stream_step_time = zox_current_time;
+    zox_tst_stream_settled = 0;
     return 0;
 }
 
@@ -279,4 +299,5 @@ void zox_tst_stream_npcs_check(ecs* world) {
 
 void zox_tsts_stream_npcs(ecs* world) {
     zox_tst_add("stream_npcs", zox_tst_stream_npcs_ready, zox_tst_stream_npcs_check, 95);
+    zox_tst_set_setup("stream_npcs", zox_tst_world_setup, 1);
 }

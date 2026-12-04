@@ -1,3 +1,4 @@
+#include "check.c"
 // build.sh --memory (AddressSanitizer): lists memory nothing points to any more before a test's _exit (which skips the
 //  sanitizer's own check at exit), i.e. a component's array not freed when its entity was deleted
 #if defined(__SANITIZE_ADDRESS__)
@@ -42,6 +43,8 @@ zox_tst zox_tsts[zox_tsts_max];
 int zox_tsts_count = 0;
 const char* zox_tst_name = NULL;   // set by --tst <name>
 byte zox_tst_menus = 0;             // the running test wants menus, huds skips --autostart
+byte zox_tst_testing = 0;           // a test was selected before boot, unlike the transient zox_tst_name
+byte zox_tst_gameplay = 0;          // a game test keeps the normal app's start scene; other tests don't need it
 byte zox_tst_void = 0;              // the running test's player character is in the void (controllers/tst/void_player.c)
 zox_tst* zox_tst_active = NULL;
 int zox_tst_fails = 0;
@@ -179,13 +182,6 @@ void zox_tst_progress(double value) {
 }
 
 // Logs and counts a failure when cond is false
-#define zox_tst_check(cond, ...) {\
-    zox_tst_checks++;\
-    if (!(cond)) {\
-        zox_tst_fails++;\
-        zox_loge("[tst] FAIL: " __VA_ARGS__);\
-    }\
-}
 
 void zox_tst_add(
     const char* name,
@@ -424,10 +420,13 @@ void process_arguments_tst(ecs* world, char* args[], int count) {
     for (int i = 1; i < count - 1; i++) {
         if (strcmp(args[i], "--tst") == 0) {
             zox_tst_name = args[i + 1];
+            zox_tst_testing = 1;
+            zox_tst_gameplay = 0;
             // tests are registered by now (module imports), setup runs before boot
             for (int j = 0; j < zox_tsts_count; j++) {
                 if (strcmp(zox_tsts[j].name, zox_tst_name) == 0) {
                     zox_tst_menus = zox_tsts[j].menus;
+                    zox_tst_gameplay = zox_tsts[j].game;
                     if (zox_tsts[j].setup) {
                         zox_tsts[j].setup();
                     }

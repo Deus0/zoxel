@@ -1,8 +1,8 @@
 // tst: lit_mesh, a lit mesh (colored3D_lit) is shaded by the sun, a face at a time (normals from the screen)
 //  - here (ui) to wait for the screen fader, as eyelids and hdr do: views taken while it faded in were dimmed
 //  - on the menus, no realm: the menu's camera in a void (no skybox, a black clear), two grey quads 2m in front of
-//    it: the left one faces the camera, the right one turned 45 degrees towards it (filling the right half, hiding
-//    the menu's cube), its normal (-0.71, 0, 0.71) in the camera's space
+//    it: the left one faces the camera, the right one turned 45 degrees towards it (filling the right half),
+//    its normal (-0.71, 0, 0.71) in the camera's space
 //  - the sun from behind the camera, a little to the right (0.5, 0, 1), ambient 0.2, sun 0.8: the left face lit
 //    0.2 + 0.8 * 0.89 = 0.92, the right 0.2 + 0.8 * 0.32 = 0.45
 //  - then the sun from in front (behind the quads): both faces ambient only (0.2), much darker

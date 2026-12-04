@@ -268,6 +268,37 @@ byte zox_tst_links_cleanup_ready(ecs* world) {
     return 1;
 }
 
+// tst: npc_despawn, an npc past its current chunk's spawn margin is deleted, one inside it stays
+entity zox_tst_despawn_near = 0;
+entity zox_tst_despawn_far = 0;
+int zox_tst_despawn_frames = 0;
+
+byte zox_tst_npc_despawn_ready(ecs* world) {
+    if (!zox_tst_despawn_far) {
+        for (byte i = 0; i < 2; i++) {
+            const entity chunk = zox_new();
+            zox_setv(chunk, RenderDistance, character_spawn_distance + 1 + i);
+            const entity npc = zox_new();
+            zox_add(npc, Npc);
+            zox_add(npc, Character);
+            zox_link(world, npc, ChunkLink, chunk);
+            if (i) zox_tst_despawn_far = npc;
+            else zox_tst_despawn_near = npc;
+        }
+        return 0;
+    }
+    zox_tst_progress(++zox_tst_despawn_frames);
+    return zox_tst_despawn_frames >= 4;
+}
+
+void zox_tst_npc_despawn_check(ecs* world) {
+    (void) world;
+    zox_tst_check(zox_valid(zox_tst_despawn_near), "an npc at the spawn margin despawned");
+    zox_tst_check(!zox_valid(zox_tst_despawn_far), "an npc past the spawn margin did not despawn");
+}
+
 void zox_tsts_links(ecs* world) {
     zox_tst_add("links_cleanup", zox_tst_links_cleanup_ready, zox_tst_links_cleanup_check, 30);
+    zox_tst_add("npc_despawn", zox_tst_npc_despawn_ready, zox_tst_npc_despawn_check, 30);
+    zox_tst_set_setup("npc_despawn", zox_tst_world_setup, 1);
 }

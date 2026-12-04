@@ -1,6 +1,6 @@
 // tst: eyelids, a camera's lids close over its view (CameraLids, res/shaders/render_texture_rgb.frag)
 //  - on the menus, no realm or player: the menu's camera (every 3D camera has lids) in a void, the skybox disabled,
-//    a light grey clear, no vignette or blur, so its whole view is evenly lit (the menu's cube stays, lit too)
+//    a light grey clear, no vignette or blur, so its whole view is evenly lit
 //  - its view saved three times: lids open (0), part shut (0.7), shut (1)
 //  - part shut: an eye's shape, the lids reach further at the sides than in the middle (their curve): a spot
 //    between the lids in the middle is lit, the same height at the side is shut; above and below the middle's
@@ -119,7 +119,7 @@ void zox_tst_eyelids_check(ecs* world) {
         zox_tst_check(mid_gap_open >= dark && side_open >= dark, "the open view is dark [%i %i], nothing to compare",
             mid_gap_open, side_open);
         zox_tst_check(mid_top < dark && mid_bottom < dark, "part shut, the middle isn't under the lids [%i %i]", mid_top, mid_bottom);
-        // lit, not the same as open: the menu's model turns behind it between the views
+        // the opening stays lit between the views
         zox_tst_check(mid_gap >= dark, "part shut, the middle's opening is dark [%i] (open [%i])", mid_gap, mid_gap_open);
         zox_tst_check(side < dark, "part shut, the side is open [%i]: the lids aren't an eye's shape", side);
         // shut: all dark, where open was lit
@@ -138,10 +138,12 @@ void zox_tst_eyelids_check(ecs* world) {
 
 #include "hdr.c"
 #include "lit.c"
+#include "post_processing.c"
 
 void zox_tsts_render_textures(ecs* world) {
     zox_tst_add("eyelids", zox_tst_eyelids_ready, zox_tst_eyelids_check, 30);
     zox_tst_set_setup("eyelids", NULL, 1);
     zox_tsts_render_textures_hdr(world);
     zox_tsts_lit_mesh(world);
+    zox_tsts_post_processing(world);
 }

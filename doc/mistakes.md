@@ -1,0 +1,27 @@
+# Mistakes to avoid
+
+## Concurrent test builds replace the shared binary, 2026-12-04
+
+Running a focused build while `bsh/tst.sh all` was still running replaced the binary used by later tests in the full suite. Those tests failed with `nice: './zoxel-dev.bin': No such file or directory`, so the run was invalid and had to be restarted. The process mistake was running concurrent tests without separate output targets; the build defect should have been raised with the architect immediately rather than worked around silently. Use `zox_tst_dir=<name>` for independent logs and binaries, and stage final builds to a temporary file in the target directory followed by an atomic rename rather than deleting the target folder.
+
+## Mixed-LOD chunk borders, 2026-12-01
+
+A reduced octree parent can hold a solid voxel value while one or more of its children on the touching face are air. Both terrain meshers used that parent to cull a coarse face beside a finer chunk. A single fine air cell in a 2×2 patch then produced zero vertices where a quad covering one quarter of the coarse face was needed. Emitting the whole coarse quad covers the other three cells with internal geometry.
+
+The chunk tests repeated the mesher's assumption. One expected zero faces, and the stream audit sampled the finer neighbour at the coarse mesh's depth. This let missing geometry pass. Derive expected visibility from each neighbour's drawn depth and material, then compare it to the positions and directions of the emitted faces. Check missing and excess coverage separately. A passing stale-parent test with a uniformly solid touching layer exercises a different case.
+
+Reproduce with the following commands from the repository root.
+
+```sh
+bash bsh/tst.sh chunk_sides
+bash bsh/tst.sh chunk_lod_faces --nobuild
+bash bsh/tst.sh gpu_lod_borders --nobuild
+bash bsh/tst.sh stream_seams --nobuild --cpu_meshing
+bash bsh/tst.sh stream_seams --nobuild --gpu_meshing
+```
+
+The corrected chunk fixture exposed omissions in all six directions. In the OpenGL software-rendered streaming fixture, 1,726 fine border-cell observations lacked coverage across 573 settled border comparisons. The count accumulates across stages and can include the same location more than once.
+
+## Terrain playtest startup
+
+The terrain camera playtest was registered with the menu-only flag and waited for a character that could never spawn. Use normal game startup for this scenario. Inspect fresh surface, roaming and underside captures and use the same world seed when comparing meshers. A saved screenshot alone only establishes that a frame was captured.

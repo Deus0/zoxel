@@ -17,7 +17,7 @@ int2 zox_tst_odisabled_handle_at;       // its handle's layout position before
 
 // the element under e linked to setting (a toggle or slider, scrolled out of view maybe)
 static entity zox_tst_odisabled_find(ecs* world, entity e, entity setting) {
-    if (zox_has(e, SettingLink) && zox_getv(e, SettingLink) == setting) {
+    if (zox_get_link(world, e, SettingLink) == setting) {
         return e;
     }
     iter it2 = zox_children(world, e);

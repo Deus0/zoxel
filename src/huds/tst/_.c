@@ -32,8 +32,13 @@
 #include "realm_name.c"
 
 #include "game_log.c"
+#include "terminal.c"
 
 void zox_tsts_huds(ecs* world) {
+    zox_tst_add("terminal_args", zox_tst_terminal_ready, zox_tst_ui_fixture_check, 30);
+    zox_tst_set_setup("terminal_args", NULL, 1);
+    zox_tst_add("terminal_resize", zox_tst_terminal_resize_ready, zox_tst_ui_fixture_check, 30);
+    zox_tst_set_setup("terminal_resize", NULL, 1);
     zox_tst_add("pause_menu", zox_tst_pause_menu_ready, zox_tst_pause_menu_check, 60);
     zox_tst_set_setup("pause_menu", zox_tst_void_setup, 1);
     zox_tst_add("taskbar_lifecycle", zox_tst_taskbar_ready, zox_tst_ui_fixture_check, 30);
@@ -81,8 +86,10 @@ void zox_tsts_huds(ecs* world) {
     zox_tst_set_setup("list_order", NULL, 1);
     zox_tst_add("options_tabs", zox_tst_options_tabs_ready, zox_tst_options_tabs_check, 60);
     zox_tst_set_setup("options_tabs", NULL, 1);
+#ifndef zox_headless
     zox_tst_add("options_resize", zox_tst_options_resize_ready, zox_tst_options_resize_check, 60);
     zox_tst_set_setup("options_resize", NULL, 1);
+#endif
     zox_tst_add("ui_layout", zox_tst_ui_layout_ready, zox_tst_ui_layout_check, 90);
     zox_tst_set_setup("ui_layout", NULL, 1);
     zox_tst_add("options_disabled", zox_tst_options_disabled_ready, zox_tst_options_disabled_check, 60);

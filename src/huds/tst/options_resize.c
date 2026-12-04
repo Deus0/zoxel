@@ -116,10 +116,14 @@ byte zox_tst_options_resize_ready(ecs* world) {
             break;
         case 3:
         case 5: {
+#ifdef zox_sdl
             const int2 size = sizes[(stage - 3) / 2];
             const entity app = zox_get_link(world, canvas, AppLink);
             zox_sdl_window_size(zox_getv(app, SDLWindow), size);
             on_window_resized(world, app, size, 0);
+#else
+            return 1;
+#endif
             break;
         }
         case 4:

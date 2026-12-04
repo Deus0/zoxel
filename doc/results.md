@@ -4,6 +4,24 @@ The latest test times, by module, to compare against (todo.md: optimize and redu
 (`bash bsh/tst.sh <name> --nobuild`, debug build, llvmpipe, deusmini), nothing else running. Times from
 `tst/<name>.log`: boot is start to `[tst] running` (~0.3s for every test), own is from there to the result.
 
+## Faster fixtures (2026-12-04)
+
+Debug builds on this machine's llvmpipe renderer. `stream_npcs` now uses a realm and movable streamer without a player and waits for active NPC chunks rather than fixed three-second steps. The respawn tests advance only the death-screen timer; sleeping regeneration has a direct multiplier test. `character_light` and `swing_motion` run on hand-built light data and a bare skeleton, and `grass_overlap` uses a streaming camera. `game_log` uses the menu canvas and advances its scheduled expiry and real fade system. `dig_light` uses a manual chunk and the shared CPU/GPU mesh-face helpers.
+
+| Test | Before | After |
+|---|---:|---:|
+| stream_npcs | 57.4s | 6-9s, 5/5 at four cores |
+| player_respawn | 33.0s | 19.3s |
+| coop_respawn | 36.2s | 18.1s |
+| bed_respawn | 39.3s | 22.2s |
+| grass_overlap | 25.2s | 4.7s |
+| character_light | 18.8s | first test frame, 6 checks |
+| swing_motion | 18.1s | first test frame, 7 checks |
+| game_log | 25.2s, failed | 0.7s, 6 checks |
+| dig_light | 24.7s, failed | 5.7s, 3 checks |
+
+Regression checks: `chunk_mesh_commit` passes 28 checks and `stream_seams_atomic` 73, including 2088 transition-frame border checks with no stable hidden faces. The `chunk_mesh_flicker` game soak passes 9 checks with 0 stable hidden faces over 9111 borders. `gpu_restore_game` now waits for terrain and lighting to settle before its baseline and passes 22 checks with a 0.0 average-colour change after restoration.
+
 ## src/_ (2026-11-24)
 36 tests, all pass. Every one but these is under 1s with its boot:
 

@@ -1,8 +1,8 @@
 // tst: hdr_target and hdr_bloom, a render camera's half float target keeps colours past 1 for the post pass' tonemap
 //  and bloom (doc/plans/hdr.md, res/shaders/render_texture_rgb.frag tone() and bloom_light())
 //  - on the menus: the menu's camera in a void (zox_tst_lids_make_void), a grey cube (basic3, 200) a unit in front,
-//    500 up away from the menu's model, read under the title's band; four views each, the settings and the cube's brightness changed between them (a
-//    change to the target's format or mips remakes it: zox_set_post_setting)
+//    500 up in an empty sky, read under the title's band; four views each, the settings and the cube's brightness
+//    changed between them (a change to the target's format or mips remakes it: zox_set_post_setting)
 //  - hdr_target: clamp and the soft tonemap at brightness 1, filmic at 1.5 and 3
 //    - below the knee (200 is 0.78, under 0.8) the soft tonemap leaves it as clamp does
 //    - past 1: 3 tonemaps brighter than 1.5 (both past 1 after the fog's mix). A byte target clamps both at 1
@@ -49,7 +49,7 @@ byte zox_tst_hdr_views_ready(ecs* world, const zox_tst_hdr_view* views, byte bac
     if (!zox_tst_hdr_cube) {
         zox_tst_lids_make_void(world, camera);
         zox_setv(camera, Color, ((color) { background, background, background, 255 }));
-        // up in an empty sky, away from the menu's model: the background round the cube plain grey
+        // up in an empty sky: the background round the cube plain grey
         float3 eye = zox_getv(camera, Position3D);
         eye.y += 500;
         zox_setv(camera, Position3D, eye);

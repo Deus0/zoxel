@@ -13,6 +13,9 @@ intermittent failures remain below.
   (ci run 101)
 - grass_overlap: segfault in zox_tst_overlap_log < zox_tst_overlap_count_copies < zox_tst_grass_overlap_ready (ci run 100)
 - tables_stream: a chunk step made [211] tables, over [200] (ci run 100)
+- terrain face regression: shared voxel_border tiles now subdivide partial mixed-LOD faces on CPU and GPU; focused exact
+  tests cover all six directions and depth 5. Moving tests assert missing and stable excess faces separately; the current
+  source still needs a fresh PC playtest because the user saw extra faces during earlier iterations
 - gravity_cube_vode: stalled with no progress for [40s] waiting for the cube's block vox to spawn and play its frames
   (ci run 102)
 
@@ -104,8 +107,6 @@ Bugs from the full test run 2026-11-21 (Bugs above): end_game_cleanup, lod_swap,
 # Test Fixes
 Failing tests from full runs, worked through slowly; making tests smaller and faster is ongoing too (onboarding
 section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what's known.
-- chunk_mesh_flicker (ci, 2026-11-29, once): segfaulted; locally 1 run in 3 fails a check. The next ci crash's
-  reason names its functions (tst.sh crash_where)
 - water_splash (ci, 2026-11-29, now and then; passes here and in ci's runs before and after): "[0] splashes falling
   into the water, not one"
 - tst stream_seams_world on 4 cores (zox_cores=4, ci's): 1 to 3 cells a run between two settled chunks at one depth, a hole
@@ -329,7 +330,6 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
         - tested with light gizmos
         - the lights in half the house is all bright, suggesting is generated before the house was placed
         - Or didnt regenerate after?
-- Fix No post processing mode / Rawdog Camera Mode
 - Cube mesh doesnt restore on alt tab - gpu restore issue?
     - tst gpu_restore (menu, dispose and restore with the gl context kept) restores it fine: android's lost context?
     - 2026-11-20: a restore missed the lines, particles and 2D square materials (globals), bone index buffers, the
@@ -1470,6 +1470,9 @@ Code to restructure (refactors.md merged in here 2026-11-21). Done items go to [
     - Can we hide behind mountains to improve culling?
 
 # Gizmos, Debug and Tools
+- [x] Draw Terrain, Character, and Vode Gizmos with child bounds debuggers that follow their targets and clean up when disabled.
+- Refactor Manual Tests into app-owned ECS definitions with explicit actions for engine state changes.
+- Refactor Cheats into app-owned ECS definitions with player and realm prerequisites.
 - A gizmo button in the "gizmos" ui for skeletons:
    - toggle skeleton bones visuals
    - toggle their transparency
@@ -1488,6 +1491,10 @@ Code to restructure (refactors.md merged in here 2026-11-21). Done items go to [
 - tools (this will help fix bugs)
 	- press 'f' while raycasting chunk to select it as debug target
 	- this will show the 'chunk ui' which shows all chunk info
+- Chunk visualization debugger in gizmos (replacing the removed dead `ChunkDebugger` path):
+	- show selected chunk bounds and position plus NodeDepth, RenderDepth, ActiveDepth and generation/LOD/light/mesh state
+	- visualize six neighbour links and border faces, with colours for missing, extra/internal and mixed-LOD faces
+	- reuse editor selection and gizmo drawing, keep the overlay debug-only and cheap when disabled, and add a screenshot fixture
 - Remove Debug options and just put in Gizmos
 	- Transparent Meshes
 	- Render Bones
@@ -1634,6 +1641,19 @@ two process test (network_pair) where it crosses machines.
 - Bandwidth: transforms quantized and only when changed, only what's near each player (interest), batched packets
 - Tests: a packet loss flag (drop a share of datagrams, reliable packets still arrive), three processes
 
+# Args
+
+Design and examples are in [Engine arguments and terminal commands](tech/args.md).
+
+- [ ] Finish the terminal HUD. Add a vertical scroll area and scrollbar for terminal logs. Wrap long output within the log viewport.
+- [x] Add an args ECS submodule in `src/_/args`, imported by `src/_/core.c`. Put arg definitions, lookup and dispatch there. HUD input and output belong in HUDs.
+- [x] Link the terminal to the app with an exclusive `ArgManagerLink`. Parent named `Arg` entities to that manager. Resolve slash commands and build `/help` from its arg children.
+- [x] Migrate legacy entity-reference links used by args, starting with `SettingLink`, to zox relationships. Update Options controls, XR callers and tests together.
+- [x] Dispatch submissions through ECS events. Keep argument text and the reply destination specific to each invocation. Allow other modules to handle their own arg tags, including future in-game test commands.
+- [x] Add one generic settings observer for args tagged `SetSetting`. Follow the arg's `SettingLink`, validate against the setting's type and bounds, and use the existing apply and save path. Wire up `/set fog 0.3` first.
+- [ ] After the keyboard input refactor, extend the terminal regression to drive the physical key binding and verify gameplay input capture and lookup across realm changes. `terminal_args` covers app ownership, help, reply isolation, scrollback, Fog validation, rendering and persistence. `options_tabs` covers the migrated Options link.
+- [x] Share numeric parsing and bounds between `--fog` and `/set fog`, preserving startup precedence and early initialization order.
+
 # Engine and Refactors
 - Events: StreamEndEvent (and other function events) to observers
 - add a features.md with all features by module
@@ -1656,12 +1676,19 @@ two process test (network_pair) where it crosses machines.
 - Add delays to queue so its frame timing independent
 - Fix logs in build system, should become alot cleaner
 - Fix import workflow - make import call
-- Make compile shell work per module!
-- Engine: Compile modules seperately into .o and then combine, during debug builds - developing
-- Look into compiling parts modularly so it compiles faster - important for development speed
 - Remove more VoxLink use if its from chunk/tunk/region / use parents
 - put more entity component checks everywheres
     - zox_has, safety_checks, catch them during testing
+
+## Engine refactor
+
+1. Write `bsh/tools/module_deps.sh` to trace dependencies between modules and generate `src/modules.c`. Show the symbol and source location behind each edge so backward references and cycles can be reviewed. Generate a stable include order, preserve current startup registration, and check that a second run produces the same file.
+   - The first pass reports source-level candidates. Run `bash bsh/tools/module_deps.sh --module _` to review the foundation. Regenerate with `--write`. GCC probes each discovered module against the foundation and successive groups of compilable modules. Flecs imports follow that order subject to registration dependencies. Use `--check` to detect drift.
+2. Compile the foundation (`src/_/_.c`) as the first separate object. Expose shared declarations in `src/_/_.h` and keep definitions, including private debug state and shared Flecs IDs, in their owning module. Keep the remaining modules together in `main.c`. Cache objects per build configuration and track included files so public header changes rebuild every consumer. Time the same focused test through `bsh/tst.sh` before and after the split. Verify that a private foundation edit rebuilds only its object and relinks, and that a repeat with no edits skips compilation.
+
+   - Started with one object each for core and transforms, containing their extracted component IDs and the IDs owned by their submodules. `bash bsh/build_headers.sh` generates an owned `_.h` for each from its component ID source. Continue extracting functions and types at these boundaries. When a submodule becomes optional, use the same selection for compilation and Flecs registration.
+
+The [modularity plan](plans/modularity.md) covers build baselines, the Flecs macro changes and the later module-by-module rollout.
 
 # Devops
 - Github actions: more targets in .github/workflows/build.yml (see doc/engine/devops.md)
@@ -1676,6 +1703,12 @@ two process test (network_pair) where it crosses machines.
 	- We should wrap all other sdl functions properly for glut
 
 # XR
+- Get a stable 11.1ms worst streaming frame for Quest 90, at near 4 / far 16 without reducing detail. The desktop
+  proxy's baseline worst frame was 19.3ms: 12.4ms systems including gaps, 5.9ms Flecs merges and 0.2ms remaining work.
+  Within systems: GPU grids 3.2ms, GPU upload/dispatch 1.3ms, light flooding 1.2ms, and other systems/gaps 6.7ms (the
+  largest gap, 2.6ms, is included, not extra). The merge had 2,095 adds, 570 removes, 94 sets and 16 new tables, mostly
+  BuildMesh/MeshDirty; observer time is already included in merges and worker spans can overlap. Target the combined
+  other-system/gap and merge costs, not GPU grids alone. See doc/tech/experiments.md for rejected approaches.
 - The body following the head (`xr_body_turn_by`) by a torque, not setting its rotation (doc/tech/physics.md), keeping
   the view still (`xr_body_room_turn`)
 - Spawn 2 XR Eye entities that are cameras
@@ -1795,6 +1828,16 @@ two process test (network_pair) where it crosses machines.
 - reduce time of quests tests - just spawn minimal entities, spawn realm children manually, seperate world etc
 
 # Optimizations
+- Atomic LOD border revisions (doc/tech/voxel_meshing.md, doc/engine/metrics.md): far 24 on the 780M now meets 3ms
+  worst transition (2.1/2.3ms), with 138,678/138,729 `BuildMesh` additions against non-atomic's 134,821 and mean settle
+  1.776/1.785s against 1.611s. `stream_seams` passes all four CPU/GPU and OpenGL/Vulkan combinations.
+  - Initial load is still 10.197/10.339s against the control's 4.061s: profile first reveal and reduce that remaining
+    work without weakening atomic borders. Worst whole frames are 24.06/24.28ms against 18.41ms; stable 144fps is not
+    achieved. Compare every change with non-atomic at the same seed, backend and settings, not averages alone.
+  - Shared outliers do not belong to atomic scheduling: app_gpu_end 55.1/57.5ms, region towns 16.3/15.9ms and gpu
+    meshing 9.0/10.0ms. Profile for attribution, use unprofiled runs for comparisons.
+  - Android Vulkan still needs an on-device check. No device is attached over adb; a local Waydroid route must prove
+    Android Vulkan support rather than software GLES, or use the localsend/nightly device loop.
 - Part of the [todo](todo.md), done items go in [done.md](done.md)
 - Beds and doors (two blocks a side, 64 voxels, a depth more than a block): their first mesh build made frames a
   second long in a debug software test (tst block_vox_hits, 2026-11-16, npcs held 8 physics frames took 8s). Measure
@@ -1906,8 +1949,6 @@ two process test (network_pair) where it crosses machines.
 -x Test will render the canvas in front of camera at different distances and rotations
 
 # Settings
-- Fix No post processing mode / Rawdog Camera Mode
-	- add to settings
 
 # Low Priority
 -x Make MeshColorsDirty do similar check to MeshReady - MeshColorsReady

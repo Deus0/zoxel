@@ -33,6 +33,9 @@ void zox_tst_boot_menu_check(ecs* world) {
         zox_getv(local_game, GameState));
     zox_tst_check(zox_getv(local_game, LastGameState) == zox_game_boot, "the last game state [%i], not boot",
         zox_getv(local_game, LastGameState));
+    entity models[4];
+    const int scene_models = zox_get_children_by_id(world, main_app, models, 4, zox_id(VoxMesh));
+    zox_tst_check(!scene_models, "a non-gameplay test kept [%i] start scene vox models", scene_models);
 }
 
 // tst: zoxel_solar, a realm generating gets its sun in its solar step (sys/solar.c), its sunset from its seed;

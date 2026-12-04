@@ -1,5 +1,49 @@
 # Done
 
+## 2026-12-04
+-x Active chunk meshes refresh neighbour depths and draw revisions on ordinary rebuilds, while committing a prepared
+  mesh discards its preparation-only plan. `chunk_mesh_commit` proves the stale-plan and stale-revision cases, and
+  `stream_seams` audits every transition frame plus staged settled neighbour reveals. The procedural
+  `chunk_mesh_flicker` game soak passes with 0 stable hidden faces over 9111 border checks
+-x The split phase interface aliases reset systems to the existing pre-end phase rather than declaring a nonexistent
+  standalone reset phase, restoring the full transforms/game link
+
+## 2026-12-01
+-x CPU terrain subdivides finer-neighbour border masks instead of drawing a whole coarse quad over solid subcells: each
+  border cell records up to 256 fine air bits and emits only those subfaces, uniform faces staying whole. The minimal
+  one-hole case is exactly 0.5x0.5 rather than 1x1, all 222 chunk_sides checks pass, and stream_seams' stricter
+  zero-hidden assertion passes all stages (previously 9 to 388 partially internal quads a stage, up to 34k in the
+  moving soak). GPU meshing still needs the same mask path; desktop visual capture inspected
+-x chunk_sides now checks actual mesh data as well as the side rule: 216 fast pure checks cover all six directions,
+  matching and mixed LOD solid neighbours, an independent direct-voxel interior oracle, and build_textured_grid's exact
+  counts and corner tuples for isolated 6, adjacent 10, walled pocket 6 and sealed solid 0 faces. Count alone can't
+  cancel a missing face against an internal one. Forcing every voxel face visible proved the antithesis: 176 failures,
+  including adjacent 12 rather than 10 and thousands of sealed internal faces; restored code passes in milliseconds
+-x itch's html upload unpacks its zip and pushes the extracted directory with index.html at the root; Butler's
+  differential scan failed at `zip/res/music: not a directory` after all four Android uploads succeeded. Other package
+  types stay file uploads, and the temporary directory cleans up on success or exit. A fake Butler rejected the old
+  zip-path antithesis, accepted Android plus extracted HTML, and confirmed cleanup; no real upload was made
+-x vox_instance_overlap proves grass_overlap's shared detector at the rendering3 module with six pure cases: empty,
+  unique, quantised deliberate copy, returned pair, triple and unsorted mixed positions. The integration test keeps
+  the real player/LOD lifecycle but uses this helper, so a natural overlap is no longer needed to exercise its logic
+-x network_pair no longer advances when a block's chunk is missing: its placement helper returns failure until the
+  terrain, character, chunk and VoxelNodeQueue exist and the edit is queued, on both host and client. A slow client
+  previously skipped its edit, leaving the host waiting for its block and the client waiting for the host's answer
+  (shard 6). Both processes are seeded (666 by default), removing terrain variation; the fixed pair passed 10 of 10 at
+  four cores and network_voxels passes
+-x xr_stick and glow_light wait on deterministic state instead of spawn/edit delays: xr_stick's first measured phase
+  needs its complete two-legged skeleton and ten stable eye/view-scale samples (ci's first 72fps phase alone varied
+  0.970 to 1.843 of 1.280; later phases were exact), and glow_light uses a fixed-seed manual chunk3 parent with an
+  explicit sealed tunnel, checking dark before, light falloff beside the emitter and dark after removal. Its old random
+  player world and 1/1.5-second samples failed 5 of 5 locally, once moving the apparent light into the removal sample;
+  the new samples repeat [198 166 134 102 70 38 16] to [16 ...]. Both passed 20 of 20 at four cores
+-x PostProcessing is a Video toggle with an immediate, observer-driven live switch: off deletes screen render textures
+  and draws the same cameras direct, on uses the boot path's shared screen-texture helper to make them again. Prefabs,
+  existing split-screen and viewport cameras, viewport sizes and scoped RenderCameraDirty gpu buffer creation change
+  together; ui render-frame cameras keep their textures. `--nopost` selects the initial off state and overrides the
+  settings file. Both directions and raw boot pass screenshot tests on gl and vulkan, with nonblank before, after and
+  restored views, plus viewport, downscale, options, gpu restore and pipeline sync regressions
+
 ## 2026-11-30
 -x xr_frustum checks 288 fixed eye corners through the production angle union, projection and plane helpers, with no
   game or player; removing the eye margin fails at 0.0244 outside. The moving-head simulator soak stays

@@ -241,13 +241,13 @@ perf_tests=(perf_terrain perf_stream perf_fly tables_stream perf_idle)
 nohud_tests=(sky_clouds sky_day head_camera town_view held_item held_block held_view eat_swing)
 # README captures share framing settings and a seed. The town panorama needs far, tall terrain.
 aesthetic_tests=(aesthetic_town aesthetic_particles)
-# tests that compare pictures across a change: the same world every run (seed 666, zox_tst_seed overrides it), a
-#   random one gave them other weather and effects to differ by
+# tests that need the same world every run (picture comparisons, movement and the two-process network pair);
+# seed 666, zox_tst_seed overrides it
 # two processes: each runs with its <name>_client beside it (a second game, its own log), both must pass; they meet on
 #   a net port of their own (--net-port), not a game hosting on the machine
 paired_tests=(network_pair)
 net_port="${zox_tst_net_port:-23460}"
-seeded_tests=(gpu_restore_game move_feel move_feel_10fps move_feel_turn tables_stream)
+seeded_tests=(gpu_restore_game move_feel move_feel_10fps move_feel_turn tables_stream network_pair network_pair_client grass_overlap)
 run_game() {
     local tst="$1"
     local log="$2"

@@ -91,14 +91,19 @@ byte zox_tst_town_enter_ready(ecs* world) {
         return 0;
     }
     if (zox_tst_te_stage == 2) {
-        // until its toast has popped in
-        const entity toast = zox_get_child_by_id(world, zox_get_link(world, dbg_player, CanvasLink), zox_id(Toast));
-        if (since < 0.4 || (!zox_valid(toast) && since < 3)) {
+        // until its toast has popped in; the old town's closing toast can still be the one named Toast this frame
+        if (since < 0.4) {
+            return 0;
+        }
+        zox_tst_te_read_toast(world, zox_get_link(world, dbg_player, CanvasLink));
+        const char* name = zox_has(zox_tst_te_town, ZoxName) ? zox_getv(zox_tst_te_town, ZoxName) : "Town";
+        char expected[96];
+        snprintf(expected, sizeof(expected), "Welcome to %s", name);
+        if (strcmp(zox_tst_te_toast, expected) && since < 3) {
             return 0;
         }
         zox_tst_te_in = zox_has(character, InTown);
         zox_tst_te_linked = zox_get_link(world, character, TownLink) == zox_tst_te_town;
-        zox_tst_te_read_toast(world, zox_get_link(world, dbg_player, CanvasLink));
         zox_tst_te_track_in = zox_tst_te_track(world, realm);
         snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("town_enter.ppm"));
         zox_tst_te_stage = 3;

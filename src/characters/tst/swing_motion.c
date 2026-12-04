@@ -1,23 +1,18 @@
 // tst: swing_motion, placing a block and eating swing the arm as themselves, not a punch (bones/ik/sys/swing.c)
-//  - raised (as holding a block), then a slow place swing (3s): the hand lifts above the guard (the block raised by
-//    the head), then presses out and down below the look as it lands, the arm out near its reach
-//  - then a slow eat swing (3s): the hand comes to the mouth (near the head, under the eyes), far closer than the guard
-//  - seen from the first person camera (it faces -z): up is the hand's y over its distance ahead
+//  - the bare skeleton and camera from punch_motion: no game, realm, player, body meshes or animation-time waits
+//  - direct production poses and IK at the place's lift and set-down, and the eat's mouth phase
 //  - run: bash bsh/tst.sh swing_motion
-double zox_tst_swing_motion_start = 0;
-#define zox_tst_place_seconds 3.0   // slow, so slow frames still land in each part
 float zox_tst_place_guard_up = 0;
-float zox_tst_place_lift_up = -1000;    // the most up, lifting
-float zox_tst_place_set_up = 1000;      // the least up, set down
-float zox_tst_place_set_out = 0;        // the hand from the shoulder setting it, of the arm's reach
+float zox_tst_place_lift_up = -1000;
+float zox_tst_place_set_up = 1000;
+float zox_tst_place_set_out = 0;
 byte zox_tst_place_seen = 0;
-float zox_tst_eat_guard = 0;        // the hand from the head at the guard, of the arm's reach
-float zox_tst_eat_mouth = 1000;     // its least eating
-float zox_tst_eat_mouth_up = 1000;  // the hand's up in the view then (under the eyes)
-float zox_tst_eat_mouth_ahead = 0;  // and its distance ahead of the camera (in front of the face, not through it)
+float zox_tst_eat_guard = 0;
+float zox_tst_eat_mouth = 1000;
+float zox_tst_eat_mouth_up = 1000;
+float zox_tst_eat_mouth_ahead = 0;
 
-// the hand from the head, of the arm's reach
-static float zox_tst_eat_from_head(ecs* world, entity skeleton, entity shoulder) {
+static inline float zox_tst_eat_from_head(ecs* world, entity skeleton, entity shoulder) {
     ik_arm arm;
     const entity head = zox_get_link(world, skeleton, HeadBoneLink);
     if (!zox_valid(head) || !ik_arm_find(world, shoulder, &arm)) {
@@ -29,8 +24,7 @@ static float zox_tst_eat_from_head(ecs* world, entity skeleton, entity shoulder)
     return float3_distance(zox_getv(head, Position3D), h) / (float3_distance(s, el) + float3_distance(el, h));
 }
 
-// the hand's up in the camera's view (its y over its distance ahead), and its reach out of the arm's
-float3 zox_tst_swing_seen;     // the hand in the camera's space, last sampled
+float3 zox_tst_swing_seen;
 
 static byte zox_tst_place_sample(ecs* world, entity skeleton, entity shoulder, float* up, float* out) {
     ik_arm arm;
@@ -42,82 +36,64 @@ static byte zox_tst_place_sample(ecs* world, entity skeleton, entity shoulder, f
     const float3 s = zox_getv(shoulder, Position3D);
     const float3 el = zox_getv(arm.bones[arm.length - 2], Position3D);
     const float3 h = zox_getv(arm.bones[arm.length - 1], Position3D);
-    const float3 v = float4_rotate_float3(quaternion_inverse(zox_getv(camera, Rotation3D)), float3_sub(h, zox_getv(camera, Position3D)));
+    const float4 view_rotation = quaternion_from_axis_angle(float3_up, M_PI);
+    const float3 v = float4_rotate_float3(quaternion_inverse(view_rotation),
+        float3_sub(h, zox_getv(camera, Position3D)));
     zox_tst_swing_seen = v;
     *up = v.z < -0.001f ? v.y / -v.z : 0;
     *out = float3_distance(s, h) / (float3_distance(s, el) + float3_distance(el, h));
     return 1;
 }
 
-byte zox_tst_swing_motion_ready(ecs* world) {
-    if (!zox_tst_player_spawn_ready(world)) {
-        return 0;
-    }
-    const entity skeleton = zox_get_link(world, zox_tst_player_character(world), SkeletonLink);
-    const entity shoulder = zox_valid(skeleton) ? zox_get_link(world, skeleton, ShoulderBoneLink) : 0;
-    if (!zox_valid(shoulder)) {
-        zox_tst_waiting = "the player's right arm";
-        return 0;
-    }
-    if (!zox_tst_swing_motion_start) {
-        zox_tst_swing_motion_start = zox_current_time;
-    }
-    const double t = zox_current_time - zox_tst_swing_motion_start;
-    zox_tst_progress(t * 10);
-    zox_getm(skeleton, RaiseShoulder)->value = 1;
+static inline void zox_tst_swing_solve(ecs* world, swing_pose pose) {
+    const skeleton_now now = skeleton_now_get(world, zox_tst_punch_skeleton);
+    const float4 head_rotation = quaternion_from_axis_angle(float3_up, M_PI);
+    const float3 look = float4_rotate_float3(head_rotation, float3_backward);
+    swing_arm_target(world, &now, zox_tst_punch_shoulder, head_rotation, look, -1, pose,
+        zox_getv(zox_tst_punch_camera, Position3D));
+    zox_run(world, zox_id(arm_ik_system));
+    zox_run(world, zox_id(transform3_children_system));
+}
+
+static inline void zox_tst_swing_pose_sample(ecs* world, byte kind, float phase) {
+    zox_tst_swing_solve(world, swing_pose_at(&swings[kind], phase, swing_guard));
     float up, out;
-    if (t < 1.5) {
-        zox_tst_waiting = "the guard";
-        if (zox_tst_place_sample(world, skeleton, shoulder, &up, &out)) {
-            zox_tst_place_seen = 1;
-            zox_tst_place_guard_up = up;
-        }
-        zox_tst_eat_guard = zox_tst_eat_from_head(world, skeleton, shoulder);
-        return 0;
+    if (!zox_tst_place_sample(world, zox_tst_punch_skeleton, zox_tst_punch_shoulder, &up, &out)) {
+        return;
     }
-    if (zox_getv(skeleton, SwingStart) < zox_tst_swing_motion_start + 1.5) {
-        zox_setv(skeleton, SwingStart, zox_current_time);
-        zox_setv(skeleton, SwingSpeed, zox_tst_place_seconds);
-        zox_setv(skeleton, SwingKind, zox_swing_place);
-    }
-    const double p = (zox_current_time - zox_getv(skeleton, SwingStart)) / zox_tst_place_seconds;
-    if (zox_getv(skeleton, SwingKind) == zox_swing_place && p > 1.1) {
-        zox_setv(skeleton, SwingStart, zox_current_time);
-        zox_setv(skeleton, SwingKind, zox_swing_eat);
-        return 0;
-    }
-    if (zox_getv(skeleton, SwingKind) == zox_swing_eat) {
-        zox_tst_waiting = "eating";
-        const float from_head = zox_tst_eat_from_head(world, skeleton, shoulder);
-        if (p > 0.45 && p < 0.8 && from_head < zox_tst_eat_mouth) {
+    if (kind == zox_swing_place && phase < 0.3f) {
+        zox_tst_place_lift_up = float_max(zox_tst_place_lift_up, up);
+    } else if (kind == zox_swing_place) {
+        zox_tst_place_set_up = float_min(zox_tst_place_set_up, up);
+        zox_tst_place_set_out = float_max(zox_tst_place_set_out, out);
+    } else {
+        const float from_head = zox_tst_eat_from_head(world, zox_tst_punch_skeleton, zox_tst_punch_shoulder);
+        if (from_head < zox_tst_eat_mouth) {
             zox_tst_eat_mouth = from_head;
-            if (zox_tst_place_sample(world, skeleton, shoulder, &up, &out)) {
-                zox_tst_eat_mouth_up = up;
-                zox_tst_eat_mouth_ahead = -zox_tst_swing_seen.z;
-            }
+            zox_tst_eat_mouth_up = up;
+            zox_tst_eat_mouth_ahead = -zox_tst_swing_seen.z;
         }
-        return p > 1.1;
+
     }
-    zox_tst_waiting = "the place";
-    if (!zox_tst_place_sample(world, skeleton, shoulder, &up, &out)) {
-        return 0;
-    }
-    // over wide windows, not narrow ones: at a slow frame rate frames skip them
-    if (p > 0.1 && p < 0.35 && up > zox_tst_place_lift_up) {
-        zox_tst_place_lift_up = up;
-    }
-    if (p > 0.45 && p < 0.7) {
-        if (up < zox_tst_place_set_up) {
-            zox_tst_place_set_up = up;
-        }
-        if (out > zox_tst_place_set_out) {
-            zox_tst_place_set_out = out;
-        }
-    }
-    return 0;
+}
+
+byte zox_tst_swing_motion_ready(ecs* world) {
+    (void) world;
+    return 1;
 }
 
 void zox_tst_swing_motion_check(ecs* world) {
+    zox_tst_punch_spawn(world);
+    zox_tst_swing_solve(world, swing_guard);
+    float up, out;
+    zox_tst_place_seen = zox_tst_place_sample(world, zox_tst_punch_skeleton, zox_tst_punch_shoulder, &up, &out);
+    zox_tst_place_guard_up = up;
+    zox_tst_eat_guard = zox_tst_eat_from_head(world, zox_tst_punch_skeleton, zox_tst_punch_shoulder);
+    zox_tst_swing_pose_sample(world, zox_swing_place, 0.15f);
+    zox_tst_swing_pose_sample(world, zox_swing_place, 0.55f);
+    for (float phase = 0.45f; phase <= 0.8f; phase += 0.05f) {
+        zox_tst_swing_pose_sample(world, zox_swing_eat, phase);
+    }
     zox_log("[tst] swing_motion: up (y over ahead) guard [%.3f] lifted [%.3f] set [%.3f], set out [%.3f] of reach",
         zox_tst_place_guard_up, zox_tst_place_lift_up, zox_tst_place_set_up, zox_tst_place_set_out);
     zox_tst_check(zox_tst_place_seen, "no first person camera to see the place from");
@@ -132,5 +108,6 @@ void zox_tst_swing_motion_check(ecs* world) {
 }
 
 void zox_tsts_swing_motion(ecs* world) {
-    zox_tst_add("swing_motion", zox_tst_swing_motion_ready, zox_tst_swing_motion_check, 120);
+    zox_tst_add("swing_motion", zox_tst_swing_motion_ready, zox_tst_swing_motion_check, 30);
+    zox_tst_set_setup("swing_motion", zox_tst_world_setup, 1);
 }

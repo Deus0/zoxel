@@ -84,10 +84,10 @@ static int zox_tst_otabs_rows(ecs* world, entity menu, entity tab, const char* w
                 row = rows[k];
             }
         }
-        if (!zox_valid(row) || !zox_has(row, SettingLink)) {
+        if (!zox_valid(row) || !zox_get_link(world, row, SettingLink)) {
             continue;
         }
-        const entity setting = zox_getv(row, SettingLink);
+        const entity setting = zox_get_link(world, row, SettingLink);
         settings++;
         off_tab += !zox_has_id(setting, tab);
         const byte toggle = zox_has(setting, SettingToggle);
@@ -116,10 +116,10 @@ static void zox_tst_otabs_flip(ecs* world, entity menu) {
     entity rows[128];
     const uint count = zox_get_children(world, list, rows, 128);
     for (uint r = 0; r < count; r++) {
-        if (!zox_has(rows[r], SettingLink)) {
+        if (!zox_get_link(world, rows[r], SettingLink)) {
             continue;
         }
-        const entity setting = zox_getv(rows[r], SettingLink);
+        const entity setting = zox_get_link(world, rows[r], SettingLink);
         if (zox_has(setting, SettingToggle)) {
             on_new_settings_toggle_toggled(world, &(ToggleEventData) { .e = rows[r], .value = !zox_getv(setting, SettingByte) });
             zox_tst_otabs_flipped++;

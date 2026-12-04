@@ -145,10 +145,14 @@ static byte zox_tst_docks_ready(ecs* world) {
             zox_setv(handle, DraggingDelta, int2_zero);
             zox_tst_check(zox_getv(docks.x, LayoutSize).x == original_left + 40, "left dock did not grow by the drag delta");
             zox_tst_dock_geometry(world, canvas, camera, docks);
+#ifdef zox_sdl
             resized = (int2) { size.x - 21, size.y - 19 };
             const entity app = zox_get_link(world, canvas, AppLink);
             zox_sdl_window_size(zox_getv(app, SDLWindow), resized);
             on_window_resized(world, app, resized, 0);
+#else
+            return 1;
+#endif
             break;
         case 5:
             zox_tst_waiting = "the canvas to resize and the left window to finish opening";

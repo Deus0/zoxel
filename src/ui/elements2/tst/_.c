@@ -119,6 +119,7 @@ static entity zox_tst_ui_color_button(ecs* world, entity parent, int2 position, 
     return button;
 }
 
+#include "texture_update.c"
 #include "focus_lifecycle.c"
 #include "input_boundaries.c"
 #include "slider_drag.c"
@@ -136,6 +137,10 @@ static entity zox_tst_ui_color_button(ecs* world, entity parent, int2 position, 
 #include "list_layout.c"
 
 void zox_tsts_elements2() {
+    zox_tst_add("texture_update", zox_tst_texture_update_ready, zox_tst_ui_fixture_check, 20);
+    zox_tst_set_setup("texture_update", zox_tst_texture_update_normal_setup, 1);
+    zox_tst_add("texture_update_stress", zox_tst_texture_update_ready, zox_tst_ui_fixture_check, 60);
+    zox_tst_set_setup("texture_update_stress", zox_tst_texture_update_stress_setup, 1);
     zox_tst_add("list_layout", zox_tst_list_layout_ready, zox_tst_ui_fixture_check, 20);
     zox_tst_set_setup("list_layout", NULL, 1);
     zox_tst_add("virtual_list", zox_tst_virtual_list_ready, zox_tst_ui_fixture_check, 20);

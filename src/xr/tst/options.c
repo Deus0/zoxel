@@ -128,9 +128,9 @@ byte zox_tst_xr_options_ready(ecs* world) {
             return 0;
         case 2:
             zox_tst_waiting = "a slider selected";
-            if (f > 20 && zox_valid(target) && zox_has(target, SliderLabel) && zox_has(target, SettingLink)) {
+            if (f > 20 && zox_valid(target) && zox_has(target, SliderLabel) && zox_get_link(world, target, SettingLink)) {
                 xr_sim_script_stick = float2_zero;
-                zox_tst_xr_options_setting = zox_getv(target, SettingLink);
+                zox_tst_xr_options_setting = zox_get_link(world, target, SettingLink);
                 zox_tst_xr_options_before = zox_tst_xr_options_value(world, zox_tst_xr_options_setting);
                 snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("xr_options.ppm"));
                 zox_tst_xr_options_next();
@@ -166,9 +166,9 @@ byte zox_tst_xr_options_ready(ecs* world) {
             return 0;
         case 4:
             zox_tst_waiting = "a toggle selected";
-            if (zox_valid(target) && zox_has(target, Toggle) && zox_has(target, SettingLink) && f > 10) {
+            if (zox_valid(target) && zox_has(target, Toggle) && zox_get_link(world, target, SettingLink) && f > 10) {
                 xr_sim_script_stick = float2_zero;
-                zox_tst_xr_options_setting = zox_getv(target, SettingLink);
+                zox_tst_xr_options_setting = zox_get_link(world, target, SettingLink);
                 zox_tst_xr_options_before = zox_tst_xr_options_value(world, zox_tst_xr_options_setting);
                 zox_tst_xr_options_next();
                 return 0;

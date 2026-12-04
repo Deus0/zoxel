@@ -349,7 +349,9 @@ byte zox_tst_home_glow_ready(ecs* world) {
         zox_tst_glow_start = zox_current_time;
     }
     zox_tst_waiting = "lights to flood";
-    return zox_current_time - zox_tst_glow_start > 3;
+    const double since = zox_current_time - zox_tst_glow_start;
+    const entity terrain = zox_get_link(world, zox_tst_player_character(world), TerrainLink);
+    return since > 3 && (since > 15 || !zox_tst_terrain_busy(world, terrain));
 }
 
 void zox_tst_home_glow_check(ecs* world) {
@@ -400,13 +402,13 @@ void zox_tst_home_glow_check(ecs* world) {
 }
 
 // tst: glow_light, a glow stone lights a dark tunnel, fading with distance, and removing it darkens it again
-//  - digs a sealed tunnel in a solid chunk under the player (local x 4 to 11), places a glow stone at its end
-//  - lit: the air beside it bright, fading along the tunnel; removed: the tunnel back to darklight
-//    (removing an emitter left its light, lights3/sys/editing.c darkens from it now)
+//  - a fixed-seed chunk3 parent, no player or streaming: a solid 10 x 3 x 3 box in its middle chunk, the eight air
+//    voxels inside it the sealed tunnel (local x 4 to 11); a glow stone at x 4
+//  - every step waits for the fixture's edits, lighting and meshes to settle, not a time; the tunnel is dark before
+//    the stone, lit and falling off with distance beside it, and dark again after its removal
 //  - run: bash bsh/tst.sh glow_light
 byte zox_tst_glow_stage = 0;
-double zox_tst_glow_time = 0;
-entity zox_tst_glow_chunk = 0;
+byte zox_tst_glow_before[8];
 byte zox_tst_glow_lit[8];
 byte zox_tst_glow_dark[8];
 
@@ -423,76 +425,52 @@ static inline void zox_tst_glow_read(ecs* world, entity chunk, byte* lights) {
 }
 
 byte zox_tst_glow_light_ready(ecs* world) {
-    if (!zox_tst_player_spawn_ready(world)) {
+    if (!zox_tst_chunk3_parent_ready(world)) {
         return 0;
     }
-    const entity character = zox_tst_player_character(world);
-    const entity terrain = zox_get_link(world, character, TerrainLink);
-    const double t = zox_current_time - zox_tst_glow_time;
     zox_tst_progress(zox_tst_glow_stage);
+    const entity chunk = zox_tst_chunk_at(world, (int3) { 0, 0, 0 });
     if (zox_tst_glow_stage == 0) {
-        zox_tst_waiting = "a solid chunk under the player";
-        const byte depth = zox_getv(terrain, NodeDepth);
-        const int length = octree_size(depth);
-        int3 chunk_position = real_position_to_chunk_position(zox_getv(character, Position3D), length, zox_getv(terrain, BlockScale));
-        chunk_position.y -= 2;
-        const entity chunk = int3_hashmap_get(zox_get(terrain, ChunkLinks)->value, chunk_position);
-        if (!zox_valid(chunk) || !zox_has(chunk, VoxelNodeQueue)) {
-            return 0;
+        zox_tst_waiting = "a sealed tunnel in the middle chunk";
+        const byte solid = zox_tst_chunks_block(world, zox_block_material_solid, 0);
+        VoxelNodeQueue* queue = zox_getm(chunk, VoxelNodeQueue);
+        for (byte x = 3; x <= 12; x++) for (byte y = 7; y <= 9; y++) for (byte z = 7; z <= 9; z++) {
+            if (x == 3 || x == 12 || y == 7 || y == 9 || z == 7 || z == 9) {
+                a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = solid, .position = (byte3) { x, y, z } });
+            }
         }
-        // the tunnel and its walls all solid, so it's sealed and dark
-        int open = 0;
-        for (int x = 3; x <= 12; x++) for (int y = 7; y <= 9; y++) for (int z = 7; z <= 9; z++) {
-            open += !getv_VoxelNode(zox_get(chunk, VoxelNode), depth, (byte3) { x, y, z });
-        }
-        zox_tst_check(!open, "the chunk under the player isn't solid where the tunnel goes ([%i] open)", open);
-        if (open) {
-            return 1;
-        }
-        for (byte x = 4; x <= 11; x++) {
-            zox_tst_glow_set(world, chunk, (byte3) { x, 8, 8 }, 0);
-        }
-        zox_tst_glow_chunk = chunk;
         zox_tst_glow_stage = 1;
-        zox_tst_glow_time = zox_current_time;
         return 0;
     }
-    const entity chunk = zox_tst_glow_chunk;
     if (zox_tst_glow_stage == 1) {
-        zox_tst_waiting = "the tunnel to settle dark";
-        if (t < 1) {
-            return 0;
-        }
-        const entity glow = zox_get_child_by_id(world, zox_get_link(world, character, RealmLink), zox_id(BlockGlowStone));
+        zox_tst_glow_read(world, chunk, zox_tst_glow_before);
+        const entity glow = zox_get_child_by_id(world, zox_tst_chunks_realm, zox_id(BlockGlowStone));
         zox_tst_glow_set(world, chunk, (byte3) { 4, 8, 8 }, zox_getv(glow, BlockIndex));
         zox_tst_glow_stage = 2;
-        zox_tst_glow_time = zox_current_time;
         return 0;
     }
     if (zox_tst_glow_stage == 2) {
-        zox_tst_waiting = "the glow stone to light the tunnel";
-        if (t < 1.5) {
-            return 0;
-        }
         zox_tst_glow_read(world, chunk, zox_tst_glow_lit);
         zox_tst_glow_set(world, chunk, (byte3) { 4, 8, 8 }, 0);
         zox_tst_glow_stage = 3;
-        zox_tst_glow_time = zox_current_time;
-        return 0;
-    }
-    zox_tst_waiting = "the tunnel to go dark";
-    if (t < 1.5) {
         return 0;
     }
     zox_tst_glow_read(world, chunk, zox_tst_glow_dark);
+    zox_tst_glow_stage = 4;
     return 1;
 }
 
 void zox_tst_glow_light_check(ecs* world) {
     (void) world;
-    if (zox_tst_glow_stage < 3) {
+    zox_tst_check(zox_tst_glow_stage == 4, "the light test stopped at stage [%i]", zox_tst_glow_stage);
+    if (zox_tst_glow_stage != 4) {
         return;
     }
+    int initially_lit = 0;
+    for (int i = 0; i < 8; i++) {
+        initially_lit += zox_tst_glow_before[i] > darklight + 4;
+    }
+    zox_tst_check(!initially_lit, "[%i] sealed tunnel voxels were lit before the glow stone", initially_lit);
     zox_log("[tst] lit [%i %i %i %i %i %i %i] dark [%i %i %i %i %i %i %i]",
         zox_tst_glow_lit[1], zox_tst_glow_lit[2], zox_tst_glow_lit[3], zox_tst_glow_lit[4], zox_tst_glow_lit[5], zox_tst_glow_lit[6], zox_tst_glow_lit[7],
         zox_tst_glow_dark[1], zox_tst_glow_dark[2], zox_tst_glow_dark[3], zox_tst_glow_dark[4], zox_tst_glow_dark[5], zox_tst_glow_dark[6], zox_tst_glow_dark[7]);
@@ -707,5 +685,6 @@ void zox_tsts_town_maps(ecs* world) {
     // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
     zox_tst_set_game("town_view");
     zox_tst_add("glow_light", zox_tst_glow_light_ready, zox_tst_glow_light_check, 120);
+    zox_tst_set_setup("glow_light", NULL, 1);
     zox_tst_add("block_table", zox_tst_town_homes_ready, zox_tst_block_table_check, 120);
 }

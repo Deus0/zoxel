@@ -16,11 +16,11 @@ byte zox_tst_options_start_state = 0;
 // first visible toggle under e, with a setting that's safe to flip in a test
 entity zox_tst_options_find_toggle(ecs* world, entity e) {
     if (zox_has(e, Toggle) &&
-        zox_has(e, SettingLink) &&
+        zox_get_link(world, e, SettingLink) &&
         zox_has(e, RenderDisabled) &&
         !zox_getv(e, RenderDisabled))
     {
-        const entity setting = zox_getv(e, SettingLink);
+        const entity setting = zox_get_link(world, e, SettingLink);
         // an unsupported one (Camera Outlines on vulkan): greyed, unclickable, its tooltip says why; not flipped
         if (zox_valid(setting) && zox_has(setting, SettingUnsupported)) {
             zox_tst_check(zox_has(e, ClickDisabled) && zox_getv(e, ClickDisabled) && zox_has(e, TooltipText),
@@ -46,7 +46,7 @@ entity zox_tst_options_find_toggle(ecs* world, entity e) {
 }
 
 static inline byte zox_tst_options_setting(ecs* world, entity toggle) {
-    return zox_getv(zox_getv(toggle, SettingLink), SettingByte);
+    return zox_getv(zox_get_link(world, toggle, SettingLink), SettingByte);
 }
 
 byte zox_tst_options_toggle_ready(ecs* world) {
@@ -96,7 +96,7 @@ byte zox_tst_options_toggle_ready(ecs* world) {
             }
             zox_tst_options_start_state = zox_getv(zox_tst_options_toggle, ActiveState);
             zox_log("[tst] toggling [%s] at [%ix%i], starts [%i]",
-                zox_get(zox_getv(zox_tst_options_toggle, SettingLink), ZoxName)->value,
+                zox_get(zox_get_link(world, zox_tst_options_toggle, SettingLink), ZoxName)->value,
                 zox_tst_options_position.x, zox_tst_options_position.y, zox_tst_options_start_state);
             zox_tst_check(zox_tst_options_setting(world, zox_tst_options_toggle) == zox_tst_options_start_state,
                 "toggle shows [%i] but its setting is [%i]",

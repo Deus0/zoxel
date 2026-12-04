@@ -1,7 +1,7 @@
  entity zox_dbg_element_canvas;
 
  void zox_dbg_spawn_element_canvas(ecs *world, ClickEventData data) {
-     entity player = dbg_player;
+     entity player = zox_valid(data.clicker) ? data.clicker : dbg_player;
      zox_log("Testing [zox_dbg_element_canvas]: %lu", zox_dbg_element_canvas);
      if (zox_dbg_element_canvas) {
          zox_delete(zox_dbg_element_canvas);
