@@ -57,6 +57,12 @@ GPU commands or ECS structural changes. Consequently:
 - Per-call item caps are not global limits. Flecs may invoke a system for multiple tables and split work across threads.
 - Moving work to another phase or thread is not automatically a frame-time improvement. The critical path and merge
   cost must move down too.
+- Budgets are each system's own, per thread (`zox_sys_budget` keeps them in `__thread` statics), so nothing bounds
+  their sum. On the Edge2 headless proxy the slow streaming frames were 17–18ms of systems with none over 6ms: smooth
+  lights, flooding, sunbeams, transitions and map generation all spending in the same frame. A shared frame deadline
+  (stop starting items 6ms into the frame) cut P99 about 2–4ms but tripled the initial load, and starved a debug build
+  entirely, since its frames are always past it; rejected (experiments.md). A deadline needs a guarantee that scales
+  with the device, not a fixed time.
 
 This is why budget tuning is not a substitute for algorithmic work. Fewer material traversals, fewer redundant plan
 checks, better queue priority, fewer table moves and less upload allocation reduce the total work; caps only schedule it.

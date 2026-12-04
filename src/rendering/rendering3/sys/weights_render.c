@@ -3,7 +3,9 @@ void skeleton3_render_system(iter* it) {
     zox_sys_world();
     entity rmaterial = transparent_meshes ? material_bonet : material_bone;
     if (!zox_valid(rmaterial)) {
+#ifndef zox_headless
         zox_loge("(skeleton3_render_system) Bone Material Invalid");
+#endif
         return;
     }
     byte has_set_material = 0;

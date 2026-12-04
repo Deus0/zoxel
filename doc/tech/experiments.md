@@ -12,11 +12,23 @@ choosing the next experiment, not substitutes for new measurements.
   worst frame and frames over 11.1ms, plus the relevant system's average and maximum. Desktop results are proxies until
   repeated on Quest 3 hardware.
 - Run focused correctness tests and `stream_seams` on Vulkan/OpenGL with CPU/GPU meshing for meshing changes. Inspect
-  actual captures. Texture tests must not read back the screen during the starvation-sensitive part of the loop.
+  actual captures. `stream_seams` is a manual fixture that calls `chunk_neighbors_rebuild_sides` itself: a change to
+  the streaming path (`stream_tunk_distance`) needs the soaks, `stream_seams_world` and `chunk_mesh_flicker`, several
+  runs each against the unchanged code (the flicker soak fails some runs on master too, doc/bugs.md). Texture tests must not read back the screen during the starvation-sensitive part of the loop.
 - Reject changes that only relabel a wait, lower quality without approval, or trade a small frame improvement for a
   material load/settle regression.
 - Repeat runs before accepting sub-0.1ms differences. Do not add new cached state outside ECS for a marginal gain;
   stack-local batch caches still need explicit ownership and a demonstrated benefit.
+
+- Without a desktop GPU (the Khadas Edge2 has no Vulkan driver; llvmpipe takes ~150ms to draw an idle far-8 frame) the
+  headless build measures the CPU side alone: generation, lighting, CPU meshing, transitions and Flecs merges, no
+  rendering. Its numbers are a proxy for the shared CPU cost, not for GPU meshing's grid fills or Vulkan uploads:
+
+```bash
+zox_extra_dflags="-Dzox_tests" bash bsh/build.sh zoxel --release --headless --out tst_headless
+cd bin/tst_headless && zox_tst_seed=666 ./tst_headless.bin --tst perf_terrain --autostart --nosaves \
+    --near 4 --far 16 --vertical 3
+```
 
 ```bash
 zox_tst_seed=666 zox_tst_timeout=650 zox_tst_dir=tst/far24_near4 \
@@ -67,6 +79,39 @@ zox_tst_seed=666 zox_tst_timeout=650 zox_tst_dir=tst/far24_near4 \
 | Combine the three 27-neighbour voxel/light fetch passes | Setup's single-mesh maximum fell 1.37 to 0.51ms, but total setup was 1368.07ms against 1344.93ms. Mean/worst was 7.76/19.52ms against the instrumented control's 7.64/19.02ms, and grid average 0.64 against 0.60ms | Reverted as no clear overall win; do not stack later experiments on it. Stage totals also measured fill 1080.47ms, borders 523.05ms and packing 92.86ms |
 | Skip unselected cached revisions at build execution rather than at rebuild triggers | The cached/preparing commit fixture passed 25 checks, but the first moving run produced widespread hidden faces and stalled. Active meshes no longer had rebuild work while their cached neighbours' border data stayed stale | Rejected and reverted: moving the same skip from trigger time to build time does not fix cached-revision ordering. Do not retry this optimization without a new border-readiness design |
 | Use one nullable lookup instead of `has` + `getv` in light-settling checks | Settling fell 677.77 to 620.68ms and setup 1358.49 to 1290.84ms, but mean/worst was 7.88/19.18ms against 7.60/19.54ms and grid average 0.62 against 0.60ms. Lighting passed 26 checks | Reverted as no clear frame-time win; detailed setup totals are fetch 324.80ms, settling 677.77ms, block lights 151.63ms and depths 204.28ms |
+
+## Streaming worst frames on the Edge2 headless proxy (2026-12-04)
+
+Khadas Edge2 (RK3588S: 4 A76 and 4 A55 cores, closer to a Quest 3's CPU than the desktop proxy), the headless release
+build, near 4, far 16, vertical 3, seed 666, six moves, CPU meshing (headless has no compute). Two control runs:
+mean 9.03/9.20ms, P99 21.3/23.5ms, worst 32.1/36.4ms, 360/438 frames over 11.1ms, steps settling in 10.7/10.9s,
+load 30–34s. Slow frames had 17–18ms of system time with no system over 6ms (smooth lights, light flood and sunbeams,
+the transition scheduler, town and height maps), plus merges of 3.6–6.8ms for 350–535 adds, mostly `BuildMesh`.
+
+| Experiment | Evidence | Decision |
+|---|---|---|
+| Skip `chunk_neighbors_rebuild_sides` as a tunk's lod starts changing, with atomic transitions (`stream_tunk_distance`): a shown neighbour mesh is replanned at the depth the chunk still draws, so its faces come out the same, and the swap's group prepares the replacement | Two runs each: steps settled in 7.09/7.09s against 10.73/10.89s, frames over 11.1ms 190/206 against 360/438, mean 8.30/8.34ms against 9.03/9.20ms; P99 24.8/24.3ms and worst 33.5/35.2ms (no better). `stream_seams_world` passed (CPU, 11 steps, 0 seams). `chunk_mesh_flicker` failed 5 of 6 runs and 4 of 4 more (missing seam cells in 4), against 3 of 6 for the control | Rejected and reverted. The rebuild also replans shown meshes that were built with an open border against a chunk mid swap; it heals the first-reveal hidden faces below |
+| Defer a group's commit a frame when one of its chunks borders a chunk committed earlier in the same frame (its `ActiveDepth` and `ChunkDrawRevision` writes are deferred, so both groups planned each other as open) | `chunk_mesh_flicker`: control 2 of 4 failed (64 and 1024 stable hidden faces), with the skip above 5 of 5 | Rejected and reverted: no change in the failure rate; the same-frame race isn't the cause |
+| A shared frame deadline: budgeted systems (`zox_sys_budget_spent`) and the count-capped mesh and smooth-light builders stop starting items once the frame is 6ms in, each thread still doing one | Two runs: P99 22.73/22.06ms against 27.20/24.49ms, frames over 11.1ms 208/183 against 319/203, mean 8.11/7.93ms against 9.15/8.47ms, settle unchanged; worst 36.2/30.7ms. Initial load 96.6/100.1s against 33.8/31.5s | Rejected: a frame always past the deadline (loading, a debug build, software rendering) starves every budgeted system; the debug `stream_seams_world` never finished loading |
+| The same deadline at 8ms, or with half of each system's own budget always allowed (a floor) | One run each: 8ms P99 21.50ms, load 33.1s, but a 47.9ms frame (a 13.2ms gap at the merge before `transform3_children_system`); 6ms with the floor no better than the control (P99 23.93ms); 8ms with the floor P99 22.76ms | Not kept: within run to run noise (the control's P99 ranged 21.3–27.2ms), the same starvation risk on a slower device |
+| Queue the lod transitions from a query of `ChunkLodDirty` chunks, not a walk over every child of the terrain with a lookup each (`chunk_mesh_queue_system`); ties sorted by entity | The walk was ~1,050 main-thread samples over 2,272 stream frames (~0.9ms a frame, 2.9ms in a slow one), all `ecs_has_id`/`ecs_get_id`/`ecs_is_alive`. The query version measured the same: the queue system was still 11.5% of main-thread stream samples (13.5% before), its time in `ecs_get_id`/`ecs_is_alive`/`ecs_has_id` from `chunk_transition_owns` (each swapping chunk's six neighbours, every frame), not the walk. `chunk_transition_queue` and `stream_seams_world` passed | Reverted as no gain. The next target is the ownership check and the scheduler's revisits, below |
+
+Sampler notes (`ZOX_SAMPLE`, main thread, the stream's frames only, the test's own `zox_tst_chunks_busy` walk left out:
+it was 48% of all samples, its time is already excluded from the frame times):
+
+- Slow stream frames (14ms or more): 29% in the Flecs merge, mostly `flecs_commit` table moves (12%) and emits (15%);
+  24% waiting on workers; 6% the transition queue walk above; 3% pipeline rebuilds; observers under 5%.
+- The transition scheduler's own time is lookups too: `ecs_children_w_rel` (each chunk's materials and their meshes)
+  about a fifth, `chunk_mesh_group_collect` (its border invariance check reads six voxel faces each visit) a tenth.
+  It visits roots ~40 times per commit (585,870 roots, 15,974 commits), and checks a border's invariance (a face of
+  voxels read at two depths) ~92 times per commit (1,477,920 checks): those results only change with the root's voxels
+  or depths, so they're the first thing to keep (in ECS, invalidated by the voxel dirty states) if the scheduler is
+  made cheaper.
+- The whole-frame numbers are useless while another build runs on the machine: three runs under a parallel compile
+  measured means of 11.2–12.1ms and 847–1178 frames over 11.1ms for code no slower. Compare a system's share of the
+  sampler's main-thread samples instead, or check `uptime` before trusting a run.
+- `wfc_generate` (in `model_wfc_node_event`, an `OnAdd` observer, so inside a merge on the main thread) took 3.1s in
+  one frame at the realm's start: the known load hitch, not a streaming one.
 
 ## Vulkan texture uploads
 

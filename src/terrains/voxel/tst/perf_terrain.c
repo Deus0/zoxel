@@ -100,8 +100,11 @@ byte zox_tst_perf_terrain_ready(ecs* world) {
             return 0;
         }
         zox_tst_frames_log(&zox_tst_perf_terrain_frames, "perf_terrain idle");
-        // what it drew (tst/perf_terrain.ppm): reading it back holds a frame (~60ms), so before the stream counts
+        // what it drew (tst/perf_terrain.ppm): reading it back holds a frame (~60ms), so before the stream counts;
+        //  headless draws nothing (its cpu side alone: the streaming's systems and merges, no rendering)
+#ifndef zox_headless
         snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("perf_terrain.ppm"));
+#endif
         zox_tst_perf_terrain_stage = 3;
         return 0;
     }

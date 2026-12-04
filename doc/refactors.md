@@ -464,6 +464,15 @@ it, an Update variant tag the update systems read as a [none] term)
   largest gap, 2.6ms, is included, not extra). The merge had 2,095 adds, 570 removes, 94 sets and 16 new tables, mostly
   BuildMesh/MeshDirty; observer time is already included in merges and worker spans can overlap. Target the combined
   other-system/gap and merge costs, not GPU grids alone. See doc/tech/experiments.md for rejected approaches.
+	- the Edge2 headless proxy (2026-12-04, doc/engine/metrics.md): slow frames are many budgeted systems spending
+	  at once (budgets are per system and thread, nothing bounds their sum) plus BuildMesh merge bursts; a fixed frame
+	  deadline starved loading, skipping the lod start neighbour rebuild settled steps 34% faster with half the frames
+	  over 11.1ms but drew hidden faces and seams (doc/tech/experiments.md)
+	- next: fix the first-reveal hidden faces (doc/bugs.md) so the lod start rebuild can go; a deadline that scales
+	  with the device (a share of each budget always spent); fewer root visits in the transition scheduler (~40 per
+	  commit, each re-collecting its group and re-reading six voxel faces, ~92 border invariance reads a commit); the
+	  ownership check (`chunk_transition_owns`, six neighbours of every swapping chunk every frame) is most of the
+	  transition queue's ~1ms a frame, not its walk over the terrain's chunks
 - The body following the head (`xr_body_turn_by`) by a torque, not setting its rotation (doc/tech/physics.md), keeping
   the view still (`xr_body_room_turn`)
 - 2 XR eye entities as cameras, with XRRender systems

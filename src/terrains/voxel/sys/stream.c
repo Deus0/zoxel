@@ -174,6 +174,9 @@ static inline byte stream_tunk_distance(ecs* world, entity terrain, entity tunk,
         }
         zox_setm(chunk, RenderDepth, new_tunk_render_depth);
         // unsettled now: its neighbours open their faces into it till it's swapped (chunk_side_depth)
+        //  - not skipped with atomic swaps: it also replans their shown meshes, which heals a border one built open
+        //    against a chunk that was mid swap; skipped, tst chunk_mesh_flicker failed 5 of 5 with seams
+        //    (doc/tech/experiments.md)
         chunk_neighbors_rebuild_sides(world, chunk);
         // NOTE: New component
         zox_setv(chunk, ChunkLodDirty, zox_chunk_lod_dirty_start);

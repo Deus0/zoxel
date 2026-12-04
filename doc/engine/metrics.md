@@ -20,6 +20,21 @@ Measured numbers, newest first: rendering speed per backend and how alike the ba
   `noise` each image's fine detail (a backend much noisier than the other is flagged: the vulkan sky's bug).
 - Where the time goes: `ZOX_SAMPLE=<file>`, then `bash bsh/sample_report.sh <file> <binary> 1`.
 
+## 2026-12-04, Edge2 headless streaming baseline
+
+Machine: Khadas Edge2 (RK3588S, 4 A76 + 4 A55, 8GB), Ubuntu 24.04, no Vulkan driver (the Mali blob has none, Mesa's
+PanVK needs the mainline panthor kernel driver). The headless release build with the tests (no rendering, CPU meshing),
+`perf_terrain` near 4, far 16, vertical 3, seed 666, six moves (doc/tech/experiments.md for the command):
+
+| Run | Load | Step settle | Mean | Median | P99 | Worst | Frames over 11.1ms |
+|---|---|---|---|---|---|---|---|
+| control 1 | 30.3s | 10.73s | 9.03ms | 8.75ms | 21.29ms | 32.08ms | 360 of 3184 |
+| control 2 | – | 10.89s | 9.20ms | 8.83ms | 23.52ms | 36.43ms | 438 of 3204 |
+
+An average streaming frame: 6.47ms systems, 1.22ms merges (0.58ms of it observers), 1.34ms the rest; 152.8 commands
+(122.8 adds, 16.1 removes, 9.9 sets, 3.9 deletes) over 10 merges. These are CPU numbers only: compare runs on this
+machine, not with the desktop's Vulkan GPU meshing ones below.
+
 ## 2026-12-03, far-32 scaling baseline
 
 Near 4, far 32, vertical 3, release Vulkan GPU meshing, seed 666. Initial load was 15.855s and idle averaged 2.49ms.

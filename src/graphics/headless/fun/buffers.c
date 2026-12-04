@@ -1,5 +1,8 @@
 // Buffers
-uint zox_gpu_create_buffer() { return 0; }
+// a fake id that's never 0: uploads skip a mesh whose buffers are 0, so headless meshes never finished (MeshDirty
+//  stayed, lod swaps waited forever); nothing is drawn, the cpu side runs as it does with a gpu
+uint zox_gpu_headless_buffers = 0;
+uint zox_gpu_create_buffer() { return ++zox_gpu_headless_buffers; }
 void zox_gpu_bind_buffer_element(uint v) { }
 void zox_gpu_bind_buffer_array(uint v) { }
 void zox_gpu_set_buffer_element(const void* ptr, uint length) { }
