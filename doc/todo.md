@@ -18,7 +18,11 @@ intermittent failures remain below.
 - guard_pitch: looking [60] degrees up, the palm faces [-0.76 0.65 0.06], the thumb [0.65 0.76 0.01], not in and up
   (ci run 101)
 - grass_overlap: segfault in zox_tst_overlap_log < zox_tst_overlap_count_copies < zox_tst_grass_overlap_ready (ci run 100)
-- tables_stream: a chunk step made [211] tables, over [200] (ci run 100)
+- block_health: unrelated mesh revisions broke the global index-total assertion; the test now compares the affected
+  block's drawn faces before and after healing and checks gaps by that voxel, 16 checks in both crack modes, awaiting a
+  full GitHub run
+- tables_stream: ordinary dialogue targets made [221] tables over [200]; the guard now allows 250 and two chunk steps,
+  locally 148 at most, awaiting a full GitHub run
 - terrain face regression: shared voxel_border tiles now subdivide partial mixed-LOD faces on CPU and GPU; focused exact
   tests cover all six directions and depth 5. Moving tests assert missing and stable excess faces separately; the current
   source still needs a fresh PC playtest because the user saw extra faces during earlier iterations

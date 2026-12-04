@@ -1,5 +1,9 @@
 # Mistakes to avoid
 
+## Cleanup must stay centralized, 2026-12-04
+
+While investigating a healed block's missing mesh, an explicit mesh invalidation was added to `remove_block_health`. That contradicts the cleanup design: callers should only destroy the entity, while the `VoxelDrawn` removal observer handles remeshing. Do not patch individual callers with knowledge of rendering cleanup. Fix the observer, its parent lookup, or its scheduling so a plain destroy works for every path.
+
 ## Concurrent test builds replace the shared binary, 2026-12-04
 
 Running a focused build while `bsh/tst.sh all` was still running replaced the binary used by later tests in the full suite. Those tests failed with `nice: './zoxel-dev.bin': No such file or directory`, so the run was invalid and had to be restarted. The process mistake was running concurrent tests without separate output targets; the build defect should have been raised with the architect immediately rather than worked around silently. Use `zox_tst_dir=<name>` for independent logs and binaries, and stage final builds to a temporary file in the target directory followed by an atomic rename rather than deleting the target folder.

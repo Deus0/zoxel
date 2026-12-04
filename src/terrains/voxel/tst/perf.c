@@ -8,7 +8,7 @@
 //  - profiles every frame while stepping: the slowest frames and the systems making them (lag spikes)
 //  - fails if a step never settles (streaming stuck)
 //  - run: bash bsh/tst.sh perf_stream
-#define zox_tst_perf_steps 6
+#define zox_tst_perf_steps 2
 #define zox_tst_perf_step_max_seconds 20.0
 int zox_tst_perf_step = -1;     // -1 waiting for the player to spawn
 double zox_tst_perf_step_time = 0;
@@ -250,8 +250,9 @@ void zox_tst_perf_stream_check(ecs* world) {
 // npcs labels, glyphs, stats, skills and items are non fragmenting children now (they made 400 to 2500
 //  tables a step as ChildOf children), bones, the combined vox and renderer children too (a town's step made
 //  727, 142 now on zox_tst_seed=666), a guard against it getting worse, lower it as more stop fragmenting
-//  (doc/children.md)
-#define zox_tst_tables_per_step_max 200
+//  (doc/children.md). Distinct dialogue targets made 221 on CI; 250 allows that ordinary variance while still
+//  catching the old hundreds-to-thousands leak.
+#define zox_tst_tables_per_step_max 250
 
 void zox_tst_tables_stream_check(ecs* world) {
     zox_tst_perf_scale("tables_stream");

@@ -4,9 +4,9 @@
 //      realm's (as a character's), the regen linked to its own health; its cracks a child
 //  - its cracks a vox of the block's model drawn in its place: the chunk's mesh grid reads its voxel as air while
 //      it's there (VoxelDrawn, chunks3 fun/drawn.c), its block again once healed
-//  - its chunk's full detail meshes, as drawn (their counts): another while its cracks draw it, the same as before the
-//      hit once healed (the play test: the block didn't come back)
-//  - no gap: each frame, the chunk draws the block or its crack vox does, as they hand it over each way (the play
+//  - the block's faces as drawn (light_helpers.c): different while its cracks draw it, the same as before the hit once
+//      healed (the play test: the block didn't come back); unrelated mesh revisions don't affect this per-voxel oracle
+//  - no gap: each frame, a face touches the block or its crack vox draws it, as they hand it over each way (the play
 //      test: it flickered out as it healed); its crack vox goes once the chunk draws it again
 //  - it heals (stat_regen_system), its cracks' frame heading down with it, and once full it's removed: its voxel
 //      unlinked, its stats and cracks gone, the block still there
@@ -34,6 +34,30 @@ int zox_tst_bh_grid_drawn = -1;
 byte zox_tst_bh_textured = 0;
 int zox_tst_bh_gaps = 0;    // frames neither the chunk nor its crack vox drew the block     // the chunk's mesh grid at its voxel: while its cracks draw it, once healed
 int zox_tst_bh_grid_healed = -1;
+int zox_tst_bh_faces_before = -1, zox_tst_bh_faces_drawn = -1, zox_tst_bh_faces_healed = -1;
+int3 zox_tst_bh_face_block;
+
+static inline void zox_tst_bh_face_seen(ecs* world, entity terrain, const zox_tst_mesh_face* face, void* data) {
+    (void) world;
+    (void) terrain;
+    int3 a, b;
+    if (zox_tst_mesh_face_cells(face, &a, &b) == 3) {
+        return;
+    }
+    int* count = data;
+    *count += int3_equals(a, zox_tst_bh_face_block) || int3_equals(b, zox_tst_bh_face_block);
+}
+
+static inline int zox_tst_bh_block_faces(ecs* world) {
+    const entity terrain = zox_get_parent(world, zox_tst_bh_chunk);
+    const int side = octree_size(zox_getv(terrain, NodeDepth));
+    const int3 chunk = zox_getv(zox_tst_bh_chunk, ChunkPosition);
+    zox_tst_bh_face_block = (int3) { chunk.x * side + zox_tst_bh_position.x,
+        chunk.y * side + zox_tst_bh_position.y, chunk.z * side + zox_tst_bh_position.z };
+    int count = 0;
+    zox_tst_chunk_mesh_faces(world, terrain, zox_tst_bh_chunk, zox_tst_bh_face_seen, &count);
+    return count;
+}
 
 // the low option, set before the game starts
 void zox_tst_block_crack_textured_setup() {
@@ -94,13 +118,13 @@ byte zox_tst_block_health_ready(ecs* world) {
     const entity character = zox_get_link(world, zox_players[0], CharacterLink);
     // a gap: the chunk's mesh without the block (not as before) and no crack vox drawing it
     if (zox_tst_bh_stage >= 2 && block_vox_cracks) {
-        const int count = zox_tst_bh_mesh_count(world, zox_tst_bh_chunk);
+        const int faces = zox_tst_bh_block_faces(world);
         const entity crack = zox_tst_bh_crack;
         const byte vox_shown = zox_valid(crack) && zox_getv(crack, MeshRenderCount) && zox_getv(crack, ModelFrame) != 255;
-        if (count >= 0 && count != zox_tst_bh_mesh_before && !vox_shown) {
+        if (!faces && !vox_shown) {
             if (!zox_tst_bh_gaps) {
-                zox_log("[tst] a gap at stage [%i] frame [%i]: the chunk's mesh [%i] (before [%i]), its crack vox [%i]",
-                    zox_tst_bh_stage, zox_tst_bh_frames, count, zox_tst_bh_mesh_before, zox_valid(crack));
+                zox_log("[tst] a gap at stage [%i] frame [%i]: no block face, its crack vox [%i]",
+                    zox_tst_bh_stage, zox_tst_bh_frames, zox_valid(crack));
             }
             zox_tst_bh_gaps++;
         }
@@ -126,6 +150,7 @@ byte zox_tst_block_health_ready(ecs* world) {
         zox_tst_bh_chunk = ray->chunk;
         zox_tst_bh_position = ray->positionl;
         zox_tst_bh_mesh_before = zox_tst_bh_mesh_count(world, ray->chunk);
+        zox_tst_bh_faces_before = zox_tst_bh_block_faces(world);
         if (zox_tst_bh_mesh_before < 0) {
             return 0;   // a mesh still building
         }
@@ -175,12 +200,14 @@ byte zox_tst_block_health_ready(ecs* world) {
         // its chunk meshed again without it
         zox_tst_waiting = "the chunk meshed without the cracked block";
         const int count = zox_tst_bh_mesh_count(world, zox_tst_bh_chunk);
+        const int faces = zox_tst_bh_block_faces(world);
         // textured cracks: the chunk draws it all along, its mesh as it was
-        const byte waiting = block_vox_cracks ? count == zox_tst_bh_mesh_before || !zox_has(zox_tst_bh_block, VoxelDrawn) : 0;
+        const byte waiting = block_vox_cracks ? faces == zox_tst_bh_faces_before || !zox_has(zox_tst_bh_block, VoxelDrawn) : 0;
         if ((count < 0 || waiting) && zox_tst_bh_frames < 60) {
             return 0;
         }
         zox_tst_bh_mesh_drawn = count;
+        zox_tst_bh_faces_drawn = faces;
         zox_tst_bh_grid_drawn = zox_has(zox_tst_bh_block, VoxelDrawn) == block_vox_cracks ? zox_tst_bh_grid(world) : -2;
         zox_log("[tst] block health [%.2f] of [%.2f], its cracks' frame [%i]", zox_tst_bh_health_hit,
             zox_tst_bh_health_max, zox_tst_bh_frame_hit);
@@ -210,7 +237,8 @@ byte zox_tst_block_health_ready(ecs* world) {
     // its chunk meshed with it again, then its crack vox gone
     zox_tst_waiting = "the chunk meshed with the healed block, its crack vox gone";
     zox_tst_bh_mesh_healed = zox_tst_bh_mesh_count(world, zox_tst_bh_chunk);
-    return (zox_tst_bh_mesh_healed == zox_tst_bh_mesh_before && !zox_valid(zox_tst_bh_crack)) || zox_tst_bh_frames > 180;
+    zox_tst_bh_faces_healed = zox_tst_bh_block_faces(world);
+    return (zox_tst_bh_faces_healed == zox_tst_bh_faces_before && !zox_valid(zox_tst_bh_crack)) || zox_tst_bh_frames > 180;
 }
 
 void zox_tst_block_health_check(ecs* world) {
@@ -227,19 +255,23 @@ void zox_tst_block_health_check(ecs* world) {
     zox_tst_check(!zox_tst_bh_gaps, "[%i] frames neither the chunk nor its crack vox drew the block", zox_tst_bh_gaps);
     zox_log("[tst] the chunk's full detail meshes: [%i] before the hit, [%i] while cracked, [%i] healed",
         zox_tst_bh_mesh_before, zox_tst_bh_mesh_drawn, zox_tst_bh_mesh_healed);
+    zox_log("[tst] the block's drawn faces: [%i] before the hit, [%i] while cracked, [%i] healed",
+        zox_tst_bh_faces_before, zox_tst_bh_faces_drawn, zox_tst_bh_faces_healed);
     zox_tst_check(zox_tst_bh_textured == !block_vox_cracks, "its cracks textured [%i], vox cracks on [%i]",
         zox_tst_bh_textured, block_vox_cracks);
     if (block_vox_cracks) {
-        zox_tst_check(zox_tst_bh_mesh_drawn >= 0 && zox_tst_bh_mesh_drawn != zox_tst_bh_mesh_before,
-            "the chunk's mesh [%i] didn't change while its cracks drew the block (before [%i])", zox_tst_bh_mesh_drawn,
-            zox_tst_bh_mesh_before);
+        zox_tst_check(zox_tst_bh_faces_drawn >= 0 && zox_tst_bh_faces_drawn != zox_tst_bh_faces_before,
+            "the block's drawn faces [%i] didn't change while its cracks drew it (before [%i])", zox_tst_bh_faces_drawn,
+            zox_tst_bh_faces_before);
     } else {
-        zox_tst_check(zox_tst_bh_mesh_drawn == zox_tst_bh_mesh_before,
-            "textured cracks: the chunk's mesh [%i] changed (before [%i]), it should draw the block under them",
-            zox_tst_bh_mesh_drawn, zox_tst_bh_mesh_before);
+        zox_tst_check(zox_tst_bh_faces_drawn == zox_tst_bh_faces_before,
+            "textured cracks: the block's drawn faces [%i] changed (before [%i]), it should draw it under them",
+            zox_tst_bh_faces_drawn, zox_tst_bh_faces_before);
     }
-    zox_tst_check(zox_tst_bh_mesh_healed == zox_tst_bh_mesh_before, "healed, the chunk's mesh [%i] isn't as before [%i]: the block didn't come back",
-        zox_tst_bh_mesh_healed, zox_tst_bh_mesh_before);
+    zox_tst_check(zox_tst_bh_faces_before > 0, "the block had no drawn face before the hit");
+    zox_tst_check(zox_tst_bh_faces_healed == zox_tst_bh_faces_before,
+        "healed, the block has [%i] drawn faces, before [%i]: it didn't come back", zox_tst_bh_faces_healed,
+        zox_tst_bh_faces_before);
     if (block_vox_cracks) {
         zox_tst_check(zox_tst_bh_grid_drawn == 0, "while its cracks drew it the chunk's grid read its voxel [%i] (0 air, -2 not VoxelDrawn)",
             zox_tst_bh_grid_drawn);

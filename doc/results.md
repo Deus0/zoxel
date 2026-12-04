@@ -23,6 +23,7 @@ Debug builds on this machine's llvmpipe renderer. `stream_npcs` now uses a realm
 | terrain_meshing_view / underside | 26.6s / 26.3s | 0.8s / 1.2s, 3 checks each |
 | terrain_meshing_depth5 | 158.6s | 0.4-5.0s, 3 checks, 3/3 repeats |
 | landfill_refine | 89.8s | 0.43s, 4 checks |
+| gpu_restore_game | 84.1s | 19.5s, 22 checks, 596 meshes restored |
 | ui_leaks | 34.1s | 21.6s, 29 checks |
 
 The terrain mesh fixtures pass on CPU and GPU meshing with the same nonblank-view assertions. `landfill_refine` uses the real landfill system on one coarse-then-fine chunk; injecting a stale voxel above its fine column height fails the check as intended. `split_screen` passes 58 checks using character and terrain state rather than its old 900-frame gameplay wait.
