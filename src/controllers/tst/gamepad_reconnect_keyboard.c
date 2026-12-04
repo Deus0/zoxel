@@ -29,36 +29,31 @@ byte zox_tst_gamepad_reconnect_keyboard_ready(ecs* world) {
             return 0;
         case 1:
             zox_tst_waiting = "the player on its gamepad";
-            zox_tst_pad_stick = (float2) { 0, t < 0.2 ? 0.5f : 0 };
-            if (t < 0.5) {
+            zox_tst_pad_stick = (float2) { 0, 0.5f };
+            if (zox_getv(player, DeviceMode) != zox_device_mode_gamepad) {
                 return 0;
             }
-            zox_tst_rk_was_gamepad = zox_getv(player, DeviceMode) == zox_device_mode_gamepad;
+            zox_tst_rk_was_gamepad = 1;
+            zox_tst_pad_stick = float2_zero;
             on_gamepad_disconnected(world, zox_tst_pad);
             zox_tst_pad = 0;
             zox_tst_rk_next();
             return 0;
         case 2:
             zox_tst_waiting = "unplugged, then on the keyboard";
-            if (t < 0.3) {
-                return 0;
-            }
             // the keyboard used (device_switch_system would, a key down): its mode, not lost any more
             zox_setv(player, DeviceMode, zox_device_mode_keyboardmouse);
             zox_remove(player, DeviceLost);
             zox_tst_rk_next();
             return 0;
         case 3:
-            if (t < 0.3) {
-                return 0;
-            }
             zox_tst_pad = zox_tst_spawn_pad(world, main_app);
             zox_tst_rk_next();
             return 0;
         case 4:
             zox_tst_waiting = "plugged in, A pressed";
-            zox_tst_pad_held[zox_btn_a] = t > 0.3 && t < 0.5;
-            return t > 1.0;
+            zox_tst_pad_held[zox_btn_a] = zox_getv(player, DeviceMode) != zox_device_mode_gamepad;
+            return zox_getv(player, DeviceMode) == zox_device_mode_gamepad;
     }
     return 1;
 }

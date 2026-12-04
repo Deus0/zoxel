@@ -21,6 +21,18 @@ float zox_tst_punch_views_back_out = 1;
 float zox_tst_punch_views_hit_out = 0;
 float zox_tst_punch_views_off_back = 0;     // the off hand out of its reach, winding up (most)
 float zox_tst_punch_views_off_hit = 1;      // at the hit (least)
+entity zox_tst_punch_views_skill = 0;
+
+static entity zox_tst_punch_views_melee(ecs* world, entity character) {
+    entity children[zox_children_capacity];
+    const uint count = zox_get_children(world, character, children, zox_children_capacity);
+    for (uint i = 0; i < count; i++) {
+        if (zox_has(children[i], Melee)) {
+            return children[i];
+        }
+    }
+    return 0;
+}
 
 // the hand from the shoulder, of the arm's reach
 static float zox_tst_punch_views_arm_out(ecs* world, entity shoulder) {
@@ -112,10 +124,11 @@ byte zox_tst_punch_views_ready(ecs* world) {
     // guard, the punches back to back, guard
     const double t = zox_current_time - zox_tst_punch_views_time - zox_tst_punch_views_guard;
     const int punch = t < 0 ? -1 : (int) (t / speed);
+    if (!zox_tst_punch_views_skill) {
+        zox_tst_punch_views_skill = zox_tst_punch_views_melee(world, character);
+    }
     if (punch >= 0 && punch < punches && zox_getv(skeleton, SwingStart) < zox_tst_punch_views_time + zox_tst_punch_views_guard + punch * speed) {
-        zox_setv(skeleton, SwingKind, zox_swing_punch);
-        zox_setv(skeleton, SwingStart, zox_current_time);
-        zox_setv(skeleton, SwingSpeed, speed);
+        skeleton_swing_begin(world, character, zox_tst_punch_views_skill, zox_current_time, speed, zox_swing_punch, float3_zero);
     }
     if (gif == 1 && punch == 0) {
         const float p = (float) (t / speed);
