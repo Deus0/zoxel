@@ -24,6 +24,18 @@ byte zox_tst_gviews_stage = 0;
 byte zox_tst_gviews_view_index = 0;
 int zox_tst_gviews_frames = 0;
 int zox_tst_gviews_settled = 0;
+int zox_tst_gviews_mesh_settled = 0;
+
+static inline byte zox_tst_gviews_mesh_ready(ecs* world, entity chunk) {
+    const entity material = get_chunk_material(world, chunk, zox_block_material_solid);
+    const entity mesh = zox_valid(material) ? zox_get_link(world, material, ActiveMesh) : 0;
+    const byte ready = zox_valid(mesh) && zox_has(mesh, MeshBuilt) && zox_has(mesh, MeshColorsBuilt) &&
+        zox_getv(mesh, MeshRenderCount) && !zox_has(mesh, BuildMesh) && !zox_has(mesh, MeshDirty) &&
+        !zox_has(mesh, BuildMeshColors) && !zox_has(mesh, MeshColorsDirty) &&
+        (!zox_has(mesh, GpuMesh) || !zox_getv(mesh, MeshFence));
+    zox_tst_gviews_mesh_settled = ready ? zox_tst_gviews_mesh_settled + 1 : 0;
+    return zox_tst_gviews_mesh_settled >= 3;
+}
 
 // glow_views' room: bricks round it, a glow stone in the middle of its floor
 static inline void zox_tst_gviews_build_room(ecs* world, entity chunk) {
@@ -68,7 +80,7 @@ static inline void zox_tst_gviews_build_cave(ecs* world, entity chunk) {
     }
 }
 
-// builds its scene, waits for it to light (and the lamp's model to spawn), then saves each view
+// builds its scene, waits for its lit mesh to upload (and the lamp's model to spawn), then saves each view
 byte zox_tst_gviews_ready(ecs* world, byte lamp) {
     const entity chunk = zox_tst_streamed_air_chunk(world);
     if (!chunk) {
@@ -87,6 +99,10 @@ byte zox_tst_gviews_ready(ecs* world, byte lamp) {
     if (zox_tst_gviews_stage == 1) {
         zox_tst_waiting = "the room built and lit";
         if (!zox_tst_room_settled(world, chunk, &zox_tst_gviews_settled)) {
+            return 0;
+        }
+        zox_tst_waiting = "the lit room mesh to upload";
+        if (!zox_tst_gviews_mesh_ready(world, chunk)) {
             return 0;
         }
         if (lamp) {

@@ -5,8 +5,14 @@ Current nightly/release blockers; keep here until a full github run passes. Run 
 intermittent failures remain below.
 - map_pixel: one of [11520] texels differed after the one-block shift (ci run 111); fixed locally by retaking the before
   picture if TunkMapsVersion changed during the comparison, awaiting a full github run
-- xr_sim_eyes: two nearly empty streaming screenshots counted as settled ([153] coloured pixels below the horizon);
-  fixed locally by requiring the final check's minimum ground coverage and a previous screenshot, awaiting a full run
+- xr_sim_eyes: the coloured skybox initializing was counted as ground, and an old roam rotation could outlast a camera
+  turn; fixed locally with a grey-sky fixture, consecutive screenshot state and roam reset, awaiting a full GitHub run
+- glow_views: screenshots could precede the lit room mesh's upload; the fixture now waits for that mesh, awaiting a full
+  GitHub run
+- lod_light_flash: reused chunk slots kept their old draw timestamps, hiding neighbour changes from the flash oracle;
+  reset on unload and respawn, awaiting a full GitHub run
+- terrain_meshing_depth5: streamed terrain could stall before its view; the manual 27-chunk fixture now covers depth 5
+  in a few seconds with the same nonblank-view assertion, awaiting a full GitHub run
 - block_vox_lights: the darkened chunk's meshes didn't rebuild their light colors, [107.3] to [107.3] (ci run 101);
   run 100 instead had only [0] of [7] inner minivoxes go dark after their chunk's lights did
 - guard_pitch: looking [60] degrees up, the palm faces [-0.76 0.65 0.06], the thumb [0.65 0.76 0.01], not in and up
@@ -1687,6 +1693,7 @@ Design and examples are in [Engine arguments and terminal commands](tech/args.md
 2. Compile the foundation (`src/_/_.c`) as the first separate object. Expose shared declarations in `src/_/_.h` and keep definitions, including private debug state and shared Flecs IDs, in their owning module. Keep the remaining modules together in `main.c`. Cache objects per build configuration and track included files so public header changes rebuild every consumer. Time the same focused test through `bsh/tst.sh` before and after the split. Verify that a private foundation edit rebuilds only its object and relinks, and that a repeat with no edits skips compilation.
 
    - Started with one object each for core and transforms, containing their extracted component IDs and the IDs owned by their submodules. `bash bsh/build_headers.sh` generates an owned `_.h` for each from its component ID source. Continue extracting functions and types at these boundaries. When a submodule becomes optional, use the same selection for compilation and Flecs registration.
+3. Remove the base-build Python dependency added for the interface generators. Keep it packaged for now so CI works, then replace `component_interface.py` and `module_deps.py` with shell or C tooling and remove `python3` from `bsh/deps.sh` again (web tooling can keep its own Python requirement).
 
 The [modularity plan](plans/modularity.md) covers build baselines, the Flecs macro changes and the later module-by-module rollout.
 

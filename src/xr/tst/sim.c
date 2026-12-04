@@ -6,7 +6,7 @@
 //      the sky (grey) above, upright (the projection once flipped y: the ground drew on top, its faces inside out)
 //  - run: bash bsh/tst.sh xr_sim_eyes
 extern char zox_screenshot_request[256];
-int zox_tst_xr_sim_frames = 0;
+byte zox_tst_xr_sim_started = 0;
 byte zox_tst_xr_sim_shot = 0;
 int zox_tst_xr_sim_shots = 0;
 int zox_tst_xr_sim_last[2] = { -1, -1 };  // the last screenshot's coloured pixels, top and bottom of the left eye
@@ -49,15 +49,22 @@ byte zox_tst_xr_sim_eyes_ready(ecs* world) {
     if (!terrain) {
         return 0;
     }
-    zox_tst_xr_sim_frames++;
     zox_tst_waiting = "the world to draw";
-    if (zox_tst_xr_sim_frames == 1) {
+    if (!zox_tst_xr_sim_started) {
+        zox_tst_xr_sim_started = 1;
         remove(zox_tst_path("xr_sim.ppm"));
         // stood above the flat ground, looking level
         // placed as a game's start places it, the roam takes it up (fun/roam.c)
         zox_setv(xr_camera, Position3D, ((float3) { 0, 6, 0 }));
         zox_setv(xr_camera, Rotation3D, float4_identity);
+        zox_setv(xr_camera, LocalRotation3D, float4_identity);
+        // An external camera turn must reset the old roam too, even when its position hasn't changed.
+        xr_roam_started = 1;
+        xr_roam.euler = (float3) { -0.7f, 0, 0 };
+        xr_roam_written = zox_getv(xr_camera, Position3D);
+        xr_roam_written_rotation = quaternion_from_euler(xr_roam.euler);
         xr_sim_head_euler = float3_zero;
+        zox_tst_lids_make_void(world, xr_camera);   // the orientation check assumes grey sky, not coloured skybox pixels
         prefab_add_streamer(world, xr_camera);
         zox_set_link(world, xr_camera, StreamLink, terrain);
         zox_setv(xr_camera, StreamerLevel, 1);
@@ -66,9 +73,8 @@ byte zox_tst_xr_sim_eyes_ready(ecs* world) {
         zox_tst_waiting = "the test terrain to stream and settle";
         return 0;
     }
-    // screenshots every 30 frames from 120 till two running show the same, with enough ground for the final check:
-    //  a fixed 240 frames, or matching nearly empty frames, caught ci's slow streaming half way ("not upright");
-    //  a wrong picture that's settled still fails
+    // Consecutive completed screenshots, not a frame count: nearly empty streaming frames can match too, so require
+    //  the final check's ground coverage as well. A wrong picture that's settled still fails on the last shot.
     if (zox_screenshot_request[0]) {
         return 0;
     }
@@ -83,15 +89,12 @@ byte zox_tst_xr_sim_eyes_ready(ecs* world) {
         zox_tst_xr_sim_last[0] = coloured[0];
         zox_tst_xr_sim_last[1] = coloured[1];
         zox_log("[tst] xr_sim_eyes shot [%i]: coloured top [%i] bottom [%i]", zox_tst_xr_sim_shots, coloured[0], coloured[1]);
-        // nearly empty streaming frames can match too; the final check needs at least this much ground
         if ((same && coloured[1] > total * 0.01f) || zox_tst_xr_sim_shots >= zox_tst_xr_sim_shots_max) {
             return 1;
         }
     }
-    if (zox_tst_xr_sim_frames >= 120 && zox_tst_xr_sim_frames % 30 == 0) {
-        snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("xr_sim.ppm"));
-        zox_tst_xr_sim_shot = 1;
-    }
+    snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("xr_sim.ppm"));
+    zox_tst_xr_sim_shot = 1;
     return 0;
 }
 

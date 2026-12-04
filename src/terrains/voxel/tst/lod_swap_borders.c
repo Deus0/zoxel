@@ -280,6 +280,8 @@ static inline void zox_tst_lsb_stream_action(ecs* world, entity parent, int acti
             if (action == 1) {
                 chunk3_unload(world, chunk, links, p, 0);
                 zox_tst_lsb_drew[i] = 0;
+                zox_tst_lsb_drawn_frame[i] = zox_tst_lsb_frame_count;
+                zox_tst_lsb_drawn_count[i] = 0;
                 changed++;
             }
         }
@@ -300,6 +302,8 @@ static inline void zox_tst_lsb_stream_action(ecs* world, entity parent, int acti
                 }
                 zox_tst_lsb_chunk[i] = chunk;
                 zox_tst_lsb_drew[i] = 0;
+                zox_tst_lsb_drawn_frame[i] = zox_tst_lsb_frame_count;
+                zox_tst_lsb_drawn_count[i] = 0;
                 zox_tst_lsb_generate(world, chunk, zox_tst_lsb_solid);
                 changed++;
             }

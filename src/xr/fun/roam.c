@@ -13,6 +13,7 @@
 static free_roam xr_roam;
 static byte xr_roam_started = 0;
 static float3 xr_roam_written;     // where it last put the camera
+static float4 xr_roam_written_rotation;
 
 static inline float4x4 xr_roam_body_matrix() {
     return float4x4_transform(xr_roam.position, free_roam_rotation(&xr_roam));
@@ -61,7 +62,8 @@ static void xr_roam_update(ecs* world, entity camera, float2 move, float2 turn, 
     }
     xr_dark_hold_update(world, 0);
     xr_view_scale = 1;
-    if (xr_roam_started && zox_valid(camera) && !float3_equals(zox_getv(camera, Position3D), xr_roam_written)) {
+    if (xr_roam_started && zox_valid(camera) && (!float3_equals(zox_getv(camera, Position3D), xr_roam_written) ||
+        !float4_equals(zox_getv(camera, Rotation3D), xr_roam_written_rotation))) {
         xr_roam_started = 0;
     }
     if (!xr_roam_started && zox_valid(camera)) {
@@ -77,6 +79,8 @@ static void xr_roam_update(ecs* world, entity camera, float2 move, float2 turn, 
         const float3 head = xr_roam_head(&xr_roam, head_position);
         zox_setv(camera, Position3D, head);
         xr_roam_written = head;
-        zox_setv(camera, Rotation3D, quaternion_rotate(free_roam_rotation(&xr_roam), head_rotation));
+        const float4 rotation = quaternion_rotate(free_roam_rotation(&xr_roam), head_rotation);
+        zox_setv(camera, Rotation3D, rotation);
+        xr_roam_written_rotation = rotation;
     }
 }

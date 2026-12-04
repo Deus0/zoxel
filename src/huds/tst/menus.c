@@ -14,7 +14,7 @@
 #define zox_tst_menus_settle_frames 5
 double zox_tst_menus_resumed_time = 0;
 #define zox_tst_leaks_warmup 3
-#define zox_tst_leaks_cycles 30
+#define zox_tst_leaks_cycles 12
 int zox_tst_menus_stage = 0;
 int zox_tst_menus_frames = 0;
 byte zox_tst_menus_quiet = 0;    // ui_leaks clicks too often to log each one

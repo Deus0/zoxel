@@ -1,4 +1,5 @@
 extern char zox_screenshot_request[256];
+static inline int zox_tst_terrain_busy(ecs* world, entity terrain);
 // tst: split_screen, local coop: a second player joins on the main menu, the screen splits only in game
 //  - a test gamepad (zox_tst_spawn_pad) of the first player's, who isn't using it: its A on the main menu joins a
 //      second player with it (the first player stays on theirs), the join ui at the bottom shows P1 and P2, the
@@ -110,6 +111,7 @@ void zox_tst_split_screen_game_setup() {
 int zox_tst_sscreen_stage = 0;
 int zox_tst_sscreen_frames = 0;
 int zox_tst_sscreen_menu_frames = 0;
+int zox_tst_sscreen_settled = 0;
 
 static inline void zox_tst_sscreen_next() {
     zox_tst_sscreen_stage++;
@@ -227,11 +229,14 @@ byte zox_tst_split_screen_ready(ecs* world) {
                 zox_tst_progress(zox_tst_sscreen_stage * 1000 + (zox_gpu_buffers_live + zox_gpu_buffers_freed) * 1000.0);
                 return 0;
             }
-            if (zox_tst_sscreen_frames < 900) {
+            const int busy = zox_valid(local_terrain) ? zox_tst_terrain_busy(world, local_terrain) : 0;
+            zox_tst_sscreen_settled = zox_valid(zox_get_link(world, zox_players[1], CharacterLink)) && !busy ?
+                zox_tst_sscreen_settled + 1 : 0;
+            if (zox_tst_sscreen_settled < 3) {
                 return 0;
             }
             // its shot taken before it pauses, both players' eyes open (it was the pause's first frame, eyes shut)
-            if (zox_tst_sscreen_frames == 900) {
+            if (zox_tst_sscreen_settled == 3) {
                 snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("split_screen.ppm"));
                 return 0;
             }

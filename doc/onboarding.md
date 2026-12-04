@@ -8,7 +8,9 @@ need them.
 
 ## 1. The Big Picture
 
-- Zoxel is a procedural voxel RPG written in **C (gnu99)**.
+- Zoxel is a procedural voxel RPG written in **C (gnu99)**. Project code and build tooling are **C and shell only**;
+  do not add new languages or dependencies, use the existing toolchain. The temporary Python interface generators are
+  already marked for removal in [todo.md](todo.md).
 - It's built on **[Flecs](https://www.flecs.dev)**, an ECS (Entity Component System) library.
 - It uses **SDL3** for windows, input and audio, and renders with **OpenGL / OpenGL ES** or **Vulkan**:
   both backends draw everything and their screenshots match. Vulkan is the default (the flagship),
