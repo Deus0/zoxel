@@ -19,6 +19,13 @@ Debug builds on this machine's llvmpipe renderer. `stream_npcs` now uses a realm
 | swing_motion | 18.1s | first test frame, 7 checks |
 | game_log | 25.2s, failed | 0.7s, 6 checks |
 | dig_light | 24.7s, failed | 5.7s, 3 checks |
+| terrain_gpu_mesh | 52.8s | 1.8s, 4 checks |
+| terrain_meshing_view / underside | 26.6s / 26.3s | 0.8s / 1.2s, 3 checks each |
+| terrain_meshing_depth5 | 158.6s | 0.4-5.0s, 3 checks, 3/3 repeats |
+| landfill_refine | 89.8s | 0.43s, 4 checks |
+| ui_leaks | 34.1s | 21.6s, 29 checks |
+
+The terrain mesh fixtures pass on CPU and GPU meshing with the same nonblank-view assertions. `landfill_refine` uses the real landfill system on one coarse-then-fine chunk; injecting a stale voxel above its fine column height fails the check as intended. `split_screen` passes 58 checks using character and terrain state rather than its old 900-frame gameplay wait.
 
 Regression checks: `chunk_mesh_commit` passes 28 checks and `stream_seams_atomic` 73, including 2088 transition-frame border checks with no stable hidden faces. The `chunk_mesh_flicker` game soak passes 9 checks with 0 stable hidden faces over 9111 borders. `gpu_restore_game` now waits for terrain and lighting to settle before its baseline and passes 22 checks with a 0.0 average-colour change after restoration.
 
