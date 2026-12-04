@@ -15,7 +15,8 @@ Failing and flaky tests. Each: what fails, solo or only under load, what's known
 Current nightly/release blockers; keep here until a full github run passes. Run 111's two failures are first; older
 intermittent failures remain below.
 - canvas_resize_input: [1.58s], at [440x300] the button did not draw at its expected anchor [260,110]
-  (GitHub run 47407985336, 3 of 14 checks failed); investigate resize/upload readiness and keep until a full run passes
+  (GitHub run 47407985336, 3 of 14 checks failed); capture now waits for the button's hit bounds and a rendered frame
+  with red at the new anchor and none at the old one, 3 repeats locally, awaiting a full GitHub run
 - map_pixel: one of [11520] texels differed after the one-block shift (ci run 111); fixed locally by retaking the before
   picture if TunkMapsVersion changed during the comparison, awaiting a full github run
 - xr_sim_eyes: the coloured skybox initializing was counted as ground, and an old roam rotation could outlast a camera

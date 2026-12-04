@@ -138,7 +138,7 @@ start_app() {
     adb shell monkey -p "${package}" -c android.intent.category.LAUNCHER 1 > "${out}/start.log" 2>&1
 }
 
-if [[ ${render} == "1" ]]; then
+clear_immersive() {
     adb shell am force-stop "${package}"
     adb shell 'setprop debug.zoxel.tst ""'
     start_app
@@ -150,10 +150,13 @@ if [[ ${render} == "1" ]]; then
         sleep 0.25
     done
     adb shell am force-stop "${package}"
+}
+
+if [[ ${render} == "1" ]]; then
     native_tests=(${zox_android_tests:-render_smoke terrain_smoke})
     for tst in "${native_tests[@]}"; do
         echo "> android [${tst}]"
-        adb shell am force-stop "${package}"
+        clear_immersive
         adb shell setprop debug.zoxel.tst "${tst}"
         adb logcat -c
         start_app
@@ -172,8 +175,7 @@ fi
 
 if [[ ${lifecycle} == "1" ]]; then
     echo "> android [minimize_restore]"
-    adb shell 'setprop debug.zoxel.tst ""'
-    adb shell am force-stop "${package}"
+    clear_immersive
     adb logcat -c
     start_app
     if ! wait_log 'OpenGL Context Created|App Gained Focus' "${out}/launch.log" 45; then

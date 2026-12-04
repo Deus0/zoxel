@@ -10,6 +10,7 @@ static void zox_tst_resize_clicked(ecs* world, ClickEventData event) {
 static byte zox_tst_canvas_resize_ready(ecs* world) {
     static entity canvas, button, app;
     static int step, click_step, shape, clicks_before;
+    static uint rendered;
     static int2 point, old_point;
     // within the test window's 460x460: a hidden window's gl surface never grows, past it reads garbage
     static const int2 sizes[] = { { 440, 300 }, { 300, 440 }, { 440, 300 } };
@@ -39,8 +40,29 @@ static byte zox_tst_canvas_resize_ready(ecs* world) {
                 !int2_equals(viewport.size, sizes[shape]) || !int2_equals(zox_getv(canvas, LayoutSize), sizes[shape])) {
                 return 0;
             }
+            const entity camera = zox_get_link(world, canvas, CameraLink);
+            const entity texture = zox_get_link(world, camera, RenderTextureLink);
+            if (!rendering || minimized || (zox_valid(texture) && (zox_has(texture, RenderTextureDirty) ||
+                !zox_getv(texture, TextureGPULink) ||
+                !int2_equals(zox_getv(texture, TextureSize), zox_getv(camera, PixelSize))))) {
+                return 0;
+            }
+            const int2 next_point = int2_add(viewport.position, int2_sub(sizes[shape], inset));
+            int2 hit;
+            if (!zox_tst_ui_pointer_position(world, canvas, button, &hit) ||
+                abs(hit.x - next_point.x) > 1 || abs(hit.y - next_point.y) > 1) {
+                return 0;
+            }
+            extern uint zox_tst_ui_render_passes;
+            if (!rendered) {
+                rendered = zox_tst_ui_render_passes;
+                return 0;
+            }
+            if (zox_tst_ui_render_passes == rendered) {
+                return 0;
+            }
             old_point = point;
-            point = int2_add(viewport.position, int2_sub(sizes[shape], inset));
+            point = next_point;
             zox_tst_ui_capture(shots[shape]);
             break;
         }
@@ -51,6 +73,13 @@ static byte zox_tst_canvas_resize_ready(ecs* world) {
             }
             int2 size = int2_zero;
             byte* pixels = zox_tst_load_ppm(zox_tst_path(shots[shape]), &size);
+            const byte drawn = zox_tst_ui_pixel_is(pixels, size, point, zox_tst_ui_red);
+            const byte stale = shape && zox_tst_ui_pixel_is(pixels, size, old_point, zox_tst_ui_red);
+            if (!drawn || stale) {
+                free(pixels);
+                zox_tst_ui_capture(shots[shape]);
+                return 0;
+            }
             int2 hit;
             zox_tst_check(zox_tst_ui_pointer_position(world, canvas, button, &hit) &&
                 abs(hit.x - point.x) <= 1 && abs(hit.y - point.y) <= 1,

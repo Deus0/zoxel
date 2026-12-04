@@ -83,7 +83,7 @@ page shows each key, so the one to revoke is the one ending in those characters.
 
 ## CI
 - github actions, .github/workflows/build.yml, ubuntu:24.04 containers (same as docker.sh)
-- tests first, the builds wait for them: a failing test means nothing is built or released
+- tests first: each platform's builds wait for its own tests, and nightly releases wait for all of them
 	- `test`: every test in 8 shards, `bash bsh/tst.sh all --shard <i>/8 --skip lint_builds` (the builds check what
 	  lint_builds does), split by [tests.md](../tests.md)'s times, on linux in software (llvmpipe, opengl es, the
 	  packages from `bash bsh/deps.sh --tests`); failed logs are the shard's tst-logs artifact

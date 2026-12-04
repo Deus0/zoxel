@@ -242,7 +242,7 @@ jobs:
 
   build:
     name: ${{ matrix.target }}
-    needs: [check, test, web_test]
+    needs: [check, test]
     if: needs.check.outputs.changed == 'true'
     runs-on: ${{ matrix.runner }}
     container: ubuntu:24.04
@@ -315,10 +315,15 @@ jobs:
           retention-days: 14
 
   android:
-    needs: [check, test, web_test, android_test]
+    name: android ${{ matrix.variant }}
+    needs: [check, test, android_test]
     if: needs.check.outputs.changed == 'true'
     runs-on: ubuntu-latest
     container: ubuntu:24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [phone, xr]
     steps:
       - uses: actions/checkout@v7
       - name: packages
@@ -362,36 +367,35 @@ jobs:
           mkdir -p ~/.config/zox_keys
           echo "${KEYSTORE}" | base64 -d > ~/.config/zox_keys/zoxel.keystore
           printf '%s\n' "${KEYSTORE_PASSWORD}" > ~/.config/zox_keys/zoxel.password
-      # vulkan first: builds the ndk's shaderc too (~10 minutes), the phone and xr (XR_KHR_vulkan_enable2)
+      # vulkan first: builds the ndk's shaderc too (~10 minutes), this variant's phone or xr build (XR_KHR_vulkan_enable2)
       - name: build vulkan
-        run: bash bsh/android/build.sh zoxel --release --signed --vulkan
-      - name: build xr vulkan
-        run: bash bsh/android/build.sh zoxel --release --signed --xr --vulkan
-      # then opengl es, the phone and xr
-      - name: build
-        run: bash bsh/android/build.sh zoxel --release --signed
-      - name: build xr
-        run: bash bsh/android/build.sh zoxel --release --signed --xr
+        run: bash bsh/android/build.sh zoxel --release --signed --vulkan ${{ matrix.variant == 'xr' && '--xr' || '' }}
+      - name: build opengl
+        run: bash bsh/android/build.sh zoxel --release --signed ${{ matrix.variant == 'xr' && '--xr' || '' }}
       # each apk as it is (archive: false uploads one file)
-      - uses: actions/upload-artifact@v7
+      - if: matrix.variant == 'phone'
+        uses: actions/upload-artifact@v7
         with:
           path: zip/zoxel_android_arm_vulkan_*.apk
           archive: false
           if-no-files-found: error
           retention-days: 14
-      - uses: actions/upload-artifact@v7
+      - if: matrix.variant == 'xr'
+        uses: actions/upload-artifact@v7
         with:
           path: zip/zoxel_android_arm_xr_vulkan_*.apk
           archive: false
           if-no-files-found: error
           retention-days: 14
-      - uses: actions/upload-artifact@v7
+      - if: matrix.variant == 'phone'
+        uses: actions/upload-artifact@v7
         with:
           path: zip/zoxel_android_arm_2*.apk
           archive: false
           if-no-files-found: error
           retention-days: 14
-      - uses: actions/upload-artifact@v7
+      - if: matrix.variant == 'xr'
+        uses: actions/upload-artifact@v7
         with:
           path: zip/zoxel_android_arm_xr_2*.apk
           archive: false
