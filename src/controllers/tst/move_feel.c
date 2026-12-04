@@ -1,8 +1,8 @@
 // tst: move_feel, how a player's walking feels in numbers, kept through the movement refactor (doc/plans/movement.md)
-//  - the test level: flat land, one chunk, no towns, npcs, plants or mountains, a player character alone; first
-//    person, zoxel's speeds (gam/zoxel/set); the fake keyboard (tests read no real keys)
-//  - each move from standing, held [zox_tst_mf_hold] seconds then let go: forward (W), back (S), right (D), left (A),
-//    running (W and shift); crouching is tst crouch
+//  - one grounded PlayerCharacter with no terrain, player, menus or devices; MoveDirection and Running are driven
+//    directly through the same input-to-local mapping, at zoxel's speeds (gam/zoxel/set)
+//  - each move from standing, held [zox_tst_mf_hold] seconds then let go: forward, back, right, left and running;
+//    crouching is tst crouch
 //  - each: its top speed (the flat speed averaged over its last second), how long it took to reach 90% of it, and how
 //    far it slid once let go
 //  - every frame 1/60s (zox_delta_time_override), time counted in those, seed 666 (tst.sh seeded_tests): the same
@@ -25,33 +25,18 @@ const float3 zox_tst_mf_feel[zox_tst_mf_moves] = {
     { 2.134f, 0.333f, 0.306f },     // run
 };
 int zox_tst_mf_move = 0;
-byte zox_tst_mf_stage = 0;      // 0 settling, 1 holding, 2 stopping
-double zox_tst_mf_time = 0;       // simulated seconds into this stage
 double zox_tst_mf_dt = 1.0 / 60.0;    // a frame (move_feel_10fps: 0.1)
-float3 zox_tst_mf_let_go;
 float zox_tst_mf_sum[zox_tst_mf_moves], zox_tst_mf_t90[zox_tst_mf_moves], zox_tst_mf_slide[zox_tst_mf_moves];
 int zox_tst_mf_samples[zox_tst_mf_moves];
 float zox_tst_mf_speeds[1024];  // this move's flat speed each frame, and when
 float zox_tst_mf_times[1024];
 int zox_tst_mf_count = 0;
+entity zox_tst_mf_character = 0;
 
-static inline void zox_tst_mf_keys(ecs* world, int move, byte held) {
-    entity devices[zox_children_capacity];
-    const uint length = zox_get_children_by_id(world, zox_players[0], devices, zox_children_capacity, zox_id(Device));
-    for (uint i = 0; i < length; i++) {
-        if (!zox_has(devices[i], Keyboard)) {
-            continue;
-        }
-        Keyboard keys = { 0 };
-        if (held) {
-            keys.w.is_pressed = move == 0 || move == 4;
-            keys.s.is_pressed = move == 1;
-            keys.d.is_pressed = move == 2;
-            keys.a.is_pressed = move == 3;
-            keys.left_shift.is_pressed = move == 4;
-        }
-        zox_set_ptr(devices[i], Keyboard, keys);
-    }
+static inline void zox_tst_mf_drive(ecs* world, int move, byte held) {
+    const float2 sticks[4] = { { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } };
+    zox_setv(zox_tst_mf_character, MoveDirection, held ? player3_move_local(sticks[move % 4]) : float3_zero);
+    zox_set_tag(zox_tst_mf_character, Running, held && move == 4);
 }
 
 static inline float zox_tst_mf_flat_speed(ecs* world, entity character) {
@@ -60,72 +45,70 @@ static inline float zox_tst_mf_flat_speed(ecs* world, entity character) {
 }
 
 byte zox_tst_move_feel_ready(ecs* world) {
-    if (!zox_tst_player_spawn_ready(world)) {
-        return 0;
+    if (!zox_valid(zox_tst_mf_character)) {
+        const entity e = zox_new();
+        zox_add(e, PlayerCharacter);
+        zox_add(e, Frictioned);
+        zox_add(e, NoClip);
+        zox_set(e, Position3D, { float3_zero });
+        zox_set(e, Velocity3D, { float3_zero });
+        zox_set(e, Acceleration3D, { float3_zero });
+        zox_set(e, Rotation3D, { quaternion_identity });
+        zox_set(e, Omega3D, { float3_zero });
+        zox_set(e, Alpha3D, { float3_zero });
+        zox_set(e, MoveDirection, { float3_zero });
+        zox_set(e, FaceDirection, { float3_zero });
+        zox_set(e, Grounded, { 1 });
+        zox_tst_mf_character = e;
     }
-    const entity character = zox_tst_player_character(world);
-    if (!zox_valid(character) || !zox_getv(character, Grounded)) {
-        zox_tst_waiting = "the player on the ground";
-        return 0;
-    }
-    if (zox_tst_mf_move == zox_tst_mf_moves) {
-        zox_delta_time_override_count = 0;
-        zox_delta_time_override = 0;
-        return 1;
-    }
-    zox_delta_time_override = zox_tst_mf_dt;
-    zox_delta_time_override_count = 2;     // this frame and the next (as physics/tst/common.c)
-    zox_tst_mf_time += zox_tst_mf_dt;
-    const int m = zox_tst_mf_move;
-    const double t = zox_tst_mf_time;
-    const float speed = zox_tst_mf_flat_speed(world, character);
-    zox_tst_progress(m * 1000 + zox_tst_mf_stage * 100 + (int) (t * 10));
-    if (zox_tst_mf_stage == 0) {
-        zox_tst_waiting = "standing still";
-        zox_tst_mf_keys(world, m, 0);
-        if (speed < 0.01f) {
-            zox_tst_mf_stage = 1;
-            zox_tst_mf_time = 0;
-            zox_tst_mf_count = 0;
-        }
-        return 0;
-    }
-    if (zox_tst_mf_stage == 1) {
-        zox_tst_waiting = "a move held";
-        zox_tst_mf_keys(world, m, 1);
-        if (zox_tst_mf_count < 1024) {
-            zox_tst_mf_speeds[zox_tst_mf_count] = speed;
-            zox_tst_mf_times[zox_tst_mf_count++] = t;
-        }
-        if (t > zox_tst_mf_hold - 1) {
-            zox_tst_mf_sum[m] += speed;
-            zox_tst_mf_samples[m]++;
-        }
-        if (t >= zox_tst_mf_hold) {
-            const float top = zox_tst_mf_sum[m] / int_max(1, zox_tst_mf_samples[m]);
-            zox_tst_mf_t90[m] = -1;
-            for (int i = 0; i < zox_tst_mf_count; i++) {
-                if (zox_tst_mf_speeds[i] >= top * 0.9f) {
-                    zox_tst_mf_t90[m] = zox_tst_mf_times[i];
-                    break;
-                }
+    const double previous_dt = zox_delta_time;
+    zox_delta_time = zox_tst_mf_dt;
+    zox_delta_time_override_count = 0;
+    zox_delta_time_override = 0;
+    for (zox_tst_mf_move = 0; zox_tst_mf_move < zox_tst_mf_moves; zox_tst_mf_move++) {
+        const int m = zox_tst_mf_move;
+        zox_setv(zox_tst_mf_character, Position3D, float3_zero);
+        zox_setv(zox_tst_mf_character, Velocity3D, float3_zero);
+        zox_setv(zox_tst_mf_character, Acceleration3D, float3_zero);
+        zox_tst_mf_count = 0;
+        zox_tst_mf_sum[m] = 0;
+        zox_tst_mf_samples[m] = 0;
+        for (double t = zox_tst_mf_dt; t <= zox_tst_mf_hold + 1e-6; t += zox_tst_mf_dt) {
+            zox_tst_mf_drive(world, m, 1);
+            zox_run(world, zox_id(character3_move_system));
+            zox_run(world, zox_id(friction3_system));
+            const float speed = zox_tst_mf_flat_speed(world, zox_tst_mf_character);
+            zox_tst_progress(m * 1000 + (int) (t * 10));
+            if (zox_tst_mf_count < 1024) {
+                zox_tst_mf_speeds[zox_tst_mf_count] = speed;
+                zox_tst_mf_times[zox_tst_mf_count++] = t;
             }
-            zox_tst_mf_keys(world, m, 0);
-            zox_tst_mf_let_go = zox_getv(character, Position3D);
-            zox_tst_mf_stage = 2;
-            zox_tst_mf_time = 0;
+            if (t > zox_tst_mf_hold - 1) {
+                zox_tst_mf_sum[m] += speed;
+                zox_tst_mf_samples[m]++;
+            }
         }
-        return 0;
+        const float top = zox_tst_mf_sum[m] / int_max(1, zox_tst_mf_samples[m]);
+        zox_tst_mf_t90[m] = -1;
+        for (int i = 0; i < zox_tst_mf_count; i++) {
+            if (zox_tst_mf_speeds[i] >= top * 0.9f) {
+                zox_tst_mf_t90[m] = zox_tst_mf_times[i];
+                break;
+            }
+        }
+        zox_tst_mf_drive(world, m, 0);
+        const float3 let_go = zox_getv(zox_tst_mf_character, Position3D);
+        float speed = zox_tst_mf_flat_speed(world, zox_tst_mf_character);
+        for (double t = zox_tst_mf_dt; speed >= 0.01f && t <= 3; t += zox_tst_mf_dt) {
+            zox_run(world, zox_id(character3_move_system));
+            zox_run(world, zox_id(friction3_system));
+            speed = zox_tst_mf_flat_speed(world, zox_tst_mf_character);
+        }
+        const float3 p = zox_getv(zox_tst_mf_character, Position3D);
+        zox_tst_mf_slide[m] = sqrtf((p.x - let_go.x) * (p.x - let_go.x) + (p.z - let_go.z) * (p.z - let_go.z));
     }
-    zox_tst_waiting = "it to stop sliding";
-    if (speed < 0.01f || t > 3) {
-        const float3 p = zox_getv(character, Position3D);
-        zox_tst_mf_slide[m] = sqrtf((p.x - zox_tst_mf_let_go.x) * (p.x - zox_tst_mf_let_go.x) +
-            (p.z - zox_tst_mf_let_go.z) * (p.z - zox_tst_mf_let_go.z));
-        zox_tst_mf_move++;
-        zox_tst_mf_stage = 0;
-    }
-    return 0;
+    zox_delta_time = previous_dt;
+    return 1;
 }
 
 // move_feel at 10 frames a second: the same numbers as at 60 (the move is exact at any frame rate; the old one
@@ -137,7 +120,7 @@ byte zox_tst_move_feel_10fps_ready(ecs* world) {
 
 void zox_tst_move_feel_check(ecs* world) {
     // a player starts at speed 1 (release once spawned it as a state at mana's base, 4: 2.5x as fast)
-    const float stat = character_speed(world, zox_tst_player_character(world));
+    const float stat = character_speed(world, zox_tst_mf_character);
     zox_tst_check(stat == 1, "the player's speed stat [%.2f], not 1", stat);
     // the stat's curve: 1 as is, each point gains less, never past its most
     zox_tst_check(speed_stat_curve(1) == 1 && speed_stat_curve(0.5f) == 0.5f, "speed curve under 1 changed");
@@ -165,7 +148,7 @@ void zox_tst_move_feel_check(ecs* world) {
 void zox_tsts_move_feel(ecs* world) {
     (void) world;
     zox_tst_add("move_feel", zox_tst_move_feel_ready, zox_tst_move_feel_check, 120);
-    zox_tst_set_setup("move_feel", zox_tst_level_setup, 0);
+    zox_tst_set_setup("move_feel", NULL, 1);
     zox_tst_add("move_feel_10fps", zox_tst_move_feel_10fps_ready, zox_tst_move_feel_check, 120);
-    zox_tst_set_setup("move_feel_10fps", zox_tst_level_setup, 0);
+    zox_tst_set_setup("move_feel_10fps", NULL, 1);
 }

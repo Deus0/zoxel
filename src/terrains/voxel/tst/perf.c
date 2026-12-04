@@ -241,8 +241,75 @@ void zox_tst_perf_stream_check(ecs* world) {
     zox_tst_log_child_tables(world, "perf_stream");
 }
 
+entity zox_tst_tables_streamer = 0;
+
+void zox_tst_tables_stream_setup() {
+    zox_tst_world_setup();
+    terrain_lod_far = 1;
+    render_distance_y = 1;
+}
+
+byte zox_tst_tables_stream_ready(ecs* world) {
+    const entity terrain = zox_tst_world_ready(world);
+    if (!terrain) {
+        return 0;
+    }
+    const float chunk = octree_size(zox_getv(terrain, NodeDepth)) * zox_getv(terrain, BlockScale);
+    if (!zox_valid(zox_tst_tables_streamer)) {
+        terrain_lod_far = 1;
+        render_distance_y = 1;
+        zox_tst_tables_streamer = spawn_streamer(world, prefab_streamer, terrain,
+            (float3) { chunk * 0.5f, chunk, chunk * 0.5f });
+        zox_setv(zox_tst_tables_streamer, StreamerLevel, 1);
+        zox_tst_perf_step = 0;
+        zox_tst_perf_step_time = 0;
+        zox_tst_perf_settled_frames = 0;
+        return 0;
+    }
+    zox_tst_waiting = "a small terrain stream step to settle";
+    const int busy = zox_tst_terrain_busy(world, terrain);
+    zox_tst_progress(zox_tst_perf_step * 100000.0 + busy);
+    if (!zox_tst_perf_step_time) {
+        zox_tst_perf_settled_frames = busy ? 0 : zox_tst_perf_settled_frames + 1;
+        if (zox_tst_perf_settled_frames < 3) {
+            return 0;
+        }
+    } else {
+        const double elapsed = zox_current_time - zox_tst_perf_step_time;
+        const int3 at = real_position_to_chunk_position(zox_getv(zox_tst_tables_streamer, Position3D),
+            octree_size(zox_getv(terrain, NodeDepth)), zox_getv(terrain, BlockScale));
+        const int3 stream = zox_getv(zox_tst_tables_streamer, StreamPosition);
+        const byte streamed = at.x == stream.x && at.z == stream.z && !zox_getv(zox_tst_tables_streamer, StreamDirty);
+        zox_tst_perf_settled_frames = busy || !streamed ? 0 : zox_tst_perf_settled_frames + 1;
+        if (zox_tst_perf_settled_frames < 3) {
+            if (elapsed > zox_tst_perf_step_max_seconds) {
+                zox_tst_check(0, "table stream step [%i] didn't settle in [%.0fs], [%i] still busy",
+                    zox_tst_perf_step, zox_tst_perf_step_max_seconds, busy);
+                return 1;
+            }
+            return 0;
+        }
+        const int made = zox_get_tables_count(world) - zox_tst_perf_step_tables;
+        zox_log("[tst] [metric] tables_stream step [%i] settled in [%.3fs], tables made [%i]",
+            zox_tst_perf_step, elapsed, made);
+        zox_tst_perf_tables_most = int_max(zox_tst_perf_tables_most, made);
+        zox_tst_perf_tables_total += made;
+        zox_tst_perf_step++;
+        if (zox_tst_perf_step >= zox_tst_perf_steps) {
+            return 1;
+        }
+    }
+    float3 position = zox_getv(zox_tst_tables_streamer, Position3D);
+    position.x += chunk;
+    zox_setv(zox_tst_tables_streamer, Position3D, position);
+    zox_tst_perf_step_time = zox_current_time;
+    zox_tst_perf_settled_frames = 0;
+    zox_tst_perf_step_tables = zox_get_tables_count(world);
+    return 0;
+}
+
 // tst: tables_stream, streaming across chunks doesn't make many flecs tables
-//  - walks across chunks like perf_stream, counts the tables each chunk step makes
+//  - a world of its own and one streamer, no player or game flow; counts the tables each chunk step makes
 //  - each new table is merge work and notifies every observer (lag spikes crossing chunks),
 //      ChildOf children get tables per parent, so chunks' children must use non fragmenting parents
 //  - logs the table families with the most tables (pairs with many targets), to find the next to fix
@@ -250,9 +317,8 @@ void zox_tst_perf_stream_check(ecs* world) {
 // npcs labels, glyphs, stats, skills and items are non fragmenting children now (they made 400 to 2500
 //  tables a step as ChildOf children), bones, the combined vox and renderer children too (a town's step made
 //  727, 142 now on zox_tst_seed=666), a guard against it getting worse, lower it as more stop fragmenting
-//  (doc/children.md). Distinct dialogue targets made 221 on CI; 250 allows that ordinary variance while still
-//  catching the old hundreds-to-thousands leak.
-#define zox_tst_tables_per_step_max 250
+//  (doc/children.md). The small fixture's first step makes 45; 64 leaves ordinary headroom and catches the old leak.
+#define zox_tst_tables_per_step_max 64
 
 void zox_tst_tables_stream_check(ecs* world) {
     zox_tst_perf_scale("tables_stream");
@@ -384,6 +450,9 @@ void zox_tst_perf_fly_check(ecs* world) {
 
 void zox_tsts_perf(ecs* world) {
     zox_tst_add("perf_stream", zox_tst_perf_stream_ready, zox_tst_perf_stream_check, 180);
+    zox_tst_set_game("perf_stream");    // the longer game-flow profiling tool, run explicitly
     zox_tst_add("perf_fly", zox_tst_perf_fly_ready, zox_tst_perf_fly_check, 120);
-    zox_tst_add("tables_stream", zox_tst_perf_stream_ready, zox_tst_tables_stream_check, 200);
+    zox_tst_set_game("perf_fly");       // continuous game-flow profiling, like perf_stream
+    zox_tst_add("tables_stream", zox_tst_tables_stream_ready, zox_tst_tables_stream_check, 200);
+    zox_tst_set_setup("tables_stream", zox_tst_tables_stream_setup, 1);
 }
