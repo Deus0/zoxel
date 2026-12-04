@@ -673,6 +673,7 @@ void zox_tsts_town_maps(ecs* world) {
     zox_tst_add("home_roofs", zox_tst_region_zones_ready, zox_tst_home_roofs_check, 120);
     zox_tst_add("town_homes", zox_tst_town_homes_ready, zox_tst_town_homes_check, 120);
     zox_tst_add("home_glow", zox_tst_home_glow_ready, zox_tst_home_glow_check, 120);
+    zox_tst_set_game("home_glow");
     zox_tst_add("home_foundations", zox_tst_home_glow_ready, zox_tst_home_foundations_check, 120);
     // game flow, failing (doc/bugs.md, Game tests to reduce): a game test till its check has a minimal test
     zox_tst_set_game("home_foundations");

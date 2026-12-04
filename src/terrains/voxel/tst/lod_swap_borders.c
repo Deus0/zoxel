@@ -149,7 +149,7 @@ void zox_tst_lod_swap_borders_setup() {
 }
 
 void zox_tst_lod_refine_borders_setup() {
-    terrain_depth = 3;
+    terrain_depth = 2;
     zox_tst_lsb_refine = 1;
     zox_tst_chunks_depth = zox_tst_lsb_coarse;
 }

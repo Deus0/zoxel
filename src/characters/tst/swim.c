@@ -83,10 +83,11 @@ byte zox_tst_swim_ready(ecs* world) {
     }
     if (zox_tst_swim_stage == 3) {
         zox_tst_waiting = "the character to sink";
-        if (zox_current_time - zox_tst_swim_time < 3) {
+        const float sinking = zox_getv(e, Velocity3D).y;
+        if (zox_getv(e, Grounded) || sinking >= 0 || sinking <= -1) {
             return 0;
         }
-        zox_tst_swim_sink = zox_getv(e, Velocity3D).y;
+        zox_tst_swim_sink = sinking;
         zox_tst_swim_stage = 4;
         zox_tst_swim_time = zox_current_time;
         return 0;

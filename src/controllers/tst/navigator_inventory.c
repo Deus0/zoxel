@@ -34,6 +34,7 @@ byte zox_tst_navinv_tip_shown = 0;
 byte zox_tst_navinv_tip_background = 0;
 byte zox_tst_navinv_opened = 0;
 byte zox_tst_navinv_actionbar = 0;
+byte zox_tst_navinv_rb = 0;
 byte zox_tst_navinv_switched = 0;    // switched windows fast and lived
 char zox_tst_navinv_last[64] = "";
 byte zox_tst_navinv_held = 0;       // A picked up onto the canvas's held icon
@@ -44,6 +45,8 @@ entity zox_tst_navinv_open = 0;     // the ui open as it died
 entity zox_tst_navinv_play_selected = 0;    // what the stick selected while playing (nothing)
 byte zox_tst_navinv_play_off = 0;           // its navigator off while playing
 
+#define zox_tst_navinv_step 30
+#define zox_tst_navinv_read 25
 int zox_tst_navinv_moves = 0;
 int zox_tst_navinv_tips = 0;            // tooltips looked at, every step
 int zox_tst_navinv_tips_bare = 0;       // their text without the background
@@ -240,21 +243,21 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
         case 2:
             zox_tst_waiting = "RB to the inventory";
             {
-                const int at = (f - 1) % 40;
+                const int at = (f - 1) % zox_tst_navinv_step;
                 zox_tst_pad_held[zox_btn_rb] = at >= 2 && at < 6;
                 const entity window = zox_tst_navinv_target_window(world);
-                if (at == 30 && zox_valid(window) && zox_has(window, MenuItems)) {
+                if (at == zox_tst_navinv_read && zox_valid(window) && zox_has(window, MenuItems)) {
                     zox_tst_navinv_opened = 1;
                     zox_tst_nav2_next();
                 }
-                return f > 40 * 12;
+                return f > zox_tst_navinv_step * 12;
             }
         case 3:
             zox_tst_waiting = "the inventory icon's tooltip";
             if (f == 36 && getenv("zox_tst_shot")) {
                 snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("navigator.ppm"));
             }
-            if (f == 40) {
+            if (f == zox_tst_navinv_step) {
                 const entity tooltip = zox_get_child_by_id(world, canvas, zox_id(Tooltip));
                 const entity icon = zox_getv(zox_tst_pad, Target);
                 CanvasViewport viewport;
@@ -286,7 +289,7 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
             {
                 // 8 steps of 30 frames: A, right, right, A, A, right, A, right
                 static const char steps[] = "ArrAAArAr";
-                const int step = (f - 1) / 30, at = (f - 1) % 30;
+                const int step = (f - 1) / zox_tst_navinv_step, at = (f - 1) % zox_tst_navinv_step;
                 if (step >= (int) sizeof(steps) - 1) {
                     zox_tst_nav2_next();
                     return 0;
@@ -296,7 +299,7 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
                 } else {
                     zox_tst_pad_stick = at >= 2 && at < 8 ? (float2) { -1, 0 } : float2_zero;
                 }
-                if (at == 25) {
+                if (at == zox_tst_navinv_read) {
                     const entity icon = zox_getv(zox_tst_pad, Target);
                     const entity tooltip = zox_get_child_by_id(world, canvas, zox_id(Tooltip));
                     const entity slot = zox_valid(icon) ? zox_get_link(world, icon, SlotLink) : 0;
@@ -309,7 +312,7 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
                     zox_tst_navinv_tip(world, canvas);
                 }
                 // the first A: the item held, on the held icon top right
-                if (step == 0 && at == 25) {
+                if (step == 0 && at == zox_tst_navinv_read) {
                     const entity held = zox_get_child_by_id(world, canvas, zox_id(DataMouse));
                     zox_tst_navinv_held = zox_valid(held) && zox_valid(zox_get_link(world, held, DataLink));
                     CanvasViewport viewport;
@@ -326,10 +329,10 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
         case 5:
             zox_tst_waiting = "the stick down into the action bar";
             {
-                const int at = (f - 1) % 30;
+                const int at = (f - 1) % zox_tst_navinv_step;
                 zox_tst_pad_stick = at < 6 ? (float2) { 0, -1 } : float2_zero;
                 const entity window = zox_tst_navinv_target_window(world);
-                if (at == 25) {
+                if (at == zox_tst_navinv_read) {
                     zox_tst_navinv_tip(world, canvas);
                     snprintf(zox_tst_navinv_last, sizeof(zox_tst_navinv_last), "%s",
                         zox_valid(window) ? zox_get_name(window) : "none");
@@ -339,17 +342,17 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
                         return 0;
                     }
                 }
-                return f > 30 * 10;
+                return f > zox_tst_navinv_step * 10;
             }
         case 6:
             zox_tst_waiting = "the stick along the action bar";
             {
-                const int at = (f - 1) % 30;
+                const int at = (f - 1) % zox_tst_navinv_step;
                 zox_tst_pad_stick = at < 6 ? (float2) { -1, 0 } : float2_zero;
-                if (at == 25) {
+                if (at == zox_tst_navinv_read) {
                     zox_tst_navinv_tip(world, canvas);
                 }
-                if (f >= 30 * 5) {
+                if (f >= zox_tst_navinv_step * 5) {
                     zox_tst_nav2_next();
                 }
                 return 0;
@@ -372,8 +375,13 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
         case 8:
             zox_tst_waiting = "Y closing the game menus";
             if (!zox_tst_navinv_open) {
-                // the ui open before: RB to the next if it's the action bar (a hud, it stays), until one is open
-                zox_tst_pad_held[zox_btn_rb] = zox_valid(navigator_opened) && zox_has(navigator_opened, MenuActions);
+                // the ui open before: one RB from the action bar (a hud, it stays), then wait for the next window
+                zox_tst_pad_held[zox_btn_rb] = 0;
+                if (!zox_tst_navinv_rb && zox_valid(navigator_opened) && zox_has(navigator_opened, MenuActions)) {
+                    zox_tst_pad_held[zox_btn_rb] = 1;
+                    zox_tst_navinv_rb = 1;
+                    return 0;
+                }
                 if (!zox_valid(navigator_opened) || zox_has(navigator_opened, MenuActions)) {
                     return 0;
                 }
@@ -395,15 +403,15 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
             //  action bar
             zox_tst_waiting = "the stick in play selecting nothing";
             {
-                const int at = (f - 1) % 30;
-                zox_tst_pad_stick = at < 6 ? (float2) { (f / 30) % 2 ? 1 : -1, 0 } : float2_zero;
+                const int at = (f - 1) % zox_tst_navinv_step;
+                zox_tst_pad_stick = at < 6 ? (float2) { (f / zox_tst_navinv_step) % 2 ? 1 : -1, 0 } : float2_zero;
                 const entity target = zox_getv(zox_tst_pad, Target);
                 if (zox_valid(target) && !zox_tst_navinv_play_selected) {
                     zox_tst_navinv_play_selected = target;
                     zox_log("[tst] playing, the navigator selected [%s]", zox_get_name(target));
                 }
                 zox_tst_navinv_play_off = zox_has(zox_tst_pad, NavigatorDisabled);
-                if (f >= 30 * 4) {
+                if (f >= zox_tst_navinv_step * 4) {
                     zox_tst_nav2_next();
                 }
                 return 0;

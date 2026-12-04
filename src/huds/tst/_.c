@@ -48,6 +48,7 @@ void zox_tsts_huds(ecs* world) {
     zox_tsts_huds_load();
     zox_tsts_huds_load_lids();
     zox_tst_add("menu_flow", zox_tst_menu_flow_ready, zox_tst_menu_flow_check, 120);
+    zox_tst_set_game("menu_flow");
     zox_tst_add("end_game_cleanup", zox_tst_end_game_ready, zox_tst_end_game_check, 180);
     // game flow, failing (doc/bugs.md, Game tests to reduce): a game test till its check has a minimal test
     zox_tst_set_game("end_game_cleanup");

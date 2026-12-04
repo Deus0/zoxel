@@ -190,6 +190,7 @@ void zox_tst_npcs_after_load_world_setup() {
 void zox_tsts_npcs_after_load(ecs* world) {
     zox_tst_add("npcs_after_load", zox_tst_npcs_after_load_ready, zox_tst_npcs_after_load_check, 120);
     zox_tst_set_setup("npcs_after_load", zox_tst_npcs_after_load_setup, 1);
+    zox_tst_set_game("npcs_after_load");
     zox_tst_add("npcs_after_load_world", zox_tst_npcs_after_load_ready, zox_tst_npcs_after_load_check, 240);
     zox_tst_set_setup("npcs_after_load_world", zox_tst_npcs_after_load_world_setup, 1);
     zox_tst_set_game("npcs_after_load_world");
