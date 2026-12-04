@@ -12,12 +12,10 @@
 extern byte nohud;
 extern char zox_screenshot_request[256];
 #define zox_tst_ov_characters 3
-const double zox_tst_ov_settle = 3.0;    // seconds after they are dressed (their meshes remade with the gear)
 const float3 zox_tst_ov_spot = { 0, 1000, 0 };
 const color zox_tst_ov_background = { 150, 170, 190, 255 };
 byte zox_tst_ov_stage = 0;
 int zox_tst_ov_frames = 0;
-double zox_tst_ov_time = 0;
 entity zox_tst_ov_realm = 0;
 entity zox_tst_ov_characters_[zox_tst_ov_characters];
 float3 zox_tst_ov_positions[zox_tst_ov_characters];
@@ -48,7 +46,8 @@ void zox_tst_ov_no_skybox(ecs* world) {
 // every character dressed: each wears something with a model (the gear comes a while after the body)
 byte zox_tst_ov_dressed(ecs* world) {
     for (int i = 0; i < zox_tst_ov_characters; i++) {
-        const entity chest = zox_get_child_by_id(world, zox_tst_ov_characters_[i], zox_id(Body));
+        const entity character = zox_tst_ov_characters_[i];
+        const entity chest = zox_get_child_by_id(world, character, zox_id(Body));
         if (!zox_valid(chest)) {
             return 0;
         }
@@ -64,6 +63,18 @@ byte zox_tst_ov_dressed(ecs* world) {
         }
     }
     return 1;
+}
+
+static inline byte zox_tst_ov_meshes_drawn(ecs* world) {
+    for (int i = 0; i < zox_tst_ov_characters; i++) {
+        const entity skeleton = get_skeleton(world, zox_tst_ov_characters_[i]);
+        const entity active = zox_valid(skeleton) ? zox_get_link(world, skeleton, ActiveMesh) : 0;
+        if (!zox_valid(active) || !zox_getv(active, MeshRenderCount)) {
+            return 0;
+        }
+    }
+    const entity mesh = zox_valid(zox_tst_ov_slime) ? zox_get_link(world, zox_tst_ov_slime, InstanceLink) : 0;
+    return zox_valid(mesh) && mesh_index_count(world, mesh);
 }
 
 // holds the characters still in the void (nothing to stand on), the camera on them
@@ -90,7 +101,7 @@ byte zox_tst_outline_views_ready(ecs* world) {
     zox_tst_progress(zox_tst_ov_stage * 10000 + zox_tst_ov_frames);
     if (zox_tst_ov_stage == 0) {
         zox_tst_waiting = "the game, app and menu camera";
-        if (!zox_valid(local_game) || !zox_valid(main_app) || !zox_valid(main_cameras[0]) || zox_tst_ov_frames < 5) {
+        if (!zox_valid(local_game) || !zox_valid(main_app) || !zox_valid(main_cameras[0])) {
             return 0;
         }
         // unsupported: only the setting to check
@@ -109,8 +120,7 @@ byte zox_tst_outline_views_ready(ecs* world) {
         zox_tst_waiting = "the realm's body parts and the slime's mesh";
         const entity slime_mesh = get_max_model_mesh(world, zox_tst_vst_model);
         if (zox_getv(realm, GenerateRealm) || !zox_tst_shapes_find(world, realm, "Chest") ||
-            !zox_tst_shapes_find(world, realm, "Head") || !zox_valid(slime_mesh) || !mesh_index_count(world, slime_mesh) ||
-            zox_tst_ov_frames < 60) {
+            !zox_tst_shapes_find(world, realm, "Head") || !zox_valid(slime_mesh) || !mesh_index_count(world, slime_mesh)) {
             return 0;
         }
         for (int i = 0; i < zox_tst_ov_characters; i++) {
@@ -126,7 +136,6 @@ byte zox_tst_outline_views_ready(ecs* world) {
         zox_set_link(world, zox_tst_ov_slime, InstanceLink, slime_mesh);
         zox_set_unique_name(zox_tst_ov_slime, "outline_views_slime");
         zox_tst_ov_stage = 2;
-        zox_tst_ov_time = zox_current_time;
         zox_tst_ov_frames = 0;
         return 0;
     }
@@ -140,11 +149,6 @@ byte zox_tst_outline_views_ready(ecs* world) {
     if (zox_tst_ov_stage == 2) {
         zox_tst_waiting = "the bodies dressed, then settled";
         if (!zox_tst_ov_dressed(world)) {
-            zox_tst_ov_time = zox_current_time;
-            return 0;
-        }
-        // their meshes remade with the gear
-        if (zox_current_time - zox_tst_ov_time < zox_tst_ov_settle) {
             return 0;
         }
         // laid out by the body's size: the front one, one behind it to the left, one far behind to the right,
@@ -182,10 +186,8 @@ byte zox_tst_outline_views_ready(ecs* world) {
     }
     if (zox_tst_ov_stage == 3) {
         zox_tst_waiting = "the view with outlines";
-        if (zox_tst_ov_frames == 5) {
-            zox_tst_ov_no_skybox(world);
-        }
-        if (zox_tst_ov_frames < 20) {
+        zox_tst_ov_no_skybox(world);
+        if (!zox_tst_ov_meshes_drawn(world)) {
             return 0;
         }
         zox_tst_ov_view_projection = zox_getv(main_cameras[0], ViewProjectionMatrix);
@@ -196,10 +198,11 @@ byte zox_tst_outline_views_ready(ecs* world) {
     }
     if (zox_tst_ov_stage == 4) {
         zox_tst_waiting = "the view without outlines";
-        if (zox_tst_ov_frames == 1) {
+        if (zox_camera_outlines) {
             set_app_setting_byte(world, main_app, "Camera Outlines", 0);
+            return 0;
         }
-        if (zox_tst_ov_frames < 10) {
+        if (!zox_tst_ov_meshes_drawn(world)) {
             return 0;
         }
         snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("off.ppm"));

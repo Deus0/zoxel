@@ -1,13 +1,12 @@
 // tst: sky_blend, the sky fades to a new colour (SkyBlendStart's observer, blend_sky_to: SkyBlend tweened,
 //  sky_blend_system), its fog with it:
 //  walking into another biome it snapped
-//  - waits for the game to be playing and its sky to settle (on its target, no blend running), then blends it to a
+//  - a direct skybox and camera, no player or terrain: settled on its target with no blend running, then blends to a
 //      far colour (each channel to its other end)
 //  - checks: the frame after, it has not snapped there; during its tween it is between them; when its tween ends
 //      (AnimationEnded, observed) it is at its target, the fog the same colour
 //  - run: bash bsh/tst.sh sky_blend
 int zox_tst_sb_stage = 0;
-int zox_tst_sb_settled = 0;
 entity zox_tst_sb_skybox = 0;
 byte zox_tst_sb_ended = 0;
 color_rgb zox_tst_sb_from, zox_tst_sb_to;
@@ -33,10 +32,22 @@ void zox_tst_sky_blend_ended(iter* it) {
 }
 
 byte zox_tst_sky_blend_ready(ecs* world) {
-    const entity skybox = zox_valid(local_game) ? zox_get_link(world, local_game, Skybox) : 0;
-    // playing (a game starting snaps the sky to its colour, set_skybox_colors: it cancelled the blend)
-    if (!zox_valid(skybox) || !zox_getv(skybox, MaterialGPULink) || zox_getv(local_game, GameState) != zox_game_state_playing) {
-        zox_tst_waiting = "the game's sky";
+    if (!zox_valid(zox_tst_sb_skybox)) {
+        zox_tst_waiting = "a direct skybox and camera";
+        if (!zox_valid(main_app) || !zox_valid(shader_skybox) || !zox_getv(shader_skybox, ShaderGPULink).x) {
+            return 0;
+        }
+        if (!zox_valid(main_cameras[0])) {
+            main_cameras[0] = spawn_viewport_camera(world, main_app, float3_zero, quaternion_identity, 90,
+                viewport_grid_cell(0, 1, 1));
+            set_main_cameras(1);
+        }
+        zox_tst_sb_skybox = spawn_skybox(world, main_cameras[0], shader_skybox);
+        return 0;
+    }
+    const entity skybox = zox_tst_sb_skybox;
+    if (!zox_getv(skybox, MaterialGPULink)) {
+        zox_tst_waiting = "the skybox's gpu material";
         return 0;
     }
     const color_rgb now = zox_getv(skybox, ColorRGB);
@@ -45,11 +56,9 @@ byte zox_tst_sky_blend_ready(ecs* world) {
         zox_tst_waiting = "the sky to settle";
         const byte settled = zox_tst_sb_equal(now, zox_getv(skybox, SkyColorTarget)) &&
             !zox_valid(zox_get_link(world, skybox, SkyBlendLink));
-        zox_tst_sb_settled = settled ? zox_tst_sb_settled + 1 : 0;
-        if (zox_tst_sb_settled < 30) {
+        if (!settled) {
             return 0;
         }
-        zox_tst_sb_skybox = skybox;
         zox_tst_sb_from = now;
         zox_tst_sb_to = (color_rgb) { now.r < 128 ? 255 : 0, now.g < 128 ? 255 : 0, now.b < 128 ? 255 : 0 };
         // as walking into another biome starts it (biome_link_system, a worker): its target and event, the observer
@@ -100,5 +109,6 @@ void zox_tst_sky_blend_check(ecs* world) {
 
 void zox_tsts_sky_blend(ecs* world) {
     zox_tst_add("sky_blend", zox_tst_sky_blend_ready, zox_tst_sky_blend_check, 60);
+    zox_tst_set_setup("sky_blend", zox_tst_world_setup, 1);
     zox_on_add(zox_tst_sky_blend_ended, [none] animations.AnimationEnded);
 }
