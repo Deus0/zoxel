@@ -78,7 +78,7 @@ From `--profile` runs (release, far 8, cpu meshing):
    `build_smooth_lights_system` stop at a count of meshes, not a time (`max_process`); `chunk_sides_system` and the
    light passes already have budgets (`zox_sys_budget`).
 3. **Long one off jobs split over frames:** `region_towns_system`, `chunk_colors_build_system`, the wfc model
-   observer at a realm's start (~960ms, before streaming, doc/todo.md).
+   observer at a realm's start (~960ms, before streaming, doc/bugs.md).
 4. **The 8.8ms gaps:** which merge or sync point (doc/engine/thread_safety.md, `tst pipeline_syncs`), and whether a
    system there can move phase.
 5. **Fewer second meshes after b53bd6fac** (above).

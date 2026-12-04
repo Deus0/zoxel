@@ -1,4 +1,4 @@
-// tst: place_mesh, placing a block in a chunk with no mesh (all air) gives it one (todo.md Bugs: "When place above
+// tst: place_mesh, placing a block in a chunk with no mesh (all air) gives it one (bugs.md: "When place above
 //  chunk - no mesh spawns")
 //  - in an all air chunk (air_chunk.c: a world of its own, no player), places a bricks block in its middle
 //      and one in its corner (a chunk edge, its neighbours have to show the faces they share)

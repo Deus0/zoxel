@@ -160,7 +160,7 @@ follows (list3's own) is history, kept for its learnings: the list systems, scro
 - It's centred (`MeshAlignment`, `TextAlignment`): a 2D one's top right corner sits at the mouse.
 - Its follow system is multithreaded, writing only its own transform: as a main thread system in `zoxp_update` it
   shifted the pipeline's sync points, and a race elsewhere lost the skeleton's `ActiveMesh` (the mirror found no mesh).
-- Not right yet: it draws as a thin dark strip, no text visible (doc/todo.md).
+- Not right yet: it draws as a thin dark strip, no text visible (doc/bugs.md).
 
 # Render textures in 3D
 

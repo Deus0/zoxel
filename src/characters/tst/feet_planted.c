@@ -144,6 +144,6 @@ void zox_tst_feet_planted_check(ecs* world) {
 
 void zox_tsts_feet_planted(ecs* world) {
     zox_tst_add("feet_planted", zox_tst_feet_planted_ready, zox_tst_feet_planted_check, 120);
-    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    // game flow, failing (doc/bugs.md, Game tests to reduce): a game test till its check has a minimal test
     zox_tst_set_game("feet_planted");
 }

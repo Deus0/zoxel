@@ -8,7 +8,7 @@
 //  - logs the body's voxels from the front and side, and where its parts and clothes sit (as tst clothes)
 //  - here, not in models: it needs the character, parts, equipment and player prefabs, models load before them
 //  - model_views is one part on its own (src/models/tst/model_views.c), this is them put together
-//  - later: animations, a strip of screenshots a few frames apart (todo.md)
+//  - later: animations, a strip of screenshots a few frames apart (refactors.md)
 extern char zox_screenshot_request[256];
 extern byte nohud;
 #define zox_tst_body_views_count 4

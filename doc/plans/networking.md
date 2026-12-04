@@ -31,7 +31,7 @@ matching seeds, and each is a body like a player's (from its character seed, wal
 - [x] Two game processes in a test (`network_pair`, tst.sh `paired_tests`).
 - [x] Share block edits (chunks3/net: players' edits through the room, the host decides, kept and sent to joiners,
       reapplied to chunks made again; `network_voxels`).
-- [ ] Share doors opening (block activations on a queue first, todo.md Refactors).
+- [ ] Share doors opening (block activations on a queue first, refactors.md).
 - [ ] A saved realm's edits from before it was hosted: send its edited chunks to clients (their octrees, in pieces).
 
 What's next, towards playing a whole game together: [todo.md, Networking](../todo.md#networking).

@@ -49,7 +49,7 @@ void zox_tsts_huds(ecs* world) {
     zox_tsts_huds_load_lids();
     zox_tst_add("menu_flow", zox_tst_menu_flow_ready, zox_tst_menu_flow_check, 120);
     zox_tst_add("end_game_cleanup", zox_tst_end_game_ready, zox_tst_end_game_check, 180);
-    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    // game flow, failing (doc/bugs.md, Game tests to reduce): a game test till its check has a minimal test
     zox_tst_set_game("end_game_cleanup");
     zox_tst_set_setup("end_game_cleanup", NULL, 1);
     zox_tst_set_setup("menu_flow", zox_tst_level_setup, 1);
@@ -58,7 +58,7 @@ void zox_tsts_huds(ecs* world) {
     zox_tst_add("split_screen", zox_tst_split_screen_ready, zox_tst_split_screen_check, 180);
     zox_tst_set_setup("split_screen", zox_tst_level_setup, 1);
     zox_tst_add("split_screen_game", zox_tst_split_screen_ready, zox_tst_split_screen_check, 180);
-    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    // game flow, failing (doc/bugs.md, Game tests to reduce): a game test till its check has a minimal test
     zox_tst_set_game("split_screen_game");
     zox_tst_set_setup("split_screen_game", zox_tst_split_screen_game_setup, 1);
     zox_tsts_coop(world);

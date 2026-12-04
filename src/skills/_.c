@@ -32,7 +32,7 @@ void import_skills(ecs* world) {
     zox_tsts_aura_particles(world);
     zox_tsts_punch_wind_up(world);
     zox_tst_add("block_break_player", play_break_ready, play_break_check, 240);
-    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    // game flow, failing (doc/bugs.md, Game tests to reduce): a game test till its check has a minimal test
     zox_tst_set_game("block_break_player");
     zox_tst_set_setup("block_break_player", play_break_setup, 0);
     zox_tst_add("block_break_damage", zox_tst_block_break_damage_ready, zox_tst_block_break_damage_check, 60);

@@ -1,7 +1,7 @@
 // tst: zeland_player_views, the game's own view of its character: four screenshots from the orbit camera round it
 //  - plays, the character standing at its start; the camera turned 0, 90, 180 and 270 degrees round it (Euler y),
 //    at the game's pitch and distance, each taken once the camera has eased there (still against the character for 3
-//    frames: a character on a slope creeps, doc/todo.md Bugs)
+//    frames: a character on a slope creeps, doc/bugs.md)
 //  - the game's fog and light, no hud
 //  - checks: each saved, not one colour, the character (its orange capsule) in it
 //  - run: bash bsh/tools/poly_terrain.sh --player (joins them into tst/poly/player_views.png)

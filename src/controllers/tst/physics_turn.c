@@ -103,7 +103,7 @@ void zox_tst_physics_turn_check(ecs* world) {
 void zox_tsts_physics_turn(ecs* world) {
     (void) world;
     zox_tst_add("physics_turn", zox_tst_physics_turn_ready, zox_tst_physics_turn_check, 90);
-    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    // game flow, failing (doc/bugs.md, Game tests to reduce): a game test till its check has a minimal test
     zox_tst_set_game("physics_turn");
     zox_tst_set_setup("physics_turn", zox_tst_level_setup, 0);
 }

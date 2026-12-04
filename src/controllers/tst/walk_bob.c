@@ -89,7 +89,7 @@ void zox_tst_walk_bob_check(ecs* world) {
 
 void zox_tsts_walk_bob(ecs* world) {
     zox_tst_add("walk_bob", zox_tst_walk_bob_ready, zox_tst_walk_bob_check, 60);
-    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    // game flow, failing (doc/bugs.md, Game tests to reduce): a game test till its check has a minimal test
     zox_tst_set_game("walk_bob");
     zox_tst_set_setup("walk_bob", zox_tst_level_setup, 0);
 }

@@ -32,7 +32,7 @@ the Camera Outlines setting (unsupported, greyed: gles2, web (webgl in software,
   read); pipelines on a render texture get the mask's blend state (written only with `mask` in the key, which
   needs independentBlend); samplers read their unit (`sampler_units`, set by glUniform1i as gl's), units past 0 an
   rbo's depth or mask (`vk_rbo_mask_bit`). The pass binds the units even with outlines off, a sampler's image type
-  is checked. lavapipe: gpu meshed skeletons vanish with the mask written (todo.md Bugs), radv draws it all.
+  is checked. lavapipe: gpu meshed skeletons vanish with the mask written (bugs.md), radv draws it all.
 - What isn't yet, in order (the user, 2026-11-26): viewport cameras (split screen, model_views), xr; then a
   colour per model: an `OutlineColor` on vox models, selection animates it (the mask's id picks it). Later: fog fade
   (fog gets its own rework first), terrain maybe, matching the outlines baked into block textures. Every vox model

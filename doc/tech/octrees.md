@@ -78,7 +78,7 @@ doc/engine/commands.md):
 - Octree work is about 8% of the cpu: `chunk_sides_system` 8.2% with `build_sides_dig` 3.4% inside it,
   `flood_light` 1.6%. Nothing else from the octrees was in the top 30 functions.
 - About 25% is flecs walking queries on 16 workers, the frames over 25ms are the gpu swap and merges
-  (doc/todo.md, Optimizations). So the octrees are not what limits flying today.
+  (doc/refactors.md, Optimizations). So the octrees are not what limits flying today.
 - Memory: 16 bytes a node, 128 a block of 8. A full depth 5 chunk (32^3) is 37449 nodes, ~600kb before `reduce`;
   terrain reduces well (uniform stone and air collapse), a noisy surface chunk doesn't.
 - A read is `depth` dependent loads (a cache miss each when cold). Systems that read every voxel of a tree
@@ -104,7 +104,7 @@ so they're research notes, not plans; each would need its own doc/plans doc and 
    General rule: `build_sides_dig` and the mesh builders already recurse; anything still
    calling `getv_T` per voxel in a loop should recurse or flatten. Find them: grep `getv_` inside triple loops.
 2. **Blocks of 8 from a pool.** One malloc per opened node today; a per thread pool of 128 byte blocks would cut
-   allocator time in generation and remove fragmentation (the heap grows ~22mb a game, todo "Engine"). Measure
+   allocator time in generation and remove fragmentation (the heap grows ~22mb a game, bugs.md). Measure
    malloc's share in generation first (`ZOX_SAMPLE_ALL`, look for `malloc` and `_int_malloc` leaves).
 3. **8 byte nodes.** A 32 bit child index into a per tree array instead of a pointer halves the memory and makes a
    tree one allocation (free is one call, a copy is a memcpy, the gpu layout for free: flatten.c is nearly this).
@@ -113,4 +113,4 @@ so they're research notes, not plans; each would need its own doc/plans doc and 
    (chunks3/sys/build_grid.c).
 
 For the user's larger draw distances the count of chunks matters more than a chunk's tree: see todo.md
-"Engine" for the 100k chunk stress test (event tags against a byte state).
+"Tests" for the 100k chunk stress test (event tags against a byte state).

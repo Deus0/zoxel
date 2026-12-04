@@ -216,6 +216,6 @@ void zox_tsts_lod_swap(ecs* world) {
     zox_tst_add("lod_refine_border", zox_tst_lod_refine_border_ready, zox_tst_lod_refine_border_check, 10);
     zox_tst_add("lod_coarsen", zox_tst_lod_coarsen_ready, zox_tst_lod_coarsen_check, 10);
     zox_tst_add("lod_swap", zox_tst_lod_swap_ready, zox_tst_lod_swap_check, 120);
-    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    // game flow, failing (doc/bugs.md, Game tests to reduce): a game test till its check has a minimal test
     zox_tst_set_game("lod_swap");
 }

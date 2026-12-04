@@ -100,7 +100,7 @@ src/
 gam/                the games (zoxel, zixel, zedit, zeland...) built on the engine
 bsh/                build, package and test scripts
 doc/                these docs: engine/ (how the engine works), tech/ (each module), gdd/ (game design),
-                    plans/, todo.md and done.md
+                    plans/, todo.md, bugs.md, refactors.md and done.md
 res/                resources (textures, models, sounds)
 ```
 
@@ -349,8 +349,9 @@ Tasks are tracked in plain markdown:
 
 | File | Holds |
 |---|---|
-| [todo.md](todo.md) | tasks to do, refactors in its own section |
-| [todo.md](todo.md#optimizations) | performance work |
+| [todo.md](todo.md) | new features to do, by module |
+| [bugs.md](bugs.md) | bugs, failing and flaky tests, play test findings |
+| [refactors.md](refactors.md) | code to restructure, cleanup and performance work |
 | [todo.md](todo.md#future) | bigger ideas for later |
 | [gdd.md](gdd.md#goals) / [todo.md](todo.md#new) | bigger features and new modules |
 | [done.md](done.md) | finished work: move items here, marked `-x`, with a line on the cause and fix |

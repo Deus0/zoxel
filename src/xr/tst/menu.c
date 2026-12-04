@@ -323,7 +323,7 @@ void zox_tst_xr_play_check(ecs* world) {
 
 void zox_tsts_xr_play(ecs* world) {
     zox_tst_add("xr_play", zox_tst_xr_play_ready, zox_tst_xr_play_check, 120);
-    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    // game flow, failing (doc/bugs.md, Game tests to reduce): a game test till its check has a minimal test
     zox_tst_set_game("xr_play");
     zox_tst_set_setup("xr_play", zox_tst_xr_sim_setup, 1);
 }

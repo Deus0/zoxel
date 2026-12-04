@@ -4,7 +4,7 @@ in vec3 world_position;
 const float GLOW = 3.0;   // a vertex's glow (its colour's alpha, doc/plans/hdr.md), not lit: up to this much past white
 uniform float brightness;
 uniform float alpha;
-uniform vec3 lit_sun_direction; // normalized, towards the sun (its own, till it reads the realm's sun: doc/todo.md)
+uniform vec3 lit_sun_direction; // normalized, towards the sun (its own, till it reads the realm's sun: doc/refactors.md)
 uniform vec3 sun_light;
 uniform vec3 ambient_light;
 #ifdef zox_outlines

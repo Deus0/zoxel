@@ -85,7 +85,7 @@ void zox_systems_controllers3(ecs *world) {
         [in] players.PlayerState,
         [none] players.Player
     );
-    // third person (F2, the right stick pushed): off till it's fixed (doc/todo.md)
+    // third person (F2, the right stick pushed): off till it's fixed (doc/bugs.md)
 #ifdef zox_third_person_toggle
     zox_system_1(
         player_toggle_camera_system,

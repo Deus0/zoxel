@@ -149,7 +149,7 @@ void zox_tst_gpu_restore_game_check(ecs* world) {
         zox_tst_grg_drawing_after, zox_tst_grg_drawing_before);
     zox_log("[tst] [metric] the picture's average colour changed [%.1f] by the restore", zox_tst_grg_changed);
     zox_tst_check(zox_tst_grg_changed <= 5, "restored, the picture's average colour changed [%.1f]", zox_tst_grg_changed);
-    // ones it had before are another bug (doc/todo.md), not the restore's
+    // ones it had before are another bug (doc/bugs.md), not the restore's
     zox_tst_check(!(zox_tst_grg_errors & ~zox_tst_grg_errors_before), "opengl errors after restoring, bits [%x] (%x before), bit n is code 0x500 + n",
         zox_tst_grg_errors, zox_tst_grg_errors_before);
 }

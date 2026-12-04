@@ -114,6 +114,6 @@ void zox_tst_place_hit_check(ecs* world) {
 
 void zox_tsts_place_hit(ecs* world) {
     zox_tst_add("place_hit", zox_tst_place_hit_ready, zox_tst_place_hit_check, 60);
-    // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
+    // game flow, failing (doc/bugs.md, Game tests to reduce): a game test till its check has a minimal test
     zox_tst_set_game("place_hit");
 }

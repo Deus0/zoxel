@@ -1,6 +1,6 @@
 # Test Results
 
-The latest test times, by module, to compare against (todo.md: optimize and reduce test times). Each run alone
+The latest test times, by module, to compare against (refactors.md: optimize and reduce test times). Each run alone
 (`bash bsh/tst.sh <name> --nobuild`, debug build, llvmpipe, deusmini), nothing else running. Times from
 `tst/<name>.log`: boot is start to `[tst] running` (~0.3s for every test), own is from there to the result.
 
@@ -73,7 +73,7 @@ Regression checks: `chunk_mesh_commit` passes 28 checks and `stream_seams_atomic
 ## Every realm (2026-11-24)
 Realm generation takes ~3.5s in a debug build, ~3s of it wave function collapse (the 4 chook and 4 pengu critter
 models, one after another in an observer on the main thread, models/eve/wfc.c): every test with a game or the void
-pays it. wfc.c is built -O2 in debug builds too now (3.2s to 2.6s); on threads it'd be a fraction (asked, todo.md).
+pays it. wfc.c is built -O2 in debug builds too now (3.2s to 2.6s); on threads it'd be a fraction (asked, bugs.md).
 
 ## Meshing speed, perf_meshing (2026-11-25)
 The cpu meshers on the same voxels every run (src/chunks/chunks3/tst/perf_meshing.c): ms a mesh, the fastest of 5
