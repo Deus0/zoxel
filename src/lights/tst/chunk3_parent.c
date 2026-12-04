@@ -13,6 +13,7 @@ byte (*zox_tst_chunks_depth)(int3 position) = NULL;
 entity zox_tst_chunks_parent = 0;
 int zox_tst_chunks_frames = 0;
 int zox_tst_chunks_y_min = -1;
+int zox_tst_chunks_y_max = 1;
 
 // chunks still busy: generating, building sides, swapping lods, lights flooding, or a mesh not yet built and lit
 //  (cpu: BuildMesh, its lights BuildMeshColors, upload MeshDirty; gpu: those, and its count not back)
@@ -110,7 +111,7 @@ entity zox_tst_chunk3_parent_ready(ecs* world) {
     if (!zox_tst_chunks_parent) {
         zox_tst_chunks_parent = spawn_chunk3_parent_textured(world, prefab_chunk3_parent, zox_tst_chunks_realm,
             zox_tst_chunks_realm, zox_get_link(world, zox_tst_chunks_realm, Tilemap), terrain_depth, 0.5f);
-        for (int x = -1; x <= 1; x++) for (int y = zox_tst_chunks_y_min; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+        for (int x = -1; x <= 1; x++) for (int y = zox_tst_chunks_y_min; y <= zox_tst_chunks_y_max; y++) for (int z = -1; z <= 1; z++) {
             const int3 position = { x, y, z };
             const entity chunk = spawn_chunk3_parent_chunk(world, prefab_chunk_lit, zox_tst_chunks_parent, position,
                 zox_tst_chunks_depth ? zox_tst_chunks_depth(position) : terrain_depth);

@@ -29,6 +29,9 @@ typedef struct {
 ui_render_queue zox_ui_render_queue[max_layers2D];
 entity shader_matrixui = 0;
 entity material_matrixui = 0;
+#ifdef zox_tests
+uint zox_tst_ui_render_passes = 0;
+#endif
 
 static inline void clear_ui_layers() {
     for (int i = 0; i < max_layers2D; i++) {
@@ -178,6 +181,9 @@ void render_uis(ecs* world, ui_render_queue* uis, int2 viewport_position, int2 v
         zox_gpu_disable_depth_test();
         zox_gpu_set_depth_mask(1);
     }
+#ifdef zox_tests
+    zox_tst_ui_render_passes++;
+#endif
 }
 
 // NOTE: Collects our Render Queue for UIs

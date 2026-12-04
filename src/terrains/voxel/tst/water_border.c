@@ -107,9 +107,6 @@ byte zox_tst_water_border_ready(ecs* world) {
         zox_tst_wborder_frames = 0;
         return 0;
     }
-    if (zox_tst_wborder_frames < 10) {
-        return 0;
-    }
     // late: the chunks past the pool's end (x 2) come now, as streaming brings them: their part of the pool generated
     //  into their voxels (no edit), then lit, as a generated chunk is
     if (zox_tst_wb_case == zox_tst_wb_late && zox_tst_wborder_stage == 1) {
@@ -220,6 +217,7 @@ static void zox_tst_wb_lod_setup() {
     zox_tst_wb_case = zox_tst_wb_lod;
     zox_tst_chunks_depth = zox_tst_wb_lod_depth;
     zox_tst_chunks_y_min = 0;
+    zox_tst_chunks_y_max = 0;
 }
 
 static void zox_tst_wb_flow_setup() {

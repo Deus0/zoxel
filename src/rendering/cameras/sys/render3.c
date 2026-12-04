@@ -1,6 +1,9 @@
 #if defined(zox_tests) && defined(zox_opengl) && defined(zox_windows)
 static void (*test_camera_depth)(entity, const char*, float4x4, float3, float2, float2);
 #endif
+#ifdef zox_tests
+uint zox_tst_camera_render_passes = 0;
+#endif
 
 // NOTE: NO need to time as it runs systems inside it
 void camera_render3_system(iter* it) {
@@ -111,6 +114,9 @@ void camera_render3_system(iter* it) {
                 zox_gpu_fbo_mips(fbo);  // its view's mips for bloom (vulkan made them as its pass ended)
             }
         }
+#ifdef zox_tests
+        zox_tst_camera_render_passes++;
+#endif
     }
     render_underwater = 0;
     render_outlines = 0;

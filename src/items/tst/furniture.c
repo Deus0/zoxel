@@ -1,12 +1,11 @@
 // tst: furniture_place, a bed and a door placed in the world are bigger than a block (doc/plans/multi_block_vox.md)
-//  - places a flower, a bed and a door in the player's chunk, 4 voxels apart, in air it clears for them at the player's
-//    feet (x 2 to 11, two high, z 8): set, not searched for, a world without such air there stalled it (ci)
+//  - places a flower, a bed and a door 4 voxels apart in the all-air chunk fixture (no player), the same block-vox
+//    spawn path as a placed world block
 //  - each spawns one block vox at its voxel; the bed's and door's sit half a block further along every axis than a
 //      one block model would (their cube's corner at the base voxel's), and draw a mesh two blocks long or tall
 //      starting at the base voxel's corner, at a block's detail (their render depth a depth past the chunk's)
 //  - run: bash bsh/tst.sh furniture_place
 byte zox_tst_fplace_stage = 0;
-double zox_tst_fplace_time = 0;
 entity zox_tst_fplace_chunk = 0;
 byte3 zox_tst_fplace_at;
 
@@ -27,35 +26,16 @@ static inline entity zox_tst_fplace_block(ecs* world, entity realm, entity tag) 
 }
 
 byte zox_tst_furniture_place_ready(ecs* world) {
-    if (!zox_tst_player_spawn_ready(world)) {
+    const entity chunk = zox_tst_streamed_air_chunk(world);
+    if (!chunk) {
         return 0;
     }
-    const entity character = zox_tst_player_character(world);
-    const entity terrain = zox_get_link(world, character, TerrainLink);
-    const entity realm = zox_get_link(world, character, RealmLink);
+    const entity realm = zox_tst_world_realm;
     zox_tst_progress(zox_tst_fplace_stage);
     if (zox_tst_fplace_stage == 0) {
-        zox_tst_waiting = "the player's chunk's block voxes";
-        const byte depth = zox_getv(terrain, NodeDepth);
-        const int length = octree_size(depth);
-        const float scale = zox_getv(terrain, BlockScale);
-        const float3 feet = zox_getv(character, Position3D);
-        const int3 chunk_position = real_position_to_chunk_position(feet, length, scale);
-        const entity chunk = int3_hashmap_get(zox_get(terrain, ChunkLinks)->value, chunk_position);
-        if (!zox_valid(chunk) || !zox_has(chunk, VoxelNodeQueue) || !zox_has(chunk, BlocksSpawned)) {
-            return 0;
-        }
-        // its row at the player's feet (two high, under the chunk's top), cleared to air but where the three go
-        int y = (int) floorf(feet.y / scale) - chunk_position.y * length;
-        y = y < 1 ? 1 : y > length - 3 ? length - 3 : y;
-        zox_tst_fplace_at = (byte3) { 2, y, 8 };
+        zox_tst_waiting = "three blocks placed in the all-air chunk";
+        zox_tst_fplace_at = (byte3) { 2, 6, 8 };
         VoxelNodeQueue* queue = zox_getm(chunk, VoxelNodeQueue);
-        for (int x = 2; x <= 11; x++) for (int h = 0; h < 2; h++) {
-            if (!h && (x - 2) % 4 == 0 && x <= 10) {
-                continue;
-            }
-            a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = 0, .position = (byte3) { x, y + h, 8 } });
-        }
         const entity blocks[3] = { zox_tst_fplace_block(world, realm, zox_id(BlockFlower)), zox_tst_fplace_block(world, realm, zox_id(BlockBed)),
             zox_tst_fplace_block(world, realm, zox_id(BlockDoor)) };
         for (byte i = 0; i < 3; i++) {
@@ -63,35 +43,18 @@ byte zox_tst_furniture_place_ready(ecs* world) {
             if (!zox_valid(blocks[i])) {
                 return 1;
             }
-            a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = zox_getv(blocks[i], BlockIndex), .position = (byte3) { 2 + i * 4, y, 8 } });
+            a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = zox_getv(blocks[i], BlockIndex), .position = { 2 + i * 4, 6, 8 } });
         }
         zox_tst_fplace_chunk = chunk;
         zox_tst_fplace_stage = 1;
-        zox_tst_fplace_time = zox_current_time;
         return 0;
     }
     zox_tst_waiting = "the bed's and door's block voxes and their meshes";
-    // (their lod meshes build when first shown, slowly in software: progress by the second, up to a minute)
-    zox_tst_progress(1000 + (int) (zox_current_time - zox_tst_fplace_time));
-    if (zox_current_time - zox_tst_fplace_time < 1) {
-        return 0;
-    }
     for (byte i = 0; i < 3; i++) {
         const byte3 at = { zox_tst_fplace_at.x + i * 4, zox_tst_fplace_at.y, zox_tst_fplace_at.z };
-        const entity vode = zox_tst_fplace_vode(world, zox_tst_fplace_chunk, at);
+        const entity vode = zox_tst_fplace_vode(world, chunk, at);
         const entity mesh = zox_valid(vode) ? zox_get_link(world, vode, InstanceLink) : 0;
         if (!zox_valid(mesh) || !zox_has(mesh, MeshVertices) || !zox_get(mesh, MeshVertices)->length) {
-            if (zox_current_time - zox_tst_fplace_time > 60) {
-                zox_log("[tst] model [%i]: voxel [%i] block vox [%s] render depth [%i] mesh [%s] vertices [%i]", i,
-                    getv_VoxelNode(zox_get(zox_tst_fplace_chunk, VoxelNode), zox_getv(zox_tst_fplace_chunk, NodeDepth), at),
-                    zox_valid(vode) ? zox_getn(vode) : "none", zox_valid(vode) ? zox_getv(vode, RenderDepth) : -1,
-                    zox_valid(mesh) ? zox_getn(mesh) : "none", zox_valid(mesh) && zox_has(mesh, MeshVertices) ? zox_get(mesh, MeshVertices)->length : -1);
-                const entity c = zox_tst_fplace_chunk;
-                zox_log("[tst] chunk [%s] depth [%i] blocks spawned [%i] render disabled [%i] distance [%i] edited [%i] at y [%i]", zox_getn(c),
-                    zox_getv(c, NodeDepth), zox_has(c, BlocksSpawned), zox_getv(c, RenderDisabled), zox_getv(c, RenderDistance), zox_has(c, Edited),
-                    zox_tst_fplace_at.y);
-                return 1;
-            }
             return 0;
         }
     }
@@ -104,8 +67,7 @@ void zox_tst_furniture_place_check(ecs* world) {
     if (zox_tst_fplace_stage != 2) {
         return;
     }
-    const entity character = zox_tst_player_character(world);
-    const float block = zox_getv(zox_get_link(world, character, TerrainLink), BlockScale);
+    const float block = zox_getv(zox_tst_world_terrain, BlockScale);
     const entity chunk = zox_tst_fplace_chunk;
     const byte chunk_depth = zox_has(chunk, RenderDepth) ? zox_getv(chunk, RenderDepth) : 0;
     float3 positions[3];
@@ -123,7 +85,7 @@ void zox_tst_furniture_place_check(ecs* world) {
         positions[i] = zox_getv(vode, Position3D);
         const float3 p = positions[i];
         const byte depth = zox_getv(vode, RenderDepth);
-        const entity block_entity = zox_tst_fplace_block(world, zox_get_link(world, character, RealmLink),
+        const entity block_entity = zox_tst_fplace_block(world, zox_tst_world_realm,
             i == 0 ? zox_id(BlockFlower) : i == 1 ? zox_id(BlockBed) : zox_id(BlockDoor));
         const entity model = zox_valid(block_entity) ? zox_get_link(world, block_entity, ModelLink) : 0;
         zox_log("[tst] [metric] %s at [%.3f %.3f %.3f] render depth [%i] (chunk [%i], model max [%i]) mesh [%.3f %.3f %.3f] to [%.3f %.3f %.3f] in blocks", i == 0 ? "flower" :
@@ -150,5 +112,6 @@ void zox_tst_furniture_place_check(ecs* world) {
 }
 
 void zox_tsts_furniture(ecs* world) {
-    zox_tst_add("furniture_place", zox_tst_furniture_place_ready, zox_tst_furniture_place_check, 120);
+    zox_tst_add("furniture_place", zox_tst_furniture_place_ready, zox_tst_furniture_place_check, 60);
+    zox_tst_set_setup("furniture_place", NULL, 1);
 }

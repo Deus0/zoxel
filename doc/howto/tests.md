@@ -40,8 +40,9 @@ there on its own.
   (`src/terrains/voxel/tst/light_helpers.c`) read actual CPU vertices/colors or GPU buffers, with corners and sky/block
   light in the same form. Upload can leave zero-length CPU arrays or remove those components; that is not a blank mesh or
   a light flash. Include `light_helpers.c` before the test that uses them rather than adding another mesh traversal.
-- **Trim unused chunk layers**: the chunk-parent fixture defaults to 27 chunks (`zox_tst_chunks_y_min = -1`). Set it to
-  `0` before the fixture spawns when the test needs only the middle and top layers; it builds 18 and caps the bottom.
+- **Trim unused chunk layers**: the chunk-parent fixture defaults to 27 chunks (`zox_tst_chunks_y_min = -1`,
+  `zox_tst_chunks_y_max = 1`). Set both bounds before the fixture spawns: `0` and `1` builds the middle and top 18;
+  `0` and `0` builds only the middle 9. The top and bottom bounds get their sky and beam caps.
 
 ## Reports and isolated runs
 

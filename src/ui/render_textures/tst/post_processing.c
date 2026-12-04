@@ -1,5 +1,7 @@
 // tst: PostProcessing switches the live screen between its render texture and direct camera drawing, then back.
 // The raw variant boots without post processing, so enabling it has to make everything the boot path would have made.
+extern uint zox_tst_camera_render_passes;
+extern uint zox_tst_ui_render_passes;
 byte zox_tst_pp_stage = 0;
 int zox_tst_pp_frames = 0;
 byte zox_tst_pp_initial = 1;
@@ -10,6 +12,8 @@ int zox_tst_pp_fbos = 0;
 int zox_tst_pp_rbos = 0;
 guint zox_tst_pp_fbo = 0;
 guint zox_tst_pp_rbo = 0;
+uint zox_tst_pp_pass = 0;
+uint zox_tst_pp_ui_pass = 0;
 const char* zox_tst_pp_files[3] = { "before.ppm", "after.ppm", "restored.ppm" };
 
 static entity zox_tst_pp_find_setting(ecs* world) {
@@ -59,6 +63,11 @@ byte zox_tst_post_processing_ready(ecs* world) {
     if (zox_screenshot_request[0]) {
         return 0;
     }
+    if (!(zox_tst_pp_stage % 2) &&
+        (zox_tst_camera_render_passes <= zox_tst_pp_pass || zox_tst_ui_render_passes <= zox_tst_pp_ui_pass)) {
+        zox_tst_waiting = "a render pass in this path";
+        return 0;
+    }
     if (zox_tst_pp_stage == 0) {
         zox_tst_waiting = "the initial render path";
         zox_tst_pp_camera = main_cameras[0];
@@ -92,6 +101,8 @@ byte zox_tst_post_processing_ready(ecs* world) {
             zox_tst_path(zox_tst_pp_files[zox_tst_pp_stage / 2]));
     } else {
         const byte value = zox_tst_pp_stage == 1 ? !zox_tst_pp_initial : zox_tst_pp_initial;
+        zox_tst_pp_pass = zox_tst_camera_render_passes;
+        zox_tst_pp_ui_pass = zox_tst_ui_render_passes;
         zox_tst_check(zox_tst_pp_change(world, value), "the PostProcessing setting couldn't be changed");
     }
     zox_tst_pp_stage++;
