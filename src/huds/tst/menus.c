@@ -93,9 +93,6 @@ byte zox_tst_menu_flow_ready(ecs* world) {
         return 0;
     }
     zox_tst_menus_frames++;
-    if (zox_tst_menus_frames < zox_tst_menus_settle_frames) {
-        return 0;
-    }
     const entity main_menu = zox_tst_menu(world, canvas, zox_id(MenuMain));
     const entity options = zox_tst_menu(world, canvas, zox_id(MenuOptions));
     const entity new_realm = zox_tst_menu(world, canvas, zox_id(MenuNewRealm));
@@ -109,7 +106,7 @@ byte zox_tst_menu_flow_ready(ecs* world) {
     switch (zox_tst_menus_stage) {
         case 0:
             zox_tst_waiting = "the main menu";
-            if (!zox_tst_main_menu(world, player, canvas)) {
+            if (!zox_tst_main_menu(world, player, canvas) || menus != 1 || lock != 0) {
                 return 0;
             }
             zox_tst_check(menus == 1, "main menu: [%i] menus open, expected 1", menus);
@@ -120,7 +117,7 @@ byte zox_tst_menu_flow_ready(ecs* world) {
             break;
         case 1:
             zox_tst_waiting = "the options menu";
-            if (!options) {
+            if (!options || main_menu || menus != 1) {
                 return 0;
             }
             zox_tst_check(!main_menu, "options: main menu wasn't closed");
@@ -131,7 +128,7 @@ byte zox_tst_menu_flow_ready(ecs* world) {
             break;
         case 2:
             zox_tst_waiting = "the main menu, back from options";
-            if (!main_menu) {
+            if (!main_menu || options || menus != 1) {
                 return 0;
             }
             zox_tst_check(!options, "back: options menu wasn't closed");
@@ -142,7 +139,7 @@ byte zox_tst_menu_flow_ready(ecs* world) {
             break;
         case 3:
             zox_tst_waiting = "the new realm menu";
-            if (!new_realm) {
+            if (!new_realm || main_menu || menus != 1) {
                 return 0;
             }
             zox_tst_check(!main_menu, "new game: main menu wasn't closed");
@@ -176,7 +173,7 @@ byte zox_tst_menu_flow_ready(ecs* world) {
             break;
         case 4:
             zox_tst_waiting = "the game to start playing";
-            if (!playing) {
+            if (!playing || menus != 0 || lock != 1) {
                 return 0;
             }
             // its realm.txt has the typed name and its seed
@@ -195,6 +192,9 @@ byte zox_tst_menu_flow_ready(ecs* world) {
         case 5:
             // settled in game, the player state has caught up with the game state
             zox_tst_waiting = "the game to settle";
+            if (!playing || menus != 0 || lock != 1) {
+                return 0;
+            }
             zox_tst_check(menus == 0, "playing: [%i] menus open, expected none", menus);
             zox_tst_check(lock == 1, "playing: mouse lock is [%i], expected locked", lock);
             zox_log("[tst] pausing");
@@ -202,7 +202,7 @@ byte zox_tst_menu_flow_ready(ecs* world) {
             break;
         case 6:
             zox_tst_waiting = "the pause menu";
-            if (!paused) {
+            if (!paused || state != zox_game_state_paused || menus != 1 || lock != 0) {
                 return 0;
             }
             zox_tst_check(state == zox_game_state_paused, "paused: game state is [%i], expected paused", state);
@@ -214,12 +214,15 @@ byte zox_tst_menu_flow_ready(ecs* world) {
             break;
         case 7:
             zox_tst_waiting = "the game to resume";
-            if (!playing || paused) {
+            if (!playing || paused || menus != 0 || lock != 1) {
                 return 0;
             }
             break;
         case 8:
             zox_tst_waiting = "the game and its canvas fade to settle after resuming";
+            if (menus != 0 || zox_tst_menu(world, canvas, zox_id(Taskbar)) || lock != 1) {
+                return 0;
+            }
             zox_tst_check(menus == 0, "resumed: [%i] menus open, expected none", menus);
             zox_tst_check(!zox_tst_menu(world, canvas, zox_id(Taskbar)), "resumed: taskbar wasn't closed");
             zox_tst_check(lock == 1, "resumed: mouse lock is [%i], expected locked", lock);
@@ -237,7 +240,7 @@ byte zox_tst_menu_flow_ready(ecs* world) {
             break;
         case 9:
             zox_tst_waiting = "the pause menu, again";
-            if (!paused) {
+            if (!paused || state != zox_game_state_paused || menus != 1 || lock != 0) {
                 return 0;
             }
             if (!zox_tst_menus_click(world, player, paused, &button_event_end_game, "end game")) {
@@ -246,7 +249,7 @@ byte zox_tst_menu_flow_ready(ecs* world) {
             break;
         case 10:
             zox_tst_waiting = "the main menu, after ending the game";
-            if (!main_menu) {
+            if (!main_menu || paused || menus != 1 || lock != 0 || state != zox_game_none) {
                 return 0;
             }
             zox_tst_check(!paused, "ended: pause menu wasn't closed");
@@ -260,6 +263,10 @@ byte zox_tst_menu_flow_ready(ecs* world) {
                 const entity camera = zox_get_link(world, player, CameraLink);
                 const float3 camera_position = zox_valid(camera) ? zox_getv(camera, Position3D) : float3_zero;
                 const float3 offset = float3_sub(camera_position, main_menu_camera_position);
+                if (!zox_valid(camera) || zox_valid(zox_get_parent(world, camera)) ||
+                    fabsf(offset.x) + fabsf(offset.y) + fabsf(offset.z) >= 0.01f) {
+                    return 0;
+                }
                 zox_tst_check(zox_valid(camera) && !zox_valid(zox_get_parent(world, camera)), "ended: the camera is still parented");
                 zox_tst_check(fabsf(offset.x) + fabsf(offset.y) + fabsf(offset.z) < 0.01f,
                     "ended: the camera is at [%.2fx%.2fx%.2f], not back at the main menu's spot",
@@ -277,7 +284,7 @@ byte zox_tst_menu_flow_ready(ecs* world) {
             break;
         case 11:
             zox_tst_waiting = "the new realm menu, again";
-            if (!new_realm) {
+            if (!new_realm || main_menu || menus != 1) {
                 return 0;
             }
             if (!zox_tst_menus_click(world, player, new_realm, &on_confirmed_new_realm, "enter realm, again")) {
@@ -286,12 +293,15 @@ byte zox_tst_menu_flow_ready(ecs* world) {
             break;
         case 12:
             zox_tst_waiting = "the second game to start playing";
-            if (!playing) {
+            if (!playing || menus != 0 || lock != 1) {
                 return 0;
             }
             break;
         default:
             zox_tst_waiting = "the second game to settle";
+            if (!playing || menus != 0 || lock != 1) {
+                return 0;
+            }
             zox_tst_check(menus == 0, "second game: [%i] menus open, expected none", menus);
             zox_tst_check(lock == 1, "second game: mouse lock is [%i], expected locked", lock);
             return 1;

@@ -163,6 +163,11 @@ static inline entity zox_tst_navinv_target_window(ecs* world) {
     return zox_valid(target) ? zox_get_parent_by_id(world, target, zox_id(Window)) : 0;
 }
 
+static inline byte zox_tst_navinv_closed(ecs* world, entity window) {
+    return !zox_valid(window) || zox_has(window, UIClosing) ||
+        (zox_has(window, RenderDisabled) && zox_getv(window, RenderDisabled));
+}
+
 byte zox_tst_navigator_inventory_ready(ecs* world) {
     if (zox_tst_nav2_stage == 0) {
         if (!zox_tst_player_spawn_ready(world)) {
@@ -292,6 +297,14 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
                     zox_tst_pad_stick = at >= 2 && at < 8 ? (float2) { -1, 0 } : float2_zero;
                 }
                 if (at == 25) {
+                    const entity icon = zox_getv(zox_tst_pad, Target);
+                    const entity tooltip = zox_get_child_by_id(world, canvas, zox_id(Tooltip));
+                    const entity slot = zox_valid(icon) ? zox_get_link(world, icon, SlotLink) : 0;
+                    if (zox_valid(icon) && zox_has(icon, Tooltipper) && zox_valid(tooltip) && zox_valid(slot) &&
+                        zox_is_linked_any(world, slot, DataLink) && !zox_get(tooltip, TextData)->length) {
+                        zox_tst_nav2_frames--;
+                        return 0;
+                    }
                     zox_tst_navinv_moves++;
                     zox_tst_navinv_tip(world, canvas);
                 }
@@ -367,7 +380,7 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
             }
             zox_tst_pad_held[zox_btn_y] = f >= 20 && f < 24;
             if (f > 60 && zox_getv(player, PlayerState) == zox_player_state_playing) {
-                zox_tst_navinv_resumed = !zox_valid(zox_tst_navinv_open) &&
+                zox_tst_navinv_resumed = zox_tst_navinv_closed(world, zox_tst_navinv_open) &&
                     zox_valid(zox_get_child_by_id(world, canvas, zox_id(MenuActions)));
                 zox_tst_nav2_next();
             }
@@ -407,7 +420,7 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
         case 11:
             zox_tst_waiting = "its open ui closed on death";
             if (zox_valid(zox_get_child_by_id(world, canvas, zox_id(RespawnUI)))) {
-                zox_tst_navinv_death = !zox_valid(zox_tst_navinv_open);
+                zox_tst_navinv_death = zox_tst_navinv_closed(world, zox_tst_navinv_open);
                 return f > 5;
             }
             return f > 600;
