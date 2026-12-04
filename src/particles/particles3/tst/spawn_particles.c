@@ -30,8 +30,9 @@ byte zox_tst_spawn_particles_ready(ecs* world) {
     zox_tst_spawn_particles_frames++;
     if (zox_tst_spawn_particles_stage == 1) {
         // the camera settled, the emitters streaming a while
-        zox_tst_waiting = "the camera to settle";
-        if (zox_tst_spawn_particles_frames < 30) {
+        zox_tst_waiting = "the camera and particles to settle";
+        const entity camera = zox_get_link(world, dbg_player, CameraLink);
+        if (!zox_valid(camera) || zox_has(camera, Initialize) || zox_has(camera, PreInitialize) || !zox_count_types(Particle3D)) {
             return 0;
         }
         const char* env = getenv("zox_tst_gif_fps");
@@ -53,6 +54,10 @@ byte zox_tst_spawn_particles_ready(ecs* world) {
     }
     zox_tst_waiting = "the screenshot";
     return !zox_screenshot_request[0];
+}
+
+void zox_tst_spawn_particles_setup() {
+    zox_tst_level_setup();
 }
 
 void zox_tst_spawn_particles_check(ecs* world) {

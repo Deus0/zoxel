@@ -13,6 +13,7 @@ int zox_tst_hide_bars = 0;
 byte zox_tst_hide_panel = 0;        // the panel hid (it shouldn't)
 int zox_tst_hide_height_idle = 0, zox_tst_hide_height_hurt = 0, zox_tst_hide_bar_height = 0;    // the panel's, fitting its shown bars
 byte zox_tst_hide_soul = 0;         // the soul (level) bar still shown
+int zox_tst_hide_health_settled = 0;
 
 static inline entity zox_tst_statbars(ecs* world) {
     const entity canvas = zox_get_link(world, dbg_player, CanvasLink);
@@ -104,10 +105,13 @@ byte zox_tst_statbars_hide_ready(ecs* world) {
         return zox_current_time - zox_tst_hide_time > statbars_hide_time + 10;
     }
     zox_tst_waiting = "the health bar to show";
-    if (zox_current_time - zox_tst_hide_time < 1) {
+    const byte shown = zox_valid(health) && !zox_has(health, AutoHidden) && hidden == zox_tst_hide_bars - 1 &&
+        fabsf(zox_getv(health, LocalScale1) - 1) < 0.01f;
+    zox_tst_hide_health_settled = shown ? zox_tst_hide_health_settled + 1 : 0;
+    if (zox_tst_hide_health_settled < 3) {
         return 0;
     }
-    zox_tst_hide_health = zox_valid(health) && !zox_has(health, AutoHidden) ? zox_getv(health, LocalScale1) : 0;
+    zox_tst_hide_health = zox_getv(health, LocalScale1);
     zox_tst_hide_others = hidden;
     zox_tst_hide_height_hurt = zox_getv(zox_get_child_by_id(world, panel, zox_id(WindowBody)), LayoutSize).y;
     zox_tst_hide_soul = zox_tst_hide_soul_shown(world, panel);

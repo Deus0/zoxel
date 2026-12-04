@@ -61,7 +61,7 @@ byte zox_tst_sky_clouds_ready(ecs* world) {
             zox_tst_cloud_start = zox_getv(zox_tst_cloud, Position3D);
             zox_tst_clouds_time = zox_current_time;
         }
-        if (zox_current_time - zox_tst_clouds_time < 3) {
+        if (float3_distance(zox_getv(zox_tst_cloud, Position3D), zox_tst_cloud_start) <= 1) {
             return 0;
         }
         snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("sky_clouds.ppm"));
@@ -134,4 +134,5 @@ void zox_tst_sky_clouds_check(ecs* world) {
 
 void zox_tsts_clouds(ecs* world) {
     zox_tst_add("sky_clouds", zox_tst_sky_clouds_ready, zox_tst_sky_clouds_check, 120);
+    zox_tst_set_setup("sky_clouds", zox_tst_level_setup, 0);
 }

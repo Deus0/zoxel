@@ -41,7 +41,7 @@ static const zox_tst_window_resize_drag zox_tst_window_resize_drags[] = {
 };
 
 // the mouse drags the right side handle 40 to the right: hover (it lights up), press, move, release
-//  - returns 1 when done, 0 to step on, and waits by returning 2
+//  - returns 1 when done, 0 to step on, 2 to wait, and 3 to release and hover again
 static byte zox_tst_window_resize_mouse_step(ecs* world, entity canvas, entity window, entity* handle, int2* before,
     int2* point, int phase)
 {
@@ -55,8 +55,9 @@ static byte zox_tst_window_resize_mouse_step(ecs* world, entity canvas, entity w
             zox_tst_mouse(*point, 0);
             return 0;
         case 1:
-            zox_tst_waiting = "the mouse to hover the right side handle";
-            if (zox_tst_mouse_target(world, dbg_player) != *handle) {
+            zox_tst_waiting = "the mouse to hover an enabled right side handle in mouse mode";
+            if (zox_tst_mouse_target(world, dbg_player) != *handle || !zox_has(*handle, Dragable) ||
+                zox_getv(dbg_player, DeviceMode) != zox_device_mode_keyboardmouse) {
                 return 2;
             }
             zox_tst_waiting = "the hovered resize handle to light up";
@@ -67,12 +68,17 @@ static byte zox_tst_window_resize_mouse_step(ecs* world, entity canvas, entity w
             zox_tst_mouse(*point, 1);
             return 0;
         case 2:
-            zox_tst_waiting = "the right side handle to start dragging";
-            if (!zox_getv(*handle, DraggableState)) {
-                return 2;
+            zox_tst_waiting = "the right side handle to be grabbed by the player";
+            zox_tst_mouse(*point, 1);
+            if (zox_getv(*handle, DraggableState) && zox_get_link(world, *handle, DraggerLink) == dbg_player) {
+                zox_tst_mouse(int2_add(*point, (int2) { 40, 0 }), 1);
+                return 0;
             }
-            zox_tst_mouse(int2_add(*point, (int2) { 40, 0 }), 1);
-            return 0;
+            if (zox_tst_mouse_target(world, dbg_player) != *handle) {
+                zox_tst_mouse(*point, 0);
+                return 3;
+            }
+            return 2;
         case 3:
             zox_tst_waiting = "the mouse drag to resize the window";
             if (zox_getv(window, LayoutSize).x == before->x) {
@@ -118,7 +124,11 @@ static byte zox_tst_window_resize_ready(ecs* world) {
     if (drag >= drags) {
         const byte done = zox_tst_window_resize_mouse_step(world, canvas, window, &handle, &before, &point,
             step - 2 - drags * 2);
-        step += !done;
+        if (done == 3) {
+            step -= 2;
+        } else {
+            step += !done;
+        }
         return done == 1;
     }
     const zox_tst_window_resize_drag d = zox_tst_window_resize_drags[drag];

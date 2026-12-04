@@ -14,6 +14,10 @@ float3 zox_tst_sea_spot;
 byte zox_tst_sea_found = 0;
 entity zox_tst_sea_camera = 0;
 
+void zox_tst_sea_level_setup() {
+    terrain_lod_far = 1;
+    render_distance_y = 1;
+}
 
 // the nearest open water to the origin, from the terrain's heights: the spot and 4 blocks round it under the sea (so it
 //  fills a view), no town there; its position a block over the sea
@@ -47,6 +51,8 @@ byte zox_tst_sea_level_ready(ecs* world) {
         return 0;
     }
     const float scale = zox_getv(terrain, BlockScale);
+    terrain_lod_far = 1;
+    render_distance_y = 1;
     const int sea = terrain_sea_height * render_distance_y;
     if (!zox_tst_sea_begin) {
         zox_tst_sea_begin = zox_current_time;

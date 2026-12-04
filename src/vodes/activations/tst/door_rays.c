@@ -1,6 +1,6 @@
 // tst: door_rays, rays at a door find that door, not its neighbour or nothing (block_activate_system's ray)
 //  - two doors side by side (the second a block along x), in a game near its player (block voxes spawn only then): 4
-//    blocks along x from it, out of the rays' way (rays hit characters: one stood in, it found nothing on ci)
+//    blocks along x from it, out of the rays' way; streamed npcs off (one stood in a lower ray, it found nothing on ci)
 //  - rays at the first's face from in front (-z) and behind (+z), across it (a tenth, the middle, nine tenths) at
 //    its base's and its top's height: each finds the first door's base (multi_block_base_at), closed; open, the same
 //    rays moved onto its panel along its block's side
@@ -156,6 +156,11 @@ void zox_tst_door_rays_check(ecs* world) {
     }
 }
 
+void zox_tst_door_rays_setup() {
+    disable_npcs = 1;
+}
+
 void zox_tsts_door_rays(ecs* world) {
     zox_tst_add("door_rays", zox_tst_door_rays_ready, zox_tst_door_rays_check, 120);
+    zox_tst_set_setup("door_rays", zox_tst_door_rays_setup, 0);
 }

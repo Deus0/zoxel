@@ -76,4 +76,5 @@ void zox_tst_guard_steady_check(ecs* world) {
 
 void zox_tsts_guard_steady(ecs* world) {
     zox_tst_add("guard_steady", zox_tst_guard_steady_ready, zox_tst_guard_steady_check, 120);
+    zox_tst_set_setup("guard_steady", zox_tst_level_setup, 0);
 }

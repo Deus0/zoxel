@@ -25,4 +25,5 @@ void zox_tsts_particles3(ecs* world) {
     zox_tst_add("particle_glow", zox_tst_particle_glow_ready, zox_tst_particle_glow_check, 60);
     zox_tst_set_setup("particle_glow", NULL, 1);
     zox_tst_add("spawn_particles", zox_tst_spawn_particles_ready, zox_tst_spawn_particles_check, 120);
+    zox_tst_set_setup("spawn_particles", zox_tst_spawn_particles_setup, 0);
 }

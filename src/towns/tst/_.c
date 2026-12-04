@@ -6,7 +6,7 @@
 #include "aesthetic.c"
 void zox_tsts_towns(ecs* world) {
     zox_tst_add("sea_level", zox_tst_sea_level_ready, zox_tst_sea_level_check, 120);
-    zox_tst_set_setup("sea_level", NULL, 1);
+    zox_tst_set_setup("sea_level", zox_tst_sea_level_setup, 1);
     zox_tst_add("sea_faces", zox_tst_sea_faces_ready, zox_tst_sea_faces_check, 180);
     zox_tst_set_setup("sea_faces", NULL, 1);
     zox_tst_set_game("sea_faces");

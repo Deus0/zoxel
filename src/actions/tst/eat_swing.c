@@ -23,10 +23,16 @@ byte zox_tst_eat_gone = 0;      // all eaten (the rest one at a time): the stack
 int zox_tst_eat_presses = 1;
 byte zox_tst_eat_full_swung = 0;    // pressed at full health: swung (it can't eat, the arm went to the mouth anyway)
 int zox_tst_eat_full_eaten = 0;
+byte zox_tst_eat_full_used = 0;
 double zox_tst_eat_full_at = 0;
 float zox_tst_eat_expected = 0;     // its swing time, read before it's all eaten (deleted)
 int zox_tst_eat_palette = 0;        // its model's colours, the same
 uint zox_tst_eat_bites = 0;         // bites in the first swing
+
+static byte zox_tst_eat_activation_busy(ecs* world, entity item) {
+    return zox_getv(item, ActivateBegin) || zox_getv(item, WarmupAt) || zox_getv(item, WarmupState) ||
+        zox_getv(item, Activate) || zox_getv(item, CooldownAt) || zox_getv(item, CooldownState);
+}
 
 byte zox_tst_eat_swing_ready(ecs* world) {
     if (!zox_tst_player_spawn_ready(world)) {
@@ -71,32 +77,42 @@ byte zox_tst_eat_swing_ready(ecs* world) {
             zox_tst_eat_full_at = zox_current_time;
             return 0;
         }
-        zox_tst_waiting = "a press at full health";
+        zox_tst_waiting = "the full-health press to finish without a swing or eating";
         if (zox_getv(skeleton, SwingAction) == zox_tst_eat_item && zox_getv(skeleton, SwingStart) >= zox_tst_eat_full_at) {
             zox_tst_eat_full_swung = 1;
         }
         zox_tst_eat_full_eaten = zox_tst_eat_quantity - zox_getv(zox_tst_eat_item, Quantity);
-        if (zox_current_time - zox_tst_eat_full_at < zox_getv(zox_tst_eat_item, CooldownTime) + 0.2) {
+        if (zox_getv(zox_tst_eat_item, Activate) || zox_getv(zox_tst_eat_item, CooldownAt) ||
+            zox_getv(zox_tst_eat_item, CooldownState)) {
+            zox_tst_eat_full_used = 1;
+        }
+        if (!zox_tst_eat_full_used || zox_tst_eat_activation_busy(world, zox_tst_eat_item)) {
             return 0;
         }
-        if (zox_valid(zox_tst_eat_item)) {
-            // hurt, so it eats
-            if (zox_valid(stat)) {
-                zox_setv(stat, StatValue, 1);
-            }
-            zox_tst_eat_quantity = zox_getv(zox_tst_eat_item, Quantity);
-            zox_setv(zox_tst_eat_item, ActivateBegin, zox_dirty_trigger);
-            zox_tst_eat_stage = 2;
-            zox_tst_eat_at = zox_current_time;
+        // hurt, so it eats once the rejected press's activation cycle is over
+        if (zox_valid(stat)) {
+            zox_setv(stat, StatValue, 1);
         }
+        zox_tst_eat_quantity = zox_getv(zox_tst_eat_item, Quantity);
+        zox_tst_eat_stage = 2;
+        zox_tst_eat_at = 0;
         return 0;
     }
-    if (zox_current_time - zox_tst_eat_at > 10) {
+    if (zox_tst_eat_at && zox_current_time - zox_tst_eat_at > 10) {
         return 1;
     }
     const int eaten = zox_valid(zox_tst_eat_item) ? zox_tst_eat_quantity - zox_getv(zox_tst_eat_item, Quantity) : 0;
     const double start = zox_valid(skeleton) ? zox_getv(skeleton, SwingStart) : 0;
     if (zox_tst_eat_stage == 2) {
+        if (!zox_tst_eat_at) {
+            zox_tst_waiting = "the item to be ready for the hurt press";
+            if (zox_tst_eat_activation_busy(world, zox_tst_eat_item)) {
+                return 0;
+            }
+            zox_setv(zox_tst_eat_item, ActivateBegin, zox_dirty_trigger);
+            zox_tst_eat_at = zox_current_time;
+            return 0;
+        }
         zox_tst_waiting = "the eat swing";
         if (start >= zox_tst_eat_at && zox_getv(skeleton, SwingAction) == zox_tst_eat_item) {
             zox_tst_eat_swung = 1;
@@ -135,9 +151,7 @@ byte zox_tst_eat_swing_ready(ecs* world) {
         if (zox_valid(stat)) {
             zox_setv(stat, StatValue, 1);
         }
-        if (!zox_getv(zox_tst_eat_item, CooldownAt) && !zox_getv(zox_tst_eat_item, CooldownState) &&
-            !zox_getv(zox_tst_eat_item, ActivateBegin) &&
-            zox_current_time - start > zox_getv(zox_tst_eat_item, CooldownTime) + 0.1) {
+        if (!zox_tst_eat_activation_busy(world, zox_tst_eat_item)) {
             zox_setv(zox_tst_eat_item, ActivateBegin, zox_dirty_trigger);
             zox_tst_eat_presses++;
         }
@@ -170,4 +184,5 @@ void zox_tst_eat_swing_check(ecs* world) {
 
 void zox_tsts_eat_swing(ecs* world) {
     zox_tst_add("eat_swing", zox_tst_eat_swing_ready, zox_tst_eat_swing_check, 60);
+    zox_tst_set_setup("eat_swing", zox_tst_void_setup, 1);
 }

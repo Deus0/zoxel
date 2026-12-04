@@ -127,6 +127,7 @@ void zox_tst_town_furniture_check(ecs* world) {
 //  - lit: the air over each head a step from its light (lit from its base, it was three steps down there);
 //    removed: dark again
 //  - run: bash bsh/tst.sh lamp_light
+static inline int zox_tst_terrain_busy(ecs* world, entity terrain);
 #define zox_tst_ll_lamps 2
 byte zox_tst_ll_stage = 0;
 double zox_tst_ll_time = 0;
@@ -182,6 +183,9 @@ byte zox_tst_lamp_light_ready(ecs* world) {
     zox_tst_progress(zox_tst_ll_stage * 1000 + (int) t);
     if (zox_tst_ll_stage == 0) {
         zox_tst_waiting = "solid ground under the player";
+        if (zox_tst_terrain_busy(world, terrain)) {
+            return 0;
+        }
         const int length = octree_size(zox_getv(terrain, NodeDepth));
         int3 c = real_position_to_chunk_position(zox_getv(character, Position3D), length, zox_getv(terrain, BlockScale));
         c.y -= 3;
@@ -214,7 +218,7 @@ byte zox_tst_lamp_light_ready(ecs* world) {
     }
     if (zox_tst_ll_stage == 1) {
         zox_tst_waiting = "the shafts to settle dark";
-        if (t < 1) {
+        if (zox_tst_terrain_busy(world, terrain)) {
             return 0;
         }
         for (int l = 0; l < zox_tst_ll_lamps; l++) {
@@ -234,7 +238,7 @@ byte zox_tst_lamp_light_ready(ecs* world) {
             zox_tst_ll_lit[l] = zox_tst_ll_light(world, terrain, (int3) { b.x, b.y + 3, b.z });
             lit &= zox_tst_ll_lit[l] >= head;
         }
-        if (t < 1.5 || (!lit && t < 20)) {
+        if (!lit) {
             return 0;
         }
         for (int l = 0; l < zox_tst_ll_lamps; l++) {
@@ -252,7 +256,7 @@ byte zox_tst_lamp_light_ready(ecs* world) {
         zox_tst_ll_dark[l] = zox_tst_ll_light(world, terrain, (int3) { b.x, b.y + 3, b.z });
         dark &= zox_tst_ll_dark[l] <= darklight + 4;
     }
-    if (t < 1.5 || (!dark && t < 20)) {
+    if (!dark) {
         return 0;
     }
     zox_tst_ll_stage = 4;

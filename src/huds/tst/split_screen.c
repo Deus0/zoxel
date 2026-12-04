@@ -110,7 +110,6 @@ void zox_tst_split_screen_game_setup() {
 
 int zox_tst_sscreen_stage = 0;
 int zox_tst_sscreen_frames = 0;
-int zox_tst_sscreen_menu_frames = 0;
 int zox_tst_sscreen_settled = 0;
 
 static inline void zox_tst_sscreen_next() {
@@ -260,12 +259,12 @@ byte zox_tst_split_screen_ready(ecs* world) {
             break;
         case 5:
             zox_tst_waiting = "the main menu after ending the game";
-            // its screens resize the frame after the menu spawns (viewport_resize_system): wait from the menu
             if (!main_menu || state != zox_game_none) {
-                zox_tst_sscreen_menu_frames = 0;
                 return 0;
             }
-            if (++zox_tst_sscreen_menu_frames < 60) {
+            const entity camera = zox_get_link(world, player, CameraLink);
+            if (!zox_valid(camera) || !float4_equals(zox_getv(camera, ScreenToCanvas), single_screen_to_canvas) ||
+                main_cameras_count != 1 || zox_tst_sscreen_join_labels(world, canvas) != 2) {
                 return 0;
             }
             zox_tst_check(!zox_get_link(world, zox_players[1], CanvasLink) && !zox_get_link(world, zox_players[1], CameraLink),

@@ -123,8 +123,12 @@ void zox_tst_furniture_place_check(ecs* world) {
         positions[i] = zox_getv(vode, Position3D);
         const float3 p = positions[i];
         const byte depth = zox_getv(vode, RenderDepth);
-        zox_log("[tst] [metric] %s at [%.3f %.3f %.3f] render depth [%i] (chunk [%i]) mesh [%.3f %.3f %.3f] to [%.3f %.3f %.3f] in blocks", i == 0 ? "flower" :
-            i == 1 ? "bed" : "door", p.x, p.y, p.z, depth, chunk_depth, min.x / block, min.y / block, min.z / block, max.x / block, max.y / block, max.z / block);
+        const entity block_entity = zox_tst_fplace_block(world, zox_get_link(world, character, RealmLink),
+            i == 0 ? zox_id(BlockFlower) : i == 1 ? zox_id(BlockBed) : zox_id(BlockDoor));
+        const entity model = zox_valid(block_entity) ? zox_get_link(world, block_entity, ModelLink) : 0;
+        zox_log("[tst] [metric] %s at [%.3f %.3f %.3f] render depth [%i] (chunk [%i], model max [%i]) mesh [%.3f %.3f %.3f] to [%.3f %.3f %.3f] in blocks", i == 0 ? "flower" :
+            i == 1 ? "bed" : "door", p.x, p.y, p.z, depth, chunk_depth, zox_valid(model) && zox_has(model, MaxRenderDepth) ?
+            zox_getv(model, MaxRenderDepth) : -1, min.x / block, min.y / block, min.z / block, max.x / block, max.y / block, max.z / block);
         if (!i) {
             continue;
         }

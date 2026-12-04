@@ -339,19 +339,14 @@ void zox_tst_town_homes_check(ecs* world) {
 
 // tst: home_glow, a home's glow stone is set into its roof and lights the room under it (towns/sys/walls.c)
 //  - run: bash bsh/tst.sh home_glow
-double zox_tst_glow_start = 0;
 
 byte zox_tst_home_glow_ready(ecs* world) {
     if (!zox_tst_player_spawn_ready(world)) {
         return 0;
     }
-    if (!zox_tst_glow_start) {
-        zox_tst_glow_start = zox_current_time;
-    }
     zox_tst_waiting = "lights to flood";
-    const double since = zox_current_time - zox_tst_glow_start;
     const entity terrain = zox_get_link(world, zox_tst_player_character(world), TerrainLink);
-    return since > 3 && (since > 15 || !zox_tst_terrain_busy(world, terrain));
+    return !zox_tst_terrain_busy(world, terrain);
 }
 
 void zox_tst_home_glow_check(ecs* world) {

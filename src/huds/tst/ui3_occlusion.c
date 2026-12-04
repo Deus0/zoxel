@@ -11,6 +11,7 @@
 static inline int zox_tst_terrain_busy(ecs* world, entity terrain);
 int zox_tst_u3_stage = 0;
 int zox_tst_u3_frames = 0, zox_tst_u3_settled = 0;
+byte zox_tst_u3_shot = 0;
 entity zox_tst_u3_canvas = 0;
 float3 zox_tst_u3_at;
 int zox_tst_u3_hidden_red = -1, zox_tst_u3_shown_red = -1, zox_tst_u3_hidden_distance = 0;
@@ -89,6 +90,19 @@ static inline void zox_tst_u3_spawn(ecs* world, float3 at) {
     zox_setv(inner, Layer, 3);
 }
 
+static byte zox_tst_u3_capture(ecs* world, entity terrain, const char* name) {
+    if (!zox_tst_u3_shot) {
+        if (!zox_valid(zox_tst_u3_canvas) || zox_has(zox_tst_u3_canvas, Initialize) ||
+            zox_has(zox_tst_u3_canvas, PreInitialize) || zox_tst_terrain_busy(world, terrain)) {
+            return 0;
+        }
+        snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path(name));
+        zox_tst_u3_shot = 1;
+        return 0;
+    }
+    return !zox_screenshot_request[0];
+}
+
 // flat bare land: the ground the same height everywhere, its view meets it where expected
 void zox_tst_ui3_occlusion_setup() {
     zox_flatlands = 1;
@@ -126,7 +140,7 @@ byte zox_tst_ui3_occlusion_ready(ecs* world) {
     if (zox_tst_u3_stage == 1) {
         zox_tst_waiting = "the camera and terrain to settle";
         zox_tst_u3_settled = zox_tst_terrain_busy(world, terrain) ? 0 : zox_tst_u3_settled + 1;
-        if (zox_tst_u3_frames < 40 || zox_tst_u3_settled < 3) {
+        if (zox_tst_u3_settled < 3) {
             return 0;
         }
         // its view: which way along it is down
@@ -160,10 +174,7 @@ byte zox_tst_ui3_occlusion_ready(ecs* world) {
     }
     if (zox_tst_u3_stage == 2) {
         zox_tst_waiting = "the 3D ui under the ground";
-        if (zox_tst_u3_frames == 30) {
-            snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("ui3_hidden.ppm"));
-        }
-        if (zox_tst_u3_frames < 40) {
+        if (!zox_tst_u3_capture(world, terrain, "ui3_hidden.ppm")) {
             return 0;
         }
         zox_tst_u3_hidden_red = zox_tst_u3_pixels(zox_tst_path("ui3_hidden.ppm"), 0);
@@ -173,14 +184,12 @@ byte zox_tst_ui3_occlusion_ready(ecs* world) {
         zox_setv(zox_tst_u3_canvas, Position3D, ((float3) { distant.x, distant.y + 10 * scale, distant.z }));
         zox_tst_u3_stage = 3;
         zox_tst_u3_frames = 0;
+        zox_tst_u3_shot = 0;
         return 0;
     }
     if (zox_tst_u3_stage == 3) {
         zox_tst_waiting = "the 3D ui far off";
-        if (zox_tst_u3_frames == 30) {
-            snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("ui3_far.ppm"));
-        }
-        if (zox_tst_u3_frames < 40) {
+        if (!zox_tst_u3_capture(world, terrain, "ui3_far.ppm")) {
             return 0;
         }
         zox_tst_u3_far_red = zox_tst_u3_pixels(zox_tst_path("ui3_far.ppm"), 0);
@@ -189,13 +198,11 @@ byte zox_tst_ui3_occlusion_ready(ecs* world) {
         zox_setv(zox_tst_u3_canvas, Position3D, zox_tst_u3_along(world, camera, 6 * scale));
         zox_tst_u3_stage = 4;
         zox_tst_u3_frames = 0;
+        zox_tst_u3_shot = 0;
         return 0;
     }
     zox_tst_waiting = "the 3D ui in front";
-    if (zox_tst_u3_frames == 30) {
-        snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("ui3_shown.ppm"));
-    }
-    if (zox_tst_u3_frames < 40) {
+    if (!zox_tst_u3_capture(world, terrain, "ui3_shown.ppm")) {
         return 0;
     }
     zox_tst_u3_shown_red = zox_tst_u3_pixels(zox_tst_path("ui3_shown.ppm"), 0);
