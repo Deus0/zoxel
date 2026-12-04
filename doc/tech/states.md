@@ -37,7 +37,7 @@ zox_remove(e, GenerateSound);
 
 ### 2. The core `Dirty` and `Refresh` / `Update`
 
-Since 2026-11-21 (doc/plans/core_dirty.md): **`Dirty` is an event** (non fragmenting: observers, removed by
+Since 2026-11-21 (doc/done/core_dirty.md): **`Dirty` is an event** (non fragmenting: observers, removed by
 `dirty_cleanup_event`, no table moves, so mark anything that changed, uis and modules can react). **`Refresh`
 is for systems**: it becomes `Update` the frame after (fragmenting), for systems in any phase (texts, grids, the
 settings' save). Add `Dirty`, `Refresh`, or both. What follows is how it was, kept for the timing notes:
@@ -214,7 +214,7 @@ waits, so they show nothing got slower; the event costs themselves are in flecs_
   states 32 to 19, the pairs' and event tags fewer (see above). Most systems became observers (they cost nothing
   idle), the drop in total is the swap, remover and increment systems gone.
 
-- 2026-11-21, the dirty pairs (doc/plans/dirty_pairs.md): LayoutPosition removed (21 writers, no live reader: each
+- 2026-11-21, the dirty pairs (doc/done/dirty_pairs.md): LayoutPosition removed (21 writers, no live reader: each
   add moved a table twice), Grid on the core Dirty / Update (one grid_system, laid out at spawn), InsideBlock one non
   fragmenting tag with 2 observers and a cleanup (it read Update and fired once a walk through grass). Dead copies
   of grid, glyph, layout, inside block sound and icon label systems removed.

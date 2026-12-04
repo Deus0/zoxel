@@ -2,11 +2,11 @@
 
 How a character's body is built from parts, and how gear (hats, shirts, shorts, shoes) is worn on it.
 
-- Parts: [src/parts](../src/parts)
-- Equipment: [src/equipment](../src/equipment)
-- Slots: [src/slots](../src/slots)
-- The realm's parts and gear: [gam/zoxel/sys/body_parts.c](../gam/zoxel/sys/body_parts.c) and
-  [gam/zoxel/sys/equipment.c](../gam/zoxel/sys/equipment.c)
+- Parts: [src/parts](../../src/parts)
+- Equipment: [src/equipment](../../src/equipment)
+- Slots: [src/slots](../../src/slots)
+- The realm's parts and gear: [gam/zoxel/sys/body_parts.c](../../gam/zoxel/sys/body_parts.c) and
+  [gam/zoxel/sys/equipment.c](../../gam/zoxel/sys/equipment.c)
 
 ## The idea
 

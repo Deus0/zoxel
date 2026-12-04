@@ -9,7 +9,7 @@ Code: [src/terrains/voxel/sys/stream.c](../../src/terrains/voxel/sys/stream.c) (
 [src/terrains/voxel/sys/render_depth.c](../../src/terrains/voxel/sys/render_depth.c) (`chunk_lod_system`),
 [src/chunks/chunks3/sys](../../src/chunks/chunks3/sys) (meshes: `mesh_spawn.c`, `sides.c`, `build_textured.c`, `transition.c`),
 [src/chunks/chunks3/fun/lods.c](../../src/chunks/chunks3/fun/lods.c) (distance to LOD),
-[src/controllers/tst/perf.c](../../src/controllers/tst/perf.c) (`perf_stream`).
+[src/terrains/voxel/tst/perf.c](../../src/terrains/voxel/tst/perf.c) (`perf_stream`).
 
 ## Done (2026-11-14)
 

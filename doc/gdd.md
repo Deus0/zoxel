@@ -29,18 +29,18 @@ Hyperlight Drifter.
 
 | System | Status | Docs |
 |---|---|---|
-| Voxel terrain, digging and placing | playable | [todo.md](todo.md) |
-| Characters, body parts, skeletons | playable | [character.md](tech/characters.md) |
-| Combat, skills, stats, levels | playable | |
+| Voxel terrain, digging and placing | playable | [chunks.md](tech/chunks.md), [blocks.md](tech/blocks.md) |
+| Characters, body parts, skeletons | playable | [characters.md](tech/characters.md), [bones.md](tech/bones.md) |
+| Combat, skills, stats, levels | playable | [stats.md](tech/stats.md) |
 | Quests and dialogue | playable | [nodes.md](tech/nodes.md) |
 | Npc voices, music, 3D sound | playable | [audio.md](tech/audio.md) |
-| Items, inventory, crafting | in progress | [todo.md](todo.md#new) |
-| Towns and villager jobs | planned | [todo.md](todo.md#new) |
+| Items, inventory, crafting | in progress | [todo.md](todo.md#items-and-placing) |
+| Towns and villager jobs | towns playable, jobs planned | [todo.md](todo.md#towns) |
 | Genetics, breeding, affection | planned | [todo.md](todo.md#new) |
 | Pets and raising creatures | planned | [todo.md](todo.md#new) |
 | Catching and summoning | planned | [Goals](#goals) |
 | Alien languages | future | [todo.md](todo.md#future) |
-| Multiplayer | planned | [tech/networking.md](tech/networking.md) |
+| Multiplayer | in progress: lan rooms, shared edits | [engine/networking.md](engine/networking.md), [plans/networking.md](plans/networking.md) |
 
 ## The Quest Loop
 
@@ -52,49 +52,20 @@ The first full loop, from [Goals](#goals):
 4. The `?` turns yellow, the quest is done. Return and talk to them.
 5. Hand it in: a jingle, particles, xp and money.
 
-Steps 1 to 4 play now (tst quest_dialogue). Rewards and the hand in jingle are next.
+Steps 1 to 4 play (tst quest_dialogue). Handing in gives the quest's reward item, with a jingle
+(quests/fun/reward.c, quests/eve/action.c).
 
 ## Goals
 - Less daily goals & game design
 
+- Done: water blocks, outlines on models, the load ui (dates, play time, sorted), the quest play flow
 - Item Voxes
 - Drop Item (button)
-- Water Blocks
 - Save Games (More IO)
-- Outlines on models
 - Caves
 - Overworld Towers (with monsters)
 - Overworld Dungeons
-- Improve Load UI
-- Quest Play Flow
 - Combat Log
 - Lore (pokedex like hollow knight)
 - Catch & Summoning Mechanics (capture monsters using Zoxballs)
 - Multiplayer
-
-
-### Expanded
-
-- Improve Load UI
-    - Show visuals for realm
-    - Show date
-    - Show Play Time
-    - Sort uis by dates
-
-- Quest Play Flow
-    - Npc ! has a quest
-    - Talk to them
-    - Dialogue Node to offer you a quest
-    - ! -> changes to -> ? when you have quest
-    - Kill Slimes
-    - Loot Cookies
-    - Return to NPC
-    - ? -> yellow now from gray
-    - Talk to npc
-    - New dialogue option due to conditional
-    - Quest UI pops up
-    - Click Confirm to hand in quest
-    - Plays a jingle sounds
-    - Particle Effects
-    - + XP and Money
-    

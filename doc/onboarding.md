@@ -358,7 +358,7 @@ Tasks are tracked in plain markdown:
 
 The loop:
 
-1. Pick a task from [todo.md](todo.md).
+1. Pick a task from [todo.md](todo.md), [bugs.md](bugs.md) or [refactors.md](refactors.md).
 2. Find the module: search for a component or system name from the task (`grep -rn NpcSpawnZone src`).
 3. Read that module's `_.c` and `sys/_.c` first, to see what it owns and what runs.
 4. Make the change in the module's style. Logs help: `zox_log` behind a `dbg_log` flag in a debug build (section 6).

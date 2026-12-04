@@ -27,7 +27,7 @@ time (where does `fog_data` come from?), so this page is the place to look.
 | `sky_tint` | the sky's light on the world (xyz): the realm's suns summed, at least the night's (src/sky/sys/camera_sky.c) |
 | `sun_direction`, `sun_color` | towards the brightest sun, and its colour (the realm's sunset, from its seed, low down) |
 | `camera_position`, `frag_viewport`, `clip_to_view` | where the camera is, and a pixel back to its point from it |
-| `zox_sky_light(glow)` | the sky's light on a colour, `glow` its glow (0 to 1): glowing colours keep their own at night |
+| `zox_light(sky, block)`, `zox_lit(sky, block, glow)` | the light on a colour from its sky and block light; `zox_lit` with its glow (0 to 1): glowing colours keep their own at night |
 | `zox_sun_glow(direction)`, `zox_horizon(direction)` | the sky's glow round a low sun, the horizon's colour: sky and fog both |
 | `zox_fog(color)` | fragment: the colour fogged, the end of every 3D fragment shader |
 | `zox_fog_amount()`, `zox_fog_color()` | fragment: its parts (lines fade out to clear with them) |
@@ -56,12 +56,12 @@ To add a value for every shader:
    std140 lays them out as c does. `mediump` because the vertex and fragment stages' blocks must match on gles, and
    a `highp` one in a `mediump` fragment's maths drew nothing on vulkan (lavapipe).
 2. Set it in `render_view_upload` (from the camera drawing: its components, i.e. `SkyTint`).
-3. If shaders work it out the same way, a function in `view.glsl` beside `zox_fog_blend`.
+3. If shaders work it out the same way, a function in `view.glsl` beside `zox_fog`.
 
 ## Lit and unlit
 
-A shader for things in the world takes the sky's light: multiply the colour by `zox_sky_light(glow)` where its glow is
-applied (colored3D.vert, vox_instance.vert, bone.vert, textured3D.vert), or by `sky_tint.xyz` (clouds, the sky).
+A shader for things in the world takes the sky's light: multiply the colour by `zox_lit(sky, block, glow)` (or `zox_light(sky, block)`
+without a glow): colored3D_faces.frag, vox_instance.vert, bone.vert, textured3D.vert, or by `sky_tint.xyz` (clouds, the sky).
 Things not in the world don't: the 3D uis draw with `textured3D_unlit.vert` (material_element3), the same at night.
 
 ## Shared blocks

@@ -1,6 +1,6 @@
 # Day and Night
 
-A plan, for review before code. The sun moves over a realm's day, the sky, fog, terrain, models and characters follow
+Status: built (src/sky/fun/sun.c, tst day_night); this was the plan, reviewed before code. The sun moves over a realm's day, the sky, fog, terrain, models and characters follow
 it. Nothing is relit as time passes: the time of day is a tint the shaders take.
 
 ## Decided (2026-11-27)

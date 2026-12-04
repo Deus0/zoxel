@@ -41,7 +41,7 @@ bash bsh/tst.sh vulkan_clear --vulkan    # the vulkan build (bin/tst_vulkan), on
   `zox_web_tst_cpu=8 bash bsh/web_tst.sh --nobuild player_spawn` (8 is slower than ci). `zox_web_tst_args` and
   `zox_web_tst_timeout` (180s) change the game's args and the browser's limit.
 - `make run` is the release build, tests the dev one: a release-only bug needs the release binary (`make prerelease`).
-- The harness is [src/_/tst/_.c](../src/_/tst/_.c), the runner [bsh/tst.sh](../bsh/tst.sh).
+- The harness is [src/_/tst/_.c](../../src/_/tst/_.c), the runner [bsh/tst.sh](../../bsh/tst.sh).
 
 ## Writing one
 
@@ -87,7 +87,7 @@ void zox_tsts_my_module() {
   (`tst resume_no_punch`, `tst quest_dialogue`). Wait a few frames after a change: commands are deferred.
 - **Deterministic**: if what you need is random (a quest giver nearby), make it, don't wait for it
   (`tst quest_dialogue` makes an npc a quest giver).
-- **The fake mouse**: [src/ui/tst/helpers.c](../src/ui/tst/helpers.c), `zox_tst_mouse(position, pressed)`,
+- **The fake mouse**: [src/ui/tst/helpers.c](../../src/ui/tst/helpers.c), `zox_tst_mouse(position, pressed)`,
   `zox_tst_find_click`, `zox_tst_ui_pointer_position`. Press and release on different frames.
 - **The fake keyboard**: tests read no real keyboard (`zox_keyboard_fake`, on for every `--tst`), so a key a test
   sets on the player's `Keyboard` stays held until it lets go: `zox_set(keyboard, Keyboard, { .w.is_pressed = 1 })`
@@ -104,7 +104,7 @@ void zox_tsts_my_module() {
   up): a plain block held, in the void, checked in view, on the palm's side of the hand, clear of the view's middle
   and upright (src/actions/tst/held_view.c).
 - **Looking at a character**: `bash bsh/body.sh` (your settings, i.e. Block Res 5), then `tst/body_views/body_views.png`: a
-  dressed character in the void from 4 viewports (src/controllers/tst/body_views.c).
+  dressed character in the void from 4 viewports (src/equipment/tst/body_views.c).
 - **Looking at an animation**: `zox_gif_record(path, fps)` records the screen from the next frame, `zox_gif_stop()`
   finishes it (src/graphics/fun/gif.c, each frame its own 256 colours, held for the real time between frames). i.e.
   `bash bsh/punch.sh`: the punch from 4 angles, `tst/punch_views/punch.gif`, `punch_slow.gif` (2s) and
@@ -113,7 +113,7 @@ void zox_tsts_my_module() {
   `--bones` on any of these draws the bones over the body made see through and painted by bone.
 - **Looking at a model**: `bash bsh/model.sh <name>` (iterating a blueprint: edit, run, look at
   `tst/models/<name>.png`, ~45s with the build, ~10s `--nobuild`), or `zox_tst_model=<name> bash bsh/tst.sh model_views`, then `tst/model_views.ppm` (kept per model in `tst/models/<name>.ppm`): a realm
-  model from 4 viewports on gray (`spawn_viewport_camera`, `CameraFilter`, see [src/models/tst/model_views.c](../src/models/tst/model_views.c)).
+  model from 4 viewports on gray (`spawn_viewport_camera`, `CameraFilter`, see [src/models/tst/model_views.c](../../src/models/tst/model_views.c)).
   `zox_tst_model_variants=1` shows a model group's first 4 variants side by side instead (i.e. `zox_tst_model=chook`).
 
 - **Chunk lighting**: [src/terrains/voxel/tst/light_helpers.c](../../src/terrains/voxel/tst/light_helpers.c), with the
@@ -145,7 +145,7 @@ Add a test that would have caught it, small: when the bug is in one function, ca
 
 | Area | Tests |
 |---|---|
-| Lints (scripts, no game) | `lint_systems`: system names, signatures, timers (bsh/lint_systems.py) |
+| Lints (scripts, no game) | `lint_systems`: system names, signatures, timers (bsh/lint_systems.sh) |
 | Core | `hashmaps` `arrayd` `arrayd_moves` `queue_moves` (allocated components through ecs table moves) `links_api` `links_cleanup` `flecs_wildcard_remove` (a flecs bug worked round, fails once flecs fixes it) `children` `node_graphs` `spawn_queue` |
 | Maths | `maths_vectors` `maths_quaternions` |
 | Physics | `physics_steps` `physics2_motion` `physics2_rotation` `physics3_motion` `physics3_rotation` `physics3_gravity` `physics3_rolling_gravity` `terrain_collisions` `terrain_ledges` (each also `_10fps` `_30fps`), gravity turned: `terrain_collisions_up` `_x` `_z` `terrain_ledges_x`, see [physics.md](../tech/physics.md) |

@@ -19,7 +19,7 @@ spawn_sound_effect / spawn_voice_syllable / a music note
 
 ## The mixer
 
-[src/sounds/mix/mixer.c](../src/sounds/mix/mixer.c)
+[src/sounds/mix/mixer.c](../../src/sounds/mix/mixer.c)
 
 - 64 voices. Each voice is a playing sound: its samples, its position, and its left and right gains.
 - `zox_mixer_render` runs on sdl's audio thread. It adds the voices up, then a soft limiter keeps
@@ -29,7 +29,7 @@ spawn_sound_effect / spawn_voice_syllable / a music note
 
 ## 3D sounds
 
-[src/sounds/fun/spatial.c](../src/sounds/fun/spatial.c)
+[src/sounds/fun/spatial.c](../../src/sounds/fun/spatial.c)
 
 - A sound with a `SoundPosition` is 3D. Without one (ui, music) it plays in the middle.
 - The listener is the entity tagged `SoundListener`, the game camera. `sound_listener_system` hands its
@@ -41,7 +41,7 @@ spawn_sound_effect / spawn_voice_syllable / a music note
 
 ## Sound effects
 
-[src/sounds/fun/effects.c](../src/sounds/fun/effects.c)
+[src/sounds/fun/effects.c](../../src/sounds/fun/effects.c)
 
 Every world effect is a row in `sound_effects`: an instrument, a range of notes, lengths and volumes.
 
@@ -54,14 +54,14 @@ spawn_sound_effect(world, sound_effect_click, 0);          // ui, in the middle
 - **Small speakers barely play under ~150hz.** Laptops and most headphones lose anything lower, so an effect
   at 50hz is silent for most players however loud it is. Keep an effect's body above ~90hz.
 - Hits are `instrument_impact` (flesh on flesh: a falling thump, a dull smack, a muffled slap), swings
-  `instrument_whoosh` ([impacts.c](../src/sounds/bop/impacts.c)). `tst sound_balance` keeps attacks duller than a 1khz tone.
+  `instrument_whoosh` ([impacts.c](../../src/sounds/bop/impacts.c)). `tst sound_balance` keeps attacks duller than a 1khz tone.
 - Hits on blocks and characters sound like what they hit (stone knocks, dirt thuds, bodies grunt), see [Sounds](sounds.md).
 - Spiky instruments (violin) hit their clip limit before they get loud. Fuller ones (square piano, flute,
   guitar, edm) carry better.
 
 ## Synths
 
-[src/sounds/bop/synths.c](../src/sounds/bop/synths.c)
+[src/sounds/bop/synths.c](../../src/sounds/bop/synths.c)
 
 Analog style instruments, written as whole notes (`instrument_note_function`): they keep oscillator phases and a
 filter's state through the note.
@@ -79,7 +79,7 @@ filter's state through the note.
 
 ## Voices
 
-[src/sounds/bop/voice.c](../src/sounds/bop/voice.c), [src/dialogues/fun/voice.c](../src/dialogues/fun/voice.c)
+[src/sounds/bop/voice.c](../../src/sounds/bop/voice.c), [src/dialogues/fun/voice.c](../../src/dialogues/fun/voice.c)
 
 NPCs babble their dialogue, a syllable as each one appears, from where they stand.
 
@@ -92,7 +92,7 @@ NPCs babble their dialogue, a syllable as each one appears, from where they stan
 
 ## Jingles
 
-[src/sounds/bop/jingles.c](../src/sounds/bop/jingles.c)
+[src/sounds/bop/jingles.c](../../src/sounds/bop/jingles.c)
 
 Short tunes for moments: `spawn_jingle(world, jingle_level_up)`. Level up, quest taken, quest handed in.
 
@@ -103,7 +103,7 @@ Short tunes for moments: `spawn_jingle(world, jingle_level_up)`. Level up, quest
 
 ## Music
 
-[src/musics](../src/musics)
+[src/musics](../../src/musics)
 
 - A music's notes are its ordered children. Each note has a start (`NoteStart`, seconds) and a length.
 - `music_play_system` moves the playhead (`MusicTime`) and plays every note it passes, so chords and
@@ -113,7 +113,7 @@ Short tunes for moments: `spawn_jingle(world, jingle_level_up)`. Level up, quest
 
 ### The menu theme
 
-[src/musics/fun/theme.c](../src/musics/fun/theme.c)
+[src/musics/fun/theme.c](../../src/musics/fun/theme.c)
 
 A slow, dark synth piece (a lone planet's title screen), new each boot and each return to the menu, the same at heart.
 
@@ -129,7 +129,7 @@ A slow, dark synth piece (a lone planet's title screen), new each boot and each 
 
 ### Composing
 
-[src/musics/fun/compose.c](../src/musics/fun/compose.c)
+[src/musics/fun/compose.c](../../src/musics/fun/compose.c)
 
 Songs are composed like dungeons are generated:
 
@@ -145,7 +145,7 @@ swing on some seeds, a few milliseconds of looseness. The same seed always compo
 
 ## Volumes
 
-[src/sounds/set/volume.c](../src/sounds/set/volume.c)
+[src/sounds/set/volume.c](../../src/sounds/set/volume.c)
 
 - `master_volume` scales everything, `volume_sfx` the effects and voices, `volume_music` the music.
 - Effects sit about 2 to 6 times over the music on small speakers (`tst sound_balance`).

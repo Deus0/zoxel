@@ -80,7 +80,7 @@ The camera's view, one uniform block every 3D shader gets as it loads ([view.gls
   generation step (zoxel: gam/zoxel/sys/solar.c, its sunset from the seed), its day the realm's clock
   (20 minutes, stopped while paused). `camera_sky_system` sets each camera's `SkyTint`, `SunDirection` and
   `SunColor` from its realm's suns (doc/plans/day_night.md). World shaders multiply their colour by
-  `zox_sky_light(glow)`: glowing colours keep their own light, the 3D uis are unlit (`textured3D_unlit.vert`).
+  `zox_lit(sky, block, glow)` (res/shaders/view.glsl): glowing colours keep their own light, the 3D uis are unlit (`textured3D_unlit.vert`).
 - **The sky** ([skybox.frag](../../res/shaders/skybox.frag)): by direction, the biome's colours from the horizon up,
   a square sun crossing it, a glow towards it low down in the realm's sunset colour (from its seed), stars at night.
 - **Fog** (view.glsl, `zox_fog`, the end of every 3D fragment shader): per pixel, from its depth back through the view.

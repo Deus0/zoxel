@@ -16,7 +16,6 @@
 * Made up of vox models, spawned in world
 - Flowers
 - Mushrooms
--
 
 ## Animated Vox Blocks
 - Jump Pads

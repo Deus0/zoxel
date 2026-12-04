@@ -4,7 +4,7 @@ How a frame runs: systems in phases, in order. See [architecture.md](architectur
 
 ## A frame
 
-Zoxel runs its own pipeline of phases ([src/_/flecs/dat/pipelines.c](../src/_/flecs/dat/pipelines.c)), each after
+Zoxel runs its own pipeline of phases ([src/_/flecs/dat/pipelines.c](../../src/_/flecs/dat/pipelines.c)), each after
 the one before:
 
 | Phase | What runs there |

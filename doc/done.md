@@ -1,6 +1,102 @@
 # Done
+Finished work, newest first: what was done, the cause and the fix. Finished plans are in [done/](done/_.md).
+
+**Contents:** [12-04](#2026-12-04) · [12-01](#2026-12-01) · [11-30](#2026-11-30) · [11-29](#2026-11-29) · [11-28](#2026-11-28) · [11-27](#2026-11-27) · [11-26](#2026-11-26) · [11-25](#2026-11-25) · [11-24](#2026-11-24) · [11-23](#2026-11-23) · [11-22](#2026-11-22) · [11-21](#2026-11-21) · [11-20](#2026-11-20) · [11-19](#2026-11-19) · [11-18](#2026-11-18) · [11-17](#2026-11-17) · [11-16](#2026-11-16) · [11-15](#2026-11-15) · [Older](#moved-from-todo-2026-11-14)
 
 ## 2026-12-04
+- Marked done in todo and refactors (-x), checked in the code and moved here in the docs tidy:
+	- Level 1 slimes made weaker (stats scale by level, speed and intelligence too)
+	- Character models lit like block voxes (tst character_light)
+	- Outline rendering on vox models, a dark outline (doc/plans/outlines.md)
+	- Day and night cycle (src/sky/fun/sun.c, tst day_night)
+	- Cookie crumbs, a sprinkle node
+	- IK on arms and legs (src/bones/ik, doc/tech/bones.md)
+	- Head shape more humanoid, with a neck
+	- Chests connect their two parts
+	- UI, done earlier:
+		- sort load games by latest played
+		- Windows and headers: revamped texture generation, better frames, a bit more style
+		- add tab options, sort by general, input, graphics, advanced
+		- Add ui scale to settings
+		- Seperate Pause UI from other Game UIs (Taskbar etc)
+		- UI: Toast UI when you enter Town
+		- Add Character Render Texture UI to show your character - mirror taskbar icon too
+		- Status UI
+			- Test button first
+			- Spawn render texture
+			- Spawn render camera facing this
+			- Spawn characters mesh object (mesh clone)
+		- Spawn Status UI + player model through the UI
+		- Add mirror UI for viewing player model
+		- Add fancier frames to the uis
+		- Make the bars dissapear when not used
+		- Spawn load text / ui during fade out / game event
+			- just show loading for now
+		- Redo Realm Select UI
+			- add date in tooltip
+			- Sort latest to top
+			- Add Realm Names as labels instead of seed
+			- Shows play time on Load Game
+	- The map moves with the player, pixel by pixel round its centre
+	- Gpu meshing, vulkan's default; opengl off by default (slower there), lost contexts remake gpu meshes (doc/plans/gpu_meshing.md)
+	- Terrain, character and vode gizmos: child bounds debuggers that follow their targets
+	- Args: Add an args ECS submodule in `src/_/args`, imported by `src/_/core.c`. Put arg definitions, lookup and dispatch there. HUD input and output belong in HUDs.
+	- Args: Link the terminal to the app with an exclusive `ArgManagerLink`. Parent named `Arg` entities to that manager. Resolve slash commands and build `/help` from its arg children.
+	- Args: Migrate legacy entity-reference links used by args, starting with `SettingLink`, to zox relationships. Update Options controls, XR callers and tests together.
+	- Args: Dispatch submissions through ECS events. Keep argument text and the reply destination specific to each invocation. Allow other modules to handle their own arg tags, including future in-game test commands.
+	- Args: Add one generic settings observer for args tagged `SetSetting`. Follow the arg's `SettingLink`, validate against the setting's type and bounds, and use the existing apply and save path. Wire up `/set fog 0.3` first.
+	- Args: Share numeric parsing and bounds between `--fog` and `/set fog`, preserving startup precedence and early initialization order.
+	- Zixel: its res packaged, tests use local resources
+	- Doors: a two block tall model, swings open on right click, creak and shut sounds, open state saved (tst door_save)
+	- Voxel data pushed to the gpu, meshes generated there
+	- tst body_views out of the game: a character in the void on its own realm (src/equipment/tst/body_views.c)
+	- Bugs, fixed earlier: a destroyed block that wasn't removed (rare); the block damage overlay not showing; arms
+	  after the arm fix (shoulders rotate up, ik, src/bones/ik); the mirror not following the player's mesh when a hat
+	  changed (tst mirror_hat)
+	- Refactors, done earlier:
+		- Refactor character vox into sub entity
+		- Single Vox for Grass
+		- Refactor character mesh from its prefab
+		- remove update loops and just use systems as functions
+		- Refactor Settings to Entities
+		- Change Settings / Options UI as entities data
+		- Change Taskbar as entities data
+		- Reduce systems total
+		- Replace Chunk VoxLinks with Parent calls
+		- Refactor 3D UIs to use 2D UI stuff
+		- Remove Duplicate UI prefabs
+		- Remove structs from UI prefab use
+		- Remove spawn_window_users use
+		- Remove all spawn_window_users's
+		- taskbar data into entities
+		- settings data into entities
+		- remove sdl_image and use BMP imports
+		- sdl_mixer removed, sdl audio mixed in src/sounds/mix
+		- upgrade the texture for the item frames
+		- Move character/block name generation to system under new module Names
+		- Add a tooltip that just stores a string - no need for event every time
+		- Sound lag spikes: choir and cello are wavetables, one cycle built per note, read at its phase (choir 330ms to 3ms a second)
+		- seperate Chunk into Chunk + Render
+		- after chunk3 refactor, use a render per lod, instead of regenerating everytime
+		- Spawn Hierarchy + inspector when we spawn our Vox Test
+		- Refactor Chunk to Chunk + BlockMaterial + Lod Render
+		- chunk = chunk + renders (seperate)
+		- Spawn Chunk3Render entity per LOD level when RenderDepth set
+		- Refactor models to just spawn one vox model and multiple render objects as children
+		- Add BoneOctree (superseded: bones paint weights now, no BoneOctree, doc/tech/bones.md)
+		- Set Bone values when we place items into body
+		- Convert Bone values into weights instead of using sizes
+		- Refactor the taskbar button to window using links
+		- Refactor Layouts by using LocalPosition2 instead of CanvasLayout
+		- Make 3D ui use layouts
+		- Refactor 3D UI to use layouts
+		- Refactor Statbar3D to use Element2D data, merge the ui code
+		- I really should just link player to a canvas 3D - then i can spawn/remove from that normally
+		- Create a simple Canvas with Elements in each corner
+		- Use same data but pass through layout3Ds, that use 3D rendering and transform data
+		- Test will render the canvas in front of camera at different distances and rotations
+		- 2300 tables again, try reduce fragmentation
+		- Streaming has a spike, make sure to display the biggest system spike per graph
 -x Active chunk meshes refresh neighbour depths and draw revisions on ordinary rebuilds, while committing a prepared
   mesh discards its preparation-only plan. `chunk_mesh_commit` proves the stale-plan and stale-revision cases, and
   `stream_seams` audits every transition frame plus staged settled neighbour reveals. The procedural
@@ -646,11 +742,11 @@
 -x The core Dirty is an event: non fragmenting, observers, a cleanup observer removes it; Refresh / Update are
   the fragmenting pair for systems (texts, grids, the settings' save). The stat and item Dirty writes are back
   (events uis can use), quests react on Dirty alone (the Update twin gone). perf_stream and perf_fly no slower.
-  doc/plans/core_dirty.md, states.md
+  doc/done/core_dirty.md, states.md
 -x Slime's tentacle not drawn (android vulkan, and desktop too): particles became a vox voxel in size, its 78
   dots 1 to 3 pixels, and faded over its life. Particles have a size in voxels (Scale1, an instance attribute), the
   tentacle's 8 at its body to 4 at its tip, no fade; tst slime_tentacle checks its green is drawn
--x Core Dirty audit (doc/plans/core_dirty.md): stats and items stop adding an unread Dirty (13 writes, the reader
+-x Core Dirty audit (doc/done/core_dirty.md): stats and items stop adding an unread Dirty (13 writes, the reader
   was dead code), sounds play from observers on Dirty (3 systems now observers). Quests keep Update (a quest just
   given links its tracker a frame later), texts and grids keep systems; a non fragmenting Dirty waits on texts
 -x Dirty pairs 6 to 3: LayoutPosition removed (nothing read it, 21 adds moved tables), grids on the core Dirty /
@@ -965,7 +1061,7 @@
   removed nothing and each turn on added another, their particles never stopping; linked now; tst aura_particles
   (a real aura on a character: on, moved, off, on again)
 -x windows build: near and far are empty macros in windows' headers (minwindef.h), 2 names in the game (ik feet,
-  xr body) and 7 tests used them; renamed, the rule in doc/engine/coding_standards.md (Naming), and lint_builds compiles a
+  xr body) and 7 tests used them; renamed, the rule in doc/coding_standards.md (Naming), and lint_builds compiles a
   syntax only build with them defined (build.sh reads zox_extra_dflags) so a new one fails there
 -x the body fits a doorway (play test: too big for a 2 tall, 1 wide door): it was 2 blocks and a hat's top tall at
   Block Res 5 (131 voxels of 128), the head and what's on it now sink into the neck past 2 blocks
@@ -1791,7 +1887,7 @@
 -x We can add a On Tag observer for dirty tags
 -x we can use filter ecs on add for the tag
 -x the issue is how do we add this per entity prefab?
-# NOTE: Relationships fragment by default (including ChildOf)
+## NOTE: Relationships fragment by default (including ChildOf)
 -x Bug: Spawning health on realm character errors
     - with the non fragmenting parenting set
 -x Add spinlock onto all ChunkSides access
@@ -2686,10 +2782,10 @@ Disabling Lods means:
 	- block_vox_lights_system relights a chunk's (and its neighbors') minivoxes on LightOctreeDirty
 	- fixed chunk_colors_trigger_system being inverted: a chunk's own light changes didn't recolor its own meshes
 	- tests: block_vox_lights (game), block_vox_light_sampling (logic)
-- Water splash (doc/tech/water_extras.md task 1)
+- Water splash (doc/done/water_extras.md task 1)
 	- InsideBlockDirty observer: a splash and sound falling into water (faster than 2 a second), a small one coming out
 	- test: water_splash
-- Tests out of controllers/tst, each to the lowest module it checks (doc/engine/coding_standards.md Test Placement)
+- Tests out of controllers/tst, each to the lowest module it checks (doc/coding_standards.md Test Placement)
 	- controllers/tst keeps only controller tests (input, menus) and the player and world fixtures
 	- terrain tests on air_chunk.c (no player), block_data_queue too; body_views a skeleton character, not the player's
 	- add_item_to_slot_manager moved from pickups to items/fun (quests reached up for it)
@@ -2716,3 +2812,12 @@ Disabling Lods means:
     - fixed npc stats
     - due to difference in prefab spawning
 
+
+## Older (from doc/archive, before dated entries)
+-x Chunk seams between lods: chunk neighbour depths not showing straight away (Sides system order of operations)
+-x Sides were wrong, not generating all the sides: the parent node value was air
+-x Redo the ChunkTextured mesh building system
+-x New game was missing a ui
+-x First navigator selection missing in gamepad navigation mode
+-x Chunks or parts of them sometimes missing their render
+-x Move vox generation into the models module

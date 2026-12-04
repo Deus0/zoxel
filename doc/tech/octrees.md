@@ -75,7 +75,7 @@ cause was flecs reviving a deleted id, doc/engine/flecs_patches.md).
 Flying at Far 8 on the 780M, an -O3 build with tests, fixed seed, every thread sampled (`ZOX_SAMPLE_ALL`,
 doc/engine/commands.md):
 
-- Octree work is about 8% of the cpu: `chunk_sides_system` 8.2% with `build_sides_dig` 3.4% inside it,
+- (2026-11-15, before the grid replaced the sides) Octree work is about 8% of the cpu: `chunk_sides_system` 8.2% with `build_sides_dig` 3.4% inside it,
   `flood_light` 1.6%. Nothing else from the octrees was in the top 30 functions.
 - About 25% is flecs walking queries on 16 workers, the frames over 25ms are the gpu swap and merges
   (doc/refactors.md, Optimizations). So the octrees are not what limits flying today.
@@ -101,8 +101,8 @@ so they're research notes, not plans; each would need its own doc/plans doc and 
    `smooth_face_lights` and `zox_apply_smooth_lights` inside it); tst smooth_lights and lod_lights compare the
    grid with the trees for every face. Next: the flood on a grid (it writes too, so the grid has to be written
    back), then the small ones.
-   General rule: `build_sides_dig` and the mesh builders already recurse; anything still
-   calling `getv_T` per voxel in a loop should recurse or flatten. Find them: grep `getv_` inside triple loops.
+   General rule: the mesh builders read a flattened grid (the sides walk, `build_sides_dig`, went with the grid,
+   2026-11-25); anything still calling `getv_T` per voxel in a loop should recurse or flatten. Find them: grep `getv_` inside triple loops.
 2. **Blocks of 8 from a pool.** One malloc per opened node today; a per thread pool of 128 byte blocks would cut
    allocator time in generation and remove fragmentation (the heap grows ~22mb a game, bugs.md). Measure
    malloc's share in generation first (`ZOX_SAMPLE_ALL`, look for `malloc` and `_int_malloc` leaves).

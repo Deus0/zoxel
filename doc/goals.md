@@ -17,4 +17,9 @@
 - steam builds
     - automate steam uploads
     - achievements added
-- 
+
+## Focus now
+- Bug fixes, tests, small polish and refactors before new content
+- Document what exists, so it can be kept up
+- A full test run once a week; per module tests while working
+- Refactor until a new task fits in a single module

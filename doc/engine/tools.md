@@ -1,6 +1,6 @@
 # Tools
 
-Scripts in [bsh/tools](../bsh/tools) for looking into the game, not testing it: each runs the game with a flag of its
+Scripts in [bsh/tools](../../bsh/tools) for looking into the game, not testing it: each runs the game with a flag of its
 own that does one job and quits, and writes what it found in `tst/<tool>/`. They aren't tests (`tst.sh all` doesn't
 run them, nothing passes or fails), but tests can call the same functions.
 
@@ -37,7 +37,7 @@ right and z down from the regions' low corner, in `tst/maps/`:
   chunks, no meshes.
 - The same seed draws the same images, byte for byte: compare a change's maps before and after.
 - Game flags: `--maps`, `--maps-chunks`, `--maps-seed <n>`, `--maps-out <folder>` ([commands.md](commands.md)).
-- Code: [towns/dbg/maps_dump.c](../src/towns/dbg/maps_dump.c).
+- Code: [towns/dbg/maps_dump.c](../../src/towns/dbg/maps_dump.c).
 
 ## poly_terrain: a poly terrain's heights as an image
 

@@ -8,12 +8,12 @@ For the mixer, effects, voices and music, see [Audio](audio.md).
 - A hit sound is an entity (prefab `realm_sound`) with `SoundEffectData`: an instrument, a range of notes,
   lengths and volumes. It is never played itself. A hit reads it and spawns a sound.
 - A block or character kind links its sound with `HitSoundLink`. The entity is the sound (see [Entities, Not Ids](../coding_standards.md#entities-not-ids)).
-- [src/sounds/bop/hits.c](../src/sounds/bop/hits.c)
+- [src/sounds/bop/hits.c](../../src/sounds/bop/hits.c)
 
 ## Materials
 
-Named effects in [src/sounds/fun/effects.c](../src/sounds/fun/effects.c), instruments in
-[src/sounds/bop/impacts.c](../src/sounds/bop/impacts.c).
+Named effects in [src/sounds/fun/effects.c](../../src/sounds/fun/effects.c), instruments in
+[src/sounds/bop/impacts.c](../../src/sounds/bop/impacts.c).
 
 | Material | Instrument | Sounds like | Used by |
 |---|---|---|---|
@@ -35,9 +35,9 @@ ring), and `sound_effect_door_close`, a shut (a heavy wooden thump and its latch
   biome spawning the kind), links `e` to it, and returns it.
 - Each one is nudged by its parent's `Seed`: up to 2 semitones, 0.9 to 1.1 times as long. So one biome's stone
   rings a little differently from another's.
-- Called where the realm makes its kinds: [biome_blocks.c](../gam/zoxel/sys/biome_blocks.c),
-  [blocks.c](../gam/zoxel/sys/blocks.c), [dungeons realm_blocks.c](../src/dungeons/fun/realm_blocks.c),
-  and [characters.c](../gam/zoxel/sys/characters.c).
+- Called where the realm makes its kinds: [biome_blocks.c](../../gam/zoxel/sys/biome_blocks.c),
+  [blocks.c](../../gam/zoxel/sys/blocks.c), [dungeons realm_blocks.c](../../src/dungeons/fun/realm_blocks.c),
+  and [characters.c](../../gam/zoxel/sys/characters.c).
 - Npcs link their prefab's sound when they spawn (`setup_character3`).
 - Sounds are parented to the realm or biome, never to a character prefab. A prefab's children are copied
   into every npc spawned from it.
@@ -55,7 +55,7 @@ ring), and `sound_effect_door_close`, a shut (a heavy wooden thump and its latch
 - A grunt is the character's dialogue voice (`voice_from_seed` of its `Seed`, so it sounds like it talks):
   pitched lower (0.85), slower (1.6), breathier, a falling "ugh", "eh" or "ah".
 - It goes through a `tanh` soft distortion, like a strained throat.
-- `generate_voice_grunt` in [src/sounds/bop/voice.c](../src/sounds/bop/voice.c)
+- `generate_voice_grunt` in [src/sounds/bop/voice.c](../../src/sounds/bop/voice.c)
 
 ## Adding a material
 

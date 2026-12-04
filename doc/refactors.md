@@ -2,54 +2,15 @@
 Code to restructure, cleanup and optimizations. New features are in [todo.md](todo.md), bugs in
 [bugs.md](bugs.md). Done items move to [done.md](done.md).
 
-## Dropbox (Sort These)
-- optimize and reduce tests times
-	- use void space / min entities
-	- tackle the bigges test times first
-	- keep the records of latest test results up in doc/results.md to compare
-- instead of extending cameras, just spawn a child stream point and attach to them
-States, events and tags, by doc/tech/states.md (nf tags and observers for events, systems for heavy work, fewer tags;
-profile each, systems and observers counted together):
-- texts' dirty: keep the core Dirty / Update (doc/plans/core_dirty.md option 1) until texts show in a profile's
-  "moved most", then their own pair and a non fragmenting core Dirty (option 2)
-- the game and player states together (GameStateDirty, PlayerStateDirty: a 3 frame machine, tags made the game clean
-  up before the players saw the end): tag states (Paused, Playing..) with observers, the guard as its own step
-- the action timers (ActivateBegin, WarmupState, Activate, CooldownState, TriggerActionA/B/E, ActiveActionDirty):
-  are they steps, or tags with times
-- Select's pair (tooltip_select_system needs a system tag) and Begin / End / Exit (model node systems, heavy): keep,
-  or one fragmenting tag removed by a phase end system
-- a grid laid out again when its elements change (only at spawn now)
-- the bulk byte states (StreamDirty, StreamDirty2, NpcSpawnZoneDirty, LightOctreeDirty, RenderDepthDirty,
-  RenderDistanceDirty): leave, unless a profile shows their increment systems
-- dead commented systems: find and remove the rest (5 removed 2026-11-21)
-- Base blocks (stone, bricks, soil, sand) as blueprints (models/ins/block_blueprint.c, as the gravity cube)
-- Model nodes: one observer on Begin calling the node's function by its NodeType (a table), in place of a system or
-  observer a node type each that all check every node (sys/fill.c, colors.c, size.c, eve/mutate.c, traces.c)
-- Maths: quaternion_normalized sets w to 0 (unused, remove it)
+**Contents:**
+- [Larger refactors](#larger-refactors)
+- [Engine-wide](#engine-wide)
+- [By module](#by-module): [Sounds and Music](#sounds-and-music), [Terrain and Chunks](#terrain-and-chunks), [Generation, Biomes and Regions](#generation-biomes-and-regions), [Blocks](#blocks), [Models and Vox](#models-and-vox), [Characters and Npcs](#characters-and-npcs), [Bodies and Animations](#bodies-and-animations), [Combat, Skills and Stats](#combat-skills-and-stats), [Items and Placing](#items-and-placing), [Quests and Dialogue](#quests-and-dialogue), [UI and Huds](#ui-and-huds), [Map](#map), [Rendering, Lights and Cameras](#rendering-lights-and-cameras), [Gizmos, Debug and Tools](#gizmos-debug-and-tools), [Editor](#editor), [Saves, Realms and Game States](#saves-realms-and-game-states), [XR](#xr), [Tests](#tests)
+- [Optimizations](#optimizations)
 
-## Optimization
-- the 780M runs zoxel at its lowest clock (800MHz) on auto power management: perf_idle 197 fps, 389 when something
-  raised it (doc/plans/outlines.md, Perf). Find why the driver doesn't clock up (the frame waits on a sync? too little
-  gpu work a frame?), it halves the frame rate and the lows
-- Steady 120 fps (8.3ms a frame), streaming too (vr): tst perf_terrain, its stream's frames over 8.3ms and profile
-	- far 32 (2026-11-21): ~75 to 80 of ~1000 stream frames over 8.3ms, 10 to 11.5ms each: ~6ms of many small
-	  systems and a ~2.5 to 3ms merge (that frame's table changes), no one system spiking (the stream sweep was 6.6ms,
-	  spread over frames now)
-	- consolidate chunk dirty states into a DirtyState (byte bitmask, core): RenderDepthDirty, RenderDistanceDirty,
-	  LightOctreeDirty, NpcSpawnZoneDirty, 2 bits each (trigger, active, end); present only while a bit's on, so their
-	  increment systems (~0.4ms a frame over every chunk) and readers only see dirty chunks, removed when all are off;
-	  more than 8 bits: a 16 bit DirtyState2. Setters from worker threads add a non fragmenting event tag, an observer
-	  ORs it in at the merge (two threads setting different bits in one byte lose one). Profile before and after
-	- then the build chain's tags (BuildChunkSides, BuildMesh, MeshDirty, ChunkLodDirty, ChunkUpdate, FindNeighbors):
-	  400 to 600 table moves a frame, most of the ~0.85ms merges and ~0.35ms observers an average frame
+## Larger refactors
+The bigger, current ones, with the most detail.
 
-## Cleanup / Technical Debt
-- remove any hooks and keep it all inside flecs pipelines
-	- we want it consistent and easier to debug the logic
-	- ecs practices
-	- observers for reaction based logic
-
-## General
 - Split block_damage_queue_system's health/edit work from its sounds, popups and crack effects; terrain damage should be
   testable with a block manager and chunk alone, without realm-stat or presentation setup
 - Move damage_terrain_block's queue entry point beside the terrain damage system that consumes it (skills currently
@@ -117,16 +78,11 @@ profile each, systems and observers counted together):
   in [tech/chunks3.md](tech/chunks3.md) (Greedy meshing): textures repeating inside a merged quad (a tile's uv by
   fract, or a texture array), then lights (bake a face's 4 corner lights into its key, or relight by position), both
   meshers (cpu grid, gpu); measure perf_terrain, dig_light, lod_light_flash
--x Refactor character vox into sub entity
--x Single Vox for Grass
-	-x split into sub chunks
 - Move blockVox from models into blocks
 	- just link it to model and tag it, no need to have it models
 - Tooltip systems: a deselect closes by an observer (Deselect); the select stays a system, as an observer on Select a
   fast flick lost the last icon's text (tst tooltip_flick); tooltip_deselect_system is the flick's safety net
 - Add locks onto all VoxelNode setters and getters
--x Refactor character mesh from its prefab
-	-x vox / vox instance will be child
 - Refactor the shaders and element render system
 - Refactor Block Model Spawning out of block_vox_meta functions
 - Refactor Texture Generation into Nodegraphs
@@ -144,7 +100,8 @@ profile each, systems and observers counted together):
 - Refactor our timings from on system entities
     - spawn a profile entity (dataset)
 
-## Tools out of the test harness (2026-11-22)
+### Tools out of the test harness (2026-11-22)
+
 - Move the looking tools into bsh/tools (doc/engine/tools.md): body, poses, ik_poses, walk, punch, model, gpu_lights,
   gpu_mesh, compare_backends, compare_meshing, sample_report, code_stats. Those that run a `*_views` test become a
   game flag doing the job and quitting (as `--maps`, towns/dbg/maps_dump.c), the test then calls the same functions
@@ -152,7 +109,8 @@ profile each, systems and observers counted together):
 - A blocks tool (bsh/tools/blocks.sh, doc/engine/tools.md): every block's baked faces into tst/blocks/, and a scene of
   the placed model blocks (grass, flowers, doors) several times each, to see their variations
 
-## The mouse turns the head, the camera rides it (2026-11-22)
+### The mouse turns the head, the camera rides it (2026-11-22)
+
 - the look's pitch is the first person camera's own turn on the head: the head bone stays straight ahead, so other
   players see every player's head looking straight ahead (multiplayer), and what reads the look (the guard's swing,
   the body's lean, the dialogue aim) finds the camera first
@@ -162,11 +120,8 @@ profile each, systems and observers counted together):
 - check: the camera's height and looking down into the body (head_camera_offset turns with the head about the
   neck), tests pitching the camera (guard_pitch, free_roam_pose, dialogue_aim) pitch the head
 
-## RenderDisabled to tags (2026-11-22)
-- RenderDisabled a tag (Invisible), and one for not raycast or navigated to (DisableInteraction): it's a byte each
-  draw reads; a window's tabs (ui/windows/ins/tabs.c) hide theirs with it for now
+### Tests in their own place (2026-11-22)
 
-## Tests in their own place (2026-11-22)
 - tests that span modules sit where the build order lets them, not with what they test: find them a module after
   the ones they use (a tst module last in the build)
   - actions/tst/mirror_hat.c: the mirror (huds) following the body (equipment), huds builds before equipment
@@ -182,24 +137,79 @@ profile each, systems and observers counted together):
     pixel checks a frame and the gif): try --gpu, fewer checks; then thresholds for its blinks and pops, a check on them
   - perf_terrain has the same culling problem: its viewport camera isn't a streamer, so the menu's camera culls chunks
 
-## By topic
+## Engine-wide
 
-### Custom Phases
--x remove update loops and just use systems as functions
+### Engine
 
-### UIs
-- Centralize different uis
-    - atm theyre a bit spread through different state events
-    - For example screen fader is in 3 events
+- Events: StreamEndEvent (and other function events) to observers
+- add a features.md with all features by module
+	- we can write whats missing / vs game engines
+- Thread safety (doc/engine/thread_safety.md, tst pipeline_syncs):
+	- 10 merges (from 19), under 10: the transform chain is 5, billboards could rotate inside the hierarchy walk
+	- stream_npcs segfaulted once in a full suite run (before the octree barrier), watch for it
+- Refactor BlocksDirty to non state
+- Add WindowTitle property and spawn Header of window in system
+	- decouples the header code from spawning
+	- keeps spawning purely for data setting!
+- We should not have restore/dispose systems
+	- just use query
+	- as systems cache their results per frame
+- Add event listeners that can handle multiple events
+	- use this for game state
+	- modules can add too prefab_game's state change listener
+	- use this for options
+	- can massively reduce systems
+- Add delays to queue so its frame timing independent
+- Fix logs in build system, should become alot cleaner
+- Fix import workflow - make import call
+- Remove more VoxLink use if its from chunk/tunk/region / use parents
+- put more entity component checks everywheres
+    - zox_has, safety_checks, catch them during testing
 
-### Refactor Events/Properties To Tags
+### Module split (engine refactor)
+
+1. Write `bsh/tools/module_deps.sh` to trace dependencies between modules and generate `src/modules.c`. Show the symbol and source location behind each edge so backward references and cycles can be reviewed. Generate a stable include order, preserve current startup registration, and check that a second run produces the same file.
+   - The first pass reports source-level candidates. Run `bash bsh/tools/module_deps.sh --module _` to review the foundation. Regenerate with `--write`. GCC probes each discovered module against the foundation and successive groups of compilable modules. Flecs imports follow that order subject to registration dependencies. Use `--check` to detect drift.
+2. Compile the foundation (`src/_/_.c`) as the first separate object. Expose shared declarations in `src/_/_.h` and keep definitions, including private debug state and shared Flecs IDs, in their owning module. Keep the remaining modules together in `main.c`. Cache objects per build configuration and track included files so public header changes rebuild every consumer. Time the same focused test through `bsh/tst.sh` before and after the split. Verify that a private foundation edit rebuilds only its object and relinks, and that a repeat with no edits skips compilation.
+
+   - Started with one object each for core and transforms, containing their extracted component IDs and the IDs owned by their submodules. `bash bsh/build_headers.sh` generates an owned `_.h` for each from its component ID source. Continue extracting functions and types at these boundaries. When a submodule becomes optional, use the same selection for compilation and Flecs registration.
+3. Remove the base-build Python dependency added for the interface generators. Keep it packaged for now so CI works, then replace `component_interface.py` and `module_deps.py` with shell or C tooling
+
+The [modularity plan](plans/modularity.md) covers build baselines, the Flecs macro changes and the later module-by-module rollout.
+
+### States, events and tags
+
+**Frame based waits to events** (exact, predictable, faster tests):
+- tests wait a fixed number of frames, or guess when things finish, instead of a done signal (Initialize removed,
+  Generating gone)
+- delay events: item icons baked one second after, a menu opened a frame later (delay_event(..., 0.01)), quest
+  nodes ending after 0.05 seconds; observers and events instead
+
+States, events and tags, by doc/tech/states.md (nf tags and observers for events, systems for heavy work, fewer tags;
+profile each, systems and observers counted together):
+- texts' dirty: keep the core Dirty / Update (doc/done/core_dirty.md option 1) until texts show in a profile's
+  "moved most", then their own pair and a non fragmenting core Dirty (option 2)
+- the game and player states together (GameStateDirty, PlayerStateDirty: a 3 frame machine, tags made the game clean
+  up before the players saw the end): tag states (Paused, Playing..) with observers, the guard as its own step
+- the action timers (ActivateBegin, WarmupState, Activate, CooldownState, TriggerActionA/B/E, ActiveActionDirty):
+  are they steps, or tags with times
+- Select's pair (tooltip_select_system needs a system tag) and Begin / End / Exit (model node systems, heavy): keep,
+  or one fragmenting tag removed by a phase end system
+- a grid laid out again when its elements change (only at spawn now)
+- the bulk byte states (StreamDirty, StreamDirty2, NpcSpawnZoneDirty, LightOctreeDirty, RenderDepthDirty,
+  RenderDistanceDirty): leave, unless a profile shows their increment systems
+- dead commented systems: find and remove the rest (5 removed 2026-11-21)
+
+- RenderDisabled a tag (Invisible), and one for not raycast or navigated to (DisableInteraction): it's a byte each
+  draw reads; a window's tabs (ui/windows/ins/tabs.c) hide theirs with it for now
+
+**Refactor Events/Properties To Tags**
+	- GenerateTexture (started, still a byte: GenerateTexture's zox_getv in lights3/sys/gpu_mesh.c)
 	* make event tag
 	* add/remove instead of set
 	* remove/add sysetm for a Update variant tag
 	* update systems use hte Update tag [none]
-	-o GenerateTexture
 	- PlayerStateDirty
-	- RenderLodDirty
 	- NpcSpawnZoneDirty
 	- ActiveActionDirty
 	- StreamDirty
@@ -208,16 +218,40 @@ profile each, systems and observers counted together):
 	- RenderDistanceDirty
 	- GlyphSpawnedDirty
 
-### Refactor Properties
+**Refactor Properties**
 - RenderDisabled
 - BlocksSpawned
 - ZeviceDisabled
 
-### Refactor Reactionary Systems to Events
+**Refactor Reactionary Systems to Events**
 	- Tooltip Systems
 	- Settings Spawning - InitializeEvent on App
 
-### Remove old links
+**Tags / Events**
+- Use a generic Dirty tag, use for stats
+- Refactor RenderDepthDirty, RenderDistanceDirty
+- Refactor MeshDirty as tag
+- Refactor BuildMesh - tag - BuildSkeletonMesh after
+- FindNeighbors - make it trigger this on spawning - triggers neighbors if exists
+
+**Events**
+- Move sound systems to events too
+    - pickup_sound_system
+    - land_sound_system
+- Remove state systems and just use event components with listeners
+
+**Tooltips**
+- Refactor Tooltips as events
+    - Make the event store multiple functions
+    # Probably the tooltips can all just be events - systems arnt needed for these
+
+**Input Refactor**
+- Make input actions events instead of systems
+    - Pause key - player_pause_system
+
+### Links and structs
+
+**Remove old links**
 	- BlockLinks (lookup table, voxel value - 1 is the index)
 	- BiomeLinks (lookup table, biome id is the index)
 	- Still zoxc_entity, need a decision:
@@ -227,29 +261,41 @@ profile each, systems and observers counted together):
 	- ChunkEntities (reverse of ChunkLink, could become links)
 	- Children + ParentLink (old hierarchy, move to ChildOf)
 
-### Input Refactor
-- Make input actions events instead of systems
-    - Pause key - player_pause_system
-
-### Remove old structs
+**Remove old structs**
 	- LayoutParentData
 	- ElementSpawnData
 
-### Character Refactors
-- Refactor character mesh out of character - as child
-- Add character CombatState
+**Voxel Links Side Table**
+- VoxelNode reuses `ptr` for children or an OctreeLink (type 255), so every octree function must check the node type (`octree_children` helper)
+- Idea: move links out of the octree into a per chunk table keyed by position + depth, then `ptr` always means children and every octree function is generic
+- VoxelNode could drop its `type` byte (stays 16 bytes from alignment anyway)
+- Cost: a table lookup to get a voxel's entity, instead of the octree walk
+- History: links used a table before and were moved into the octree, as the table had speed issues. Benchmark (stress test) before trying again
 
-### Tags / Events
-- Use a generic Dirty tag, use for stats
-- Refactor RenderDepthDirty, RenderDistanceDirty
-- Refactor MeshDirty as tag
-- Refactor BuildMesh - tag - BuildSkeletonMesh after
-- FindNeighbors - make it trigger this on spawning - triggers neighbors if exists
+### Cleanup
 
-### Unsorted
+- Settings and tuning values as entities, not c globals (2026-11-27): i.e. the sun's defaults (sun_day_length,
+  sky_night_tint in src/sky/fun/sun.c) and the render_ globals. The old ecs kept settings in global entities; Unity
+  has better helpers (ScriptableObjects, singletons). Needs thought: how a system finds them (a singleton
+  component, a link from the realm or app), how they're edited and saved, and what stays a plain const
+- Settings in set/_.c folders and files everywhere, faster to find and test
+- Folders under src/_ with few functions folded into src/_/fun/<name>.c
+- Prefabs spawn their children too
+- The import modules in a module of their own, built only for the engine's workflow (another define)
+- The games (zoxel, zixel..) a git project of their own, apart from the engine?
+
+- remove any hooks and keep it all inside flecs pipelines
+	- we want it consistent and easier to debug the logic
+	- ecs practices
+	- observers for reaction based logic
+
+- instead of extending cameras, just spawn a child stream point and attach to them
+- Maths: quaternion_normalized sets w to 0 (unused, remove it)
+
+**Unsorted**
 - SDL should be a module again
     - it will just add onto the App prefab and events
-    - This makes it easier for Glut to be implemented or others 
+    - This makes it easier for Glut to be implemented or others
 - Rename Cubes - Geometry
 - Move Bodys and Equipment to Parts with tags
 - Move Texture tag from rendering to Textures
@@ -266,131 +312,48 @@ profile each, systems and observers counted together):
 - Spawn finger entity during finger down - instead of just setting
 - We can refactor all the links between enttiies as pairs instead of components
 
-### Events
-- Move sound systems to events too
-    - pickup_sound_system
-    - land_sound_system
-- Remove state systems and just use event components with listeners
+**Apps**
+- Move sdl/glut/glfw/headless into core as wrappers or not idk... we havnt actually wrapped yet!
 
-### Devops
+**Devops**
 - We need docker libraries to be seperated from regular ones
     - for docker.sh - add docker tag in build.sh
     - then make libs use seperate folder
 
-### Tooltips
-- Refactor Tooltips as events
-    - Make the event store multiple functions
-    # Probably the tooltips can all just be events - systems arnt needed for these
-
-### Apps
-- Move sdl/glut/glfw/headless into core as wrappers or not idk... we havnt actually wrapped yet!
-
-### Data
-- Remove build states when not building (60ms)
-    - chunk_mesh_colors_trigger_system
-    - ChunkTexturedBuildSystem
-    - SmoothLightsBuildSystem
-    - BuildMesh
-
-## Chunks, nodes and ui
-- Refactor: Stream Terrain Chunks from terrain, not chunks, just spawn there
-	- Keep setting the lods in chunk systems though as can be multithreaded
-
-### Nodes
-- Add color hsv limits like the size later to the color node
-- Color node should set a reference name
-    - fill can use this instead of hard values
-
-### transforms2
-- Add a matrix path for entities with `Position2`, `Rotation2`, and `Scale2`. Keep `DisableTransform` filtering and let `Scale2` take precedence when both scale components are present.
-- Extend `transform2_matrices` with a rotated, nonuniformly scaled entity and verify its matrix against a known point.
-
-### Ui
-- Refactor taskbar as entities and add the Mirror UI there
-    - so its easier to add the new mirror button
-
-### Skinning
--x Add BoneOctree
--x Set Bone values when we place items into body
--x Convert Bone values into weights instead of using sizes
-
-### ChunkTextured Refactor
-- Spawn a Terrain chunk as test function
-- Spawn a TerrainChunk with no Mesh and child Renderer
-	- fix systems to work with new terrain chunk
-
-### Chunks
--x seperate Chunk into Chunk + Render
--x after chunk3 refactor, use a render per lod, instead of regenerating everytime
-- add local chunk lookups for block indexes
-	- Prevents Updates messing up Chunk Save Data
-
-### Chunk Refactor
-- Fade in Chunks
--x Spawn Hierarchy + inspector when we spawn our Vox Test
-- Spawn the Vox test without renderer, and use child as render
-	- refactor the mesh building functions for this use
-- Switching LOD Meshes should
-	- fade in and out the switch
-	- when fadeout completely they get disabled
-	- when fading in, they get enabled (entity enabling)
--x Refactor Chunk to Chunk + BlockMaterial + Lod Render
--x chunk = chunk + renders (seperate)
-- Generate sides per Chunk3Material (sub entity of Chunk3)
--x Spawn Chunk3Render entity per LOD level when RenderDepth set
--x Refactor models to just spawn one vox model and multiple render objects as children
-	-x Make lods just use the same model, no need to create 5 models per slime
-	-x just generate per each level - set with shapes per node level
-
-### Extras
-
--x Refactor Settings to Entities
+**Extras**
 - Move Damage outside of MeleeSystem and add a DamageQueue onto the terrain chunk
--x Change Settings / Options UI as entities data
--x Change Taskbar as entities data
-- Move TexturesSize + TexturesDirty to Textures module from Rendering
 - Remove any Hook use and just use system states
--x Reduce systems total
 
-### Refactors
+**Refactors**
 - Refactor texture generation to blueprints
 - Remove any random delays, and make the state changes timed instead
 - Remove refactor Vodes spawn code
--x Replace Chunk VoxLinks with Parent calls
 - Refactor Model Lods -> one model, just create mesh per lod
--x Refactor 3D UIs to use 2D UI stuff
 - Remove struct use from spawn_block_vox_meta
--x Remove Duplicate UI prefabs
--x Remove structs from UI prefab use
--x Remove spawn_window_users use
--x Remove all spawn_window_users's
 - Compare raycasts based on priority
 	- Raycast Solid Blocks, Character, Non Solid Blocks (Grass)
 - make shape type and centering part of painting as well - use fill system just with diff byte for checks
 - refactor soil/blocks into nodegraphs for models
 - link nodegraphs to realm's nodegraphLinks
 - list uis should just reposition inside system when children dirty
--x taskbar data into entities
--x settings data into entities
--x remove sdl_image and use BMP imports
--x ~~remove sdl_mixer and use another simpler audio lib~~ (sdl audio, mixed in src/sounds/mix)
--x upgrade the texture for the item frames
 - Terrain loading and finishing should be overseen by GameState and not Player events
--x Move character/block name generation to system under new module Names
--x Add a tooltip that just stores a string - no need for event every time
 
-### Voxel Links Side Table
-- VoxelNode reuses `ptr` for children or an OctreeLink (type 255), so every octree function must check the node type (`octree_children` helper)
-- Idea: move links out of the octree into a per chunk table keyed by position + depth, then `ptr` always means children and every octree function is generic
-- VoxelNode could drop its `type` byte (stays 16 bytes from alignment anyway)
-- Cost: a table lookup to get a voxel's entity, instead of the octree walk
-- History: links used a table before and were moved into the octree, as the table had speed issues. Benchmark (stress test) before trying again
+- remove any use of user macros from user data
+	- just reuse their prefabs and add tags
+- use functions like spawn_window, or spawn_user_grid inside those uis
+- move sand/wood/stone into biome blocks
 
-## Sounds and Music
+**transforms2**
+- Add a matrix path for entities with `Position2`, `Rotation2`, and `Scale2`. Keep `DisableTransform` filtering and let `Scale2` take precedence when both scale components are present.
+- Extend `transform2_matrices` with a rotated, nonuniformly scaled entity and verify its matrix against a known point.
+
+## By module
+
+### Sounds and Music
+
 - Lag spikes (up to 96ms): sound generation, a whole sound in one frame when it spawns
 	- measured (debug): a 1.3s choir note 290-670ms, a 2.8s cello note 60-100ms, choir 330ms per second of sound
 	- music pads and jingles play choir and cello notes, the spikes
-	-x 1. choir and cello are wavetables: one cycle built per note, read at its phase (choir 330ms -> 3ms a second)
 	- still slowest (debug, a second of sound): unique 29ms, flute 27ms, harp 24ms, soft piano 17ms
 	- 2. cached instrument tables: generate base waveforms once, reuse them, add noise, breath and vibrato
 	  in a pass while playing (see Sounds: optimization)
@@ -404,7 +367,11 @@ profile each, systems and observers counted together):
 - Opt: Spawn Sound Samples on Realm Start, then use this data in generated sounds - optimized sound generation
 - sound_generate_system - uses too much still
 
-## Terrain and Chunks
+### Terrain and Chunks
+
+- Refactor: Stream Terrain Chunks from terrain, not chunks, just spawn there
+	- Keep setting the lods in chunk systems though as can be multithreaded
+
 - Flying's slowest frames now: new tables while streaming (16%), colored chunk meshes (9%), tst perf_fly
 - Remove trigger system for lods
 	- just update neighbor of updating chunks inside stream systems
@@ -441,13 +408,29 @@ profile each, systems and observers counted together):
 	- On Spawn - grab directly there from dictionary on terrain
 - Opt: also add back the color uploads for chunk meshes - MeshColorsDirty
 - Remove DeactivateDelay on chunk meshes and build new system for this
-- ChunkTexturedBuildSystem - 28ms idle??
-	- should we be removing states after?
-- ChunkFrustumSystem [20ms]
-- ChunkColoredBuildSystem
 - Ref: Remake RenderDepthDirty for TerrainChunks, setting per system instead of zoxc_state
 
-## Generation, Biomes and Regions
+**Chunks**
+- add local chunk lookups for block indexes
+	- Prevents Updates messing up Chunk Save Data
+
+**Chunk Refactor**
+- Fade in Chunks
+- Spawn the Vox test without renderer, and use child as render
+	- refactor the mesh building functions for this use
+- Switching LOD Meshes should
+	- fade in and out the switch
+	- when fadeout completely they get disabled
+	- when fading in, they get enabled (entity enabling)
+- Generate sides per Chunk3Material (sub entity of Chunk3)
+
+**ChunkTextured Refactor**
+- Spawn a Terrain chunk as test function
+- Spawn a TerrainChunk with no Mesh and child Renderer
+	- fix systems to work with new terrain chunk
+
+### Generation, Biomes and Regions
+
 - Consolidate structure placement in generation: trees (vegetation_draw_tree), town walls, homes, roads, dungeons
   each place a shape and clip it to the chunk drawing it, the same pattern written again each time: one way to
   place a structure (where, its seed, its bounds) and draw a chunk's part of it, with one across chunks test
@@ -460,14 +443,18 @@ profile each, systems and observers counted together):
 - Tunk LOD Levels
 	- So we dont generate maps for far away chunks
 
-## Blocks
+### Blocks
+
 - Blocks: refactor them onto the realm, biomes pick theirs by random rules (still variety in dirts and others)
 - seperate block spawning more from the realm,break it into biomes and modules
 - remove use of global voxel indexes and use BlockLinks from realm
 - Refactor spawn_block_vox_meta and remove structs
 - Finish removning all spawn_block_vox
 
-## Models and Vox
+- Base blocks (stone, bricks, soil, sand) as blueprints (models/ins/block_blueprint.c, as the gravity cube)
+
+### Models and Vox
+
 - Refactor Generation systems into nodegraphs, for block voxes
 	- bricks_model_generation_system for example
 	- this will let us reuse many of the same functions easier with node graphs
@@ -491,7 +478,16 @@ profile each, systems and observers counted together):
 - Eventually we need multi chunk characters, cause their updates lag (see Future, multi chunk models)
 	- max depth 4-5 for mesh build times
 
-## Characters and Npcs
+- Model nodes: one observer on Begin calling the node's function by its NodeType (a table), in place of a system or
+  observer a node type each that all check every node (sys/fill.c, colors.c, size.c, eve/mutate.c, traces.c)
+
+**Nodes**
+- Add color hsv limits like the size later to the color node
+- Color node should set a reference name
+    - fill can use this instead of hard values
+
+### Characters and Npcs
+
 - optimize npcs
 	- just spawn closer to player, so not as many for now
 - Optimize the npc spawning
@@ -500,60 +496,61 @@ profile each, systems and observers counted together):
 - CharacterLoadSystem - Just load character from system using load state
 	- streaming should just work seperately to character positioning
 
-## Bodies and Animations
+**Character Refactors**
+- Refactor character mesh out of character - as child
+- Add character CombatState
+
+### Bodies and Animations
+
 - Tweens: an AnimationEndEvent (a function, like StreamEndEvent) called when one ends, AnimationDeletesTarget becomes
   one handler of it (ui_pop_out passes a delete), anything can react to an animation finishing
 - Retype ChunkSize as byte3
 
-## Combat, Skills and Stats
+### Combat, Skills and Stats
+
 - Damage system refactor: more streamlined (one path from a hit to its damage, its sounds, its effects), with a stress
   test for big npc battles (many npcs fighting at once: damage events, frame time, nothing lost or doubled)
 - Refactor Punch mechanic as just the way damage is added
 - remove StatLinks just use children and queries
 
-## Items and Placing
+### Items and Placing
+
 - Remove crafting users reference and use normal item ui for craft ui
 - Fix item drop from terrain, so it works in same pipeline as others (sync point reduction)
 - Refactor OverlapEvent to Overlapped state with a system in items
 
-## Quests and Dialogue
+### Quests and Dialogue
+
 - spawn dialogue inside character spawning for realm, so its in one spot
 - Each character type - spawn dialogue there
 
-## UI and Huds
+### UI and Huds
+
 - disabled elements as one reusable state: ClickDisabled blocks clicks but has no look; the grey is picked only as a
   list toggle spawns (SpawnListElement.disabled, i.e. an unsupported setting), never updated after, and sliders,
   buttons and icons can't be disabled. An observer on ClickDisabled greying any element's fill and font (and back)
   would make it the one switch (ask first: how elements get their colours)
-- Refactor ListPositionDirty and ListSizeDirty into tags
+- Refactor ListPositionDirty into a tag
 - Make layout positions recursive too - so it updates in a single frame
 - Make all ui shaders use transforms like render texture does
--x Refactor the taskbar button to window using links
-	-x Fix taskbars again properly linking to windows
 - rename data_grid stuff to ui_grid if its there
--x Refactor Layouts by using LocalPosition2 instead of CanvasLayout
 
-## 3D UI
--x Make 3D ui use layouts
-	-x test the canvas
-	-x layout to local position
-	-x Position2 on prefab stack gets shifted to Position3
-	-x TextSpawnSystem just uses a ZigelPrefabLink instead, handling both types
--x Refactor 3D UI to use layouts
--x Refactor Statbar3D to use Element2D data, merge the ui code
-	-x we simply translate the layout2D information into the 3D transform space
--x I really should just link player to a canvas 3D - then i can spawn/remove from that normally
+**UIs**
+- Centralize different uis
+    - atm theyre a bit spread through different state events
+    - For example screen fader is in 3 events
 
-### 3D UI Refactor
--x Create a simple Canvas with Elements in each corner
--x Use same data but pass through layout3Ds, that use 3D rendering and transform data
--x Test will render the canvas in front of camera at different distances and rotations
+**Ui**
+- Refactor taskbar as entities and add the Mirror UI there
+    - so its easier to add the new mirror button
 
-## Map
+### Map
+
 	- Make maps use GridDirty instead of manually positioning
 - Make Camera Z + and remove maps ui FLIP hacks code
 
-## Rendering, Lights and Cameras
+### Rendering, Lights and Cameras
+
 - Plain gl buffers still kept in globals, remade by gpu_restore hooks: the line instance buffers (lines3), particle
   instance buffers (particles3), the 2D textured square mesh (rendering2); could be mesh entities
 - grass meshes: a tall grass block is 18k triangles at full detail (tst vox_instances_stress --gpu --release logs
@@ -580,7 +577,8 @@ profile each, systems and observers counted together):
     - test out better chunk culling using raycasts against the terrain
     - Can we hide behind mountains to improve culling?
 
-## Gizmos, Debug and Tools
+### Gizmos, Debug and Tools
+
 - Refactor Manual Tests into app-owned ECS definitions with explicit actions for engine state changes.
 - Refactor Cheats into app-owned ECS definitions with player and realm prerequisites.
 - Remove Debug options and just put in Gizmos
@@ -591,7 +589,8 @@ profile each, systems and observers counted together):
 - Refactor DoubleDataMax - system timings - use a seperate entity
 	- with system link
 
-## Editor
+### Editor
+
 - Virtual list scrollbar drag: one walk (it counts the rows in one pass, then walks to the page)
 - Game level build defaults: a game sets its own (zedit keeps logs and entity names in release: its hierarchy and
   inspector show #ids without them), then bsh/zedit.sh goes; zedit
@@ -601,7 +600,8 @@ profile each, systems and observers counted together):
   TextureGPULink), without a per element lookup every frame in element_render_system. Measure gpu buffers and
   frame time before and after, test it (icons, items, fold arrows)
 
-## Saves, Realms and Game States
+### Saves, Realms and Game States
+
 - SaveTransformSystem using States
 - Save Options to disk from a system - OptionsDirty
 - Player State Refactor
@@ -618,44 +618,8 @@ profile each, systems and observers counted together):
 - Replace Generate components (GenerateTexture, GenerateRealm, GenerateTunk) with core one
 - Add GenerateProgress, and add to it when generate state begins, remove when ends
 
-## Engine and Refactors
-- Events: StreamEndEvent (and other function events) to observers
-- add a features.md with all features by module
-	- we can write whats missing / vs game engines
-- Thread safety (doc/engine/thread_safety.md, tst pipeline_syncs):
-	- 10 merges (from 19), under 10: the transform chain is 5, billboards could rotate inside the hierarchy walk
-	- stream_npcs segfaulted once in a full suite run (before the octree barrier), watch for it
-- Refactor BlocksDirty to non state
-- Add WindowTitle property and spawn Header of window in system
-	- decouples the header code from spawning
-	- keeps spawning purely for data setting!
-- We should not have restore/dispose systems
-	- just use query
-	- as systems cache their results per frame
-- Add event listeners that can handle multiple events
-	- use this for game state
-	- modules can add too prefab_game's state change listener
-	- use this for options
-	- can massively reduce systems
-- Add delays to queue so its frame timing independent
-- Fix logs in build system, should become alot cleaner
-- Fix import workflow - make import call
-- Remove more VoxLink use if its from chunk/tunk/region / use parents
-- put more entity component checks everywheres
-    - zox_has, safety_checks, catch them during testing
+### XR
 
-### Engine refactor
-
-1. Write `bsh/tools/module_deps.sh` to trace dependencies between modules and generate `src/modules.c`. Show the symbol and source location behind each edge so backward references and cycles can be reviewed. Generate a stable include order, preserve current startup registration, and check that a second run produces the same file.
-   - The first pass reports source-level candidates. Run `bash bsh/tools/module_deps.sh --module _` to review the foundation. Regenerate with `--write`. GCC probes each discovered module against the foundation and successive groups of compilable modules. Flecs imports follow that order subject to registration dependencies. Use `--check` to detect drift.
-2. Compile the foundation (`src/_/_.c`) as the first separate object. Expose shared declarations in `src/_/_.h` and keep definitions, including private debug state and shared Flecs IDs, in their owning module. Keep the remaining modules together in `main.c`. Cache objects per build configuration and track included files so public header changes rebuild every consumer. Time the same focused test through `bsh/tst.sh` before and after the split. Verify that a private foundation edit rebuilds only its object and relinks, and that a repeat with no edits skips compilation.
-
-   - Started with one object each for core and transforms, containing their extracted component IDs and the IDs owned by their submodules. `bash bsh/build_headers.sh` generates an owned `_.h` for each from its component ID source. Continue extracting functions and types at these boundaries. When a submodule becomes optional, use the same selection for compilation and Flecs registration.
-3. Remove the base-build Python dependency added for the interface generators. Keep it packaged for now so CI works, then replace `component_interface.py` and `module_deps.py` with shell or C tooling
-
-The [modularity plan](plans/modularity.md) covers build baselines, the Flecs macro changes and the later module-by-module rollout.
-
-## XR
 - Get a stable 11.1ms worst streaming frame for Quest 90, at near 4 / far 16 without reducing detail. The desktop
   proxy's baseline worst frame was 19.3ms: 12.4ms systems including gaps, 5.9ms Flecs merges and 0.2ms remaining work.
   Within systems: GPU grids 3.2ms, GPU upload/dispatch 1.3ms, light flooding 1.2ms, and other systems/gaps 6.7ms (the
@@ -670,8 +634,13 @@ The [modularity plan](plans/modularity.md) covers build baselines, the Flecs mac
 	3. one "under the selected ui" tooltip rule: tooltip3_follow_system (3D) and tooltip_navigated_system (2D)
 	- check the size after each: bash bsh/tst.sh code_stats (baseline doc/data/code_stats.txt)
 
-## Tests
-- Test realm: tests make their own data, not the game's (doc/engine/coding_standards.md)
+### Tests
+
+- optimize and reduce tests times
+	- use void space / min entities
+	- tackle the bigges test times first
+	- keep the records of latest test results up in doc/results.md to compare
+- Test realm: tests make their own data, not the game's (doc/coding_standards.md)
 	- a realm of a few hand made blocks (bricks, one plant) and one npc kind, no generation stages: the player's
 		character spawned on the test level (_/tst zox_tst_level_setup) still waits ~12s on the game's realm
 		generation (biomes, models, items, characters, quests, music; gam/zoxel/sys)
@@ -688,13 +657,31 @@ The [modularity plan](plans/modularity.md) covers build baselines, the Flecs mac
 	- on it now: npc_glance, npc_attacks, npc_leash, head_camera, pickup_pop, the quest, stats and held item tests,
 		clothes, bone_rebuild, gizmo_owner, player_respawn
 	- not yet: block_vox_hits and furniture_rotation (they want block voxes), quest_dialogue (the app closed)
-- tst body_views into models (src/controllers/tst/body_views.c now, in game round the player): spawn a character in
-  the void like model_views (its own realm on the main menu, no terrain, gray, each view filtered to it), any
-  character kind (zox_tst_model=<name>), bash bsh/body.sh
-	- later for debugging animations: walk, swing, raise an arm, a screenshot a few frames apart (a strip per view)
+- tst body_views (src/equipment/tst/body_views.c, a character in the void, bash bsh/body.sh): any character kind
+  (zox_tst_model=<name>); for debugging animations: walk, swing, raise an arm, a screenshot a few frames apart (a
+  strip per view)
 - reduce time of quests tests - just spawn minimal entities, spawn realm children manually, seperate world etc
 
 ## Optimizations
+Performance work: measured first, compared after.
+
+- the 780M runs zoxel at its lowest clock (800MHz) on auto power management: perf_idle 197 fps, 389 when something
+  raised it (doc/plans/outlines.md, Perf). Find why the driver doesn't clock up (the frame waits on a sync? too little
+  gpu work a frame?), it halves the frame rate and the lows
+- Steady 120 fps (8.3ms a frame), streaming too (vr): tst perf_terrain, its stream's frames over 8.3ms and profile
+	- far 32 (2026-11-21): ~75 to 80 of ~1000 stream frames over 8.3ms, 10 to 11.5ms each: ~6ms of many small
+	  systems and a ~2.5 to 3ms merge (that frame's table changes), no one system spiking (the stream sweep was 6.6ms,
+	  spread over frames now)
+	- consolidate chunk dirty states into a DirtyState (byte bitmask, core): RenderDepthDirty, RenderDistanceDirty,
+	  LightOctreeDirty, NpcSpawnZoneDirty, 2 bits each (trigger, active, end); present only while a bit's on, so their
+	  increment systems (~0.4ms a frame over every chunk) and readers only see dirty chunks, removed when all are off;
+	  more than 8 bits: a 16 bit DirtyState2. Setters from worker threads add a non fragmenting event tag, an observer
+	  ORs it in at the merge (two threads setting different bits in one byte lose one). Profile before and after
+	- then the build chain's tags (BuildChunkSides, BuildMesh, MeshDirty, ChunkLodDirty, ChunkUpdate, FindNeighbors):
+	  400 to 600 table moves a frame, most of the ~0.85ms merges and ~0.35ms observers an average frame
+
+### More
+
 - Atomic LOD border revisions (doc/tech/voxel_meshing.md, doc/engine/metrics.md): far 24 on the 780M now meets 3ms
   worst transition (2.1/2.3ms), with 138,678/138,729 `BuildMesh` additions against non-atomic's 134,821 and mean settle
   1.776/1.785s against 1.611s. `stream_seams` passes all four CPU/GPU and OpenGL/Vulkan combinations.
@@ -734,25 +721,9 @@ The [modularity plan](plans/modularity.md) covers build baselines, the Flecs mac
 	- next: systems that mostly idle on fewer workers, the vox lod meshes and bake textures still ChildOf (33 and 42 tables in slow frames), quests and
 	  dialogue pairs a npc
 - greedy meshing for terrain: see Refactors (vox models done)
--x 2300 tables again, try reduce fragmentation
--x Streaming has a spike, make sure to display the biggest system spike per graph
-	-x write a test for streaming spikes: perf_stream, perf_fly (flying, --maxnpcs), --profile, ZOX_SAMPLE
-	  (doc/engine/commands.md)
 
-## Ideas
+### Ideas
+
 - Can we hide behind mountains to improve culling?
 - 3D uis: canvas3_render_system gathers and sorts each canvas's elements every frame; keep the order on the canvas,
   rebuilt when its children or layers change (doc/tech/uis.md)
-
-## Pets
-- remove any use of user macros from user data
-	- just reuse their prefabs and add tags
-- use functions like spawn_window, or spawn_user_grid inside those uis
-- move sand/wood/stone into biome blocks
-
-## Low Priority
--x Make MeshColorsDirty do similar check to MeshReady - MeshColorsReady
-    - fix it up in light3_build_system
-- Refactor spawn_block_vox_meta and remove structs
-- Refactor OverlapEvent to Overlapped state with a system in items
-- Add instancing to lines so we can test it easier t he lights

@@ -1,59 +1,8 @@
 # Todo
+New features, by module. Bugs are in [bugs.md](bugs.md), refactors and optimizations in
+[refactors.md](refactors.md), finished work in [done.md](done.md).
 
-# Notes
-- New features, by module (play test notes first in each). Done items move to [done.md](done.md).
-- Bugs and failing tests are in [bugs.md](bugs.md), refactors and optimizations in [refactors.md](refactors.md).
-- Also see: [New](#new) (new modules and features), [Whimsy](#whimsy), [Future](#future) (bigger ideas),
-  [gdd/caves.md](gdd/caves.md) (caves design)
-
-# Dropbox (Sort These)
--x Make level 1 slimes weaker
-	- theyre hard to hit atm
-	- curve difficulty by stats, which should be scaled by level too (speed and intelligence are, 2026-11-23)
-	- npcs wander at the prefab's speed till their first battle (their speed stat is read as their behaviour changes)
-	- tentacle: stop at other characters on its way too (blocks stop it now)
-- Add a female humanoid
-- rework color picking, centralize in realm, give themes, color entities
-	- pick themes per realm
-	- color entities
-	- assign colors to blocks
-- Fade in terrain chunks
-- Fade between chunk meshes
--x Light up character models like block voxes
-- Glow tilemap (later, details): a block's glow per pixel, the tilemap's alpha (or a second map beside it) a texel's
-  glow, i.e. a glow stone's veins or lava's cracks glowing and the rest plain; now BlockGlow is one strength for the
-  whole face (doc/plans/hdr.md A3.1), and a baked block model's palette glow (ColorGlows) is lost in the tilemap
-- Glowing eyes that animate: eye colours glow (ColorGlows, doc/tech/rendering.md) and pulse or flare (anger, magic,
-  night); combine_vox_system merges palettes by colour, it needs to carry their glows (and keep a glowing and a plain
-  colour apart)
-- Gravity cores glow: a blueprint node setting a palette colour's glow (models/ins/block_blueprint.c), kept through
-  its animation frames' models
--x Outline Rendering on Vox Models, dark outline (doc/plans/outlines.md)
-- outlines in xr: its eyes draw straight to their swapchains (xr/fun/eye_render.c), they need a render target with
-  depth and mask and the pass before the swapchain; the setting shows greyed (unsupported) there till then
-- experiment: the outline pass on terrain too (blocks have outlines baked into their textures now), see if it reads
-  better or replaces them (doc/plans/outlines.md)
--x Day Night Cycle
-- Use waveform collapse on the slime model, like pengus and chooks, slems
-	- make original one of the variants
-	- reuse same blueprint for all 3, just give different inputs on the waveform collapse node
-	- this requires blueprint variables, which get set per process, a more generic way to give input data to nodegraphs
-	- remember to keep all this in architectural constraints
-- Add loading screen info, underneat 'Loading\n[1/299] Nearby Tunks Loaded'
-
-- Gravity fields (terrain/gravity, 2026-11-23), more:
-	- particles and water flow pulled by the field too, driven top down (from the chunk's field to what's in it, not
-	  each particle looking it up) so it scales
-	- npcs turning toward a target (ai rotate_towards) and the third person camera along a character's up
-	- a test of walking on a wall (sideways gravity, a player's controls: only a ceiling's flip is tested)
-	- dropped items, pickups and npcs with TerrainGravity (npcs have it: characters), check they cope
-	- a sound for a gravity cube switched on, and its model showing which way it pulls (an arrow, the core's side)
-	- terrain faces against a block vox that fills its block (a gravity cube) culled: drawn now, hidden inside it
-	- a test that a cube saved switched on flips gravity again once loaded (the load's VoxelNodeDirty rebuilds it)
-
-- Power (doc/tech/blocks.md, ActiveOctree): manawires, power generator blocks, a PowerOctree beside the ActiveOctree
-  (worked out and not saved, as light), power spread from generators through wires, doors, lamps and gravity cubes
-  switched by it; coarse lod reads a parent's max
+**Contents:** [Sounds and Music](#sounds-and-music) · [Terrain and Chunks](#terrain-and-chunks) · [Generation, Biomes and Regions](#generation-biomes-and-regions) · [Towns](#towns) · [Blocks](#blocks) · [Models and Vox](#models-and-vox) · [Characters and Npcs](#characters-and-npcs) · [Bodies and Animations](#bodies-and-animations) · [Physics and Movement](#physics-and-movement) · [Combat, Skills and Stats](#combat-skills-and-stats) · [Items and Placing](#items-and-placing) · [Quests and Dialogue](#quests-and-dialogue) · [UI and Huds](#ui-and-huds) · [Map](#map) · [Rendering, Lights and Cameras](#rendering-lights-and-cameras) · [Gizmos, Debug and Tools](#gizmos-debug-and-tools) · [Editor](#editor) · [Inputs](#inputs) · [Saves, Realms and Game States](#saves-realms-and-game-states) · [Local Coop](#local-coop) · [Networking](#networking) · [Args](#args) · [Devops](#devops) · [Platforms](#platforms) · [XR](#xr) · [Tests](#tests) · [New](#new) · [Whimsy](#whimsy) · [Future](#future) · [Zixel](#zixel)
 
 # Sounds and Music
 - different music per biome too
@@ -70,6 +19,7 @@
 - Change music track when dialogue starts too
 
 # Terrain and Chunks
+- an option for marching cubes terrain meshes (smooth terrain, as a test first)
 - Water in the world (the block, its rippling texture and blended meshes are in, tst water_block)
 	- (done: a sea at 18, lakes in bowls, doc/tech/water.md) rivers later
 	- (done: flowing with levels, thinner as it spreads, drains, doc/tech/water.md Flowing)
@@ -86,6 +36,7 @@
 - Can we give each chunk a seed
 	- then use seed for spawning npcs so it spawns the same every time
 - make it fade between lod chunks instead of instance switch, so its less jarring visually
+- Stream level: a region only, for the first game's town spawning
 
 # Generation, Biomes and Regions
 - Population: more info per tunk (who lives there, counts), a level per region (like Trove), regions harder the
@@ -119,6 +70,10 @@
 	- each one will be a part of a population
 	- population breeds based on rules
 	- the final population becomes the biome blocks
+- rework color picking, centralize in realm, give themes, color entities
+	- pick themes per realm
+	- color entities
+	- assign colors to blocks
 
 # Towns
 - play test: make towns feel more natural (less grid like)
@@ -148,6 +103,8 @@
 - Make Town Gates more overhanggy
 - Spawn / Respawn point should be in a Home - facing outward
 - houses: add holes as windows (for now)
+- villager tags for npcs in towns
+- they can have roles, like mayor, 'jobs' module
 
 # Blocks
 - play test: particles when you hit blocks (see new block destruction animations below)
@@ -162,7 +119,7 @@
 	  solid as soon as it starts closing (someone in the doorway is pushed out)
 	- npcs open doors
 - sway grass more when you walk through, and better foliage pass through sounds
-- new block destruction animations 
+- new block destruction animations
     - make particles spew out of the block in the color of the mini voxels of the block
     - when hitting side of block, make popups come out that way
     - make popups better, curves, or maths magic, and color changing? idk exactly, make leet
@@ -178,15 +135,20 @@
 - Improve Wood Model
 - Add Town Dirt Model - more like stone ish, rounded pebbles
 - add variant models for more block voxes
+- Power (doc/tech/blocks.md, ActiveOctree): manawires, power generator blocks, a PowerOctree beside the ActiveOctree
+  (worked out and not saved, as light), power spread from generators through wires, doors, lamps and gravity cubes
+  switched by it; coarse lod reads a parent's max
+- door collider: its mini voxels while it rotates (bugs.md has the swing through blocks)
 
 # Models and Vox
+- Node graph variables, set per process (i.e. a head blueprint's l_eye_size and r_eye_size into its paint sphere's
+  fill node, an input node feeding it); the slime's wave function collapse needs them too
 - we should add in the wave form collapse for vox models, and generate hats off that, so they fit the heads (magic equipment in the story)
     - import the flower, make 8 variations from this, its seed, and wave form collapse
-    - see how flowers use variant models - model groups  
+    - see how flowers use variant models - model groups
 - Create a chicken man head, similar to human one, red, white, or similar levels of color hue contrast, and a mohawk/father, beak, etc
 	- be creative
 	- use modelview test to iterate design of the blueprint
--x cookies need crumbes, we need a sprinkle node for this
 - Node (Runner) Process Entity should shift the seed its using
 - Add SetSizeNode with min max properties
 	- min max get shifted depth to the depth of the model
@@ -202,6 +164,11 @@
 	- so we can remove parts at a time
 - Reverse Decay
 	- convert back to instanced at end of animation
+- Use waveform collapse on the slime model, like pengus and chooks, slems
+	- make original one of the variants
+	- reuse same blueprint for all 3, just give different inputs on the waveform collapse node
+	- this requires blueprint variables, which get set per process, a more generic way to give input data to nodegraphs
+	- remember to keep all this in architectural constraints
 
 # Characters and Npcs
 - npcs in towns wear random hats (a third none), hats generated per realm with nodegraphs
@@ -274,15 +241,11 @@
 	- additive layers: a breathing, a flinch, an aim on top of the walk, so they mix instead of fighting
 - taller characters too <= 3 blocks, 2 wide, etc with bigger doors later for other races
 - limbs in general need polish on the organic shape (shoulders poking clothes fixed: tst chest_weights)
--x IK on arms and legs, for more bending (a doc/tec doc first)
 - shoulders poking out of shirt, maybe go over limbs again and give it a art pass
 - Make equipment and body uis placed based on the body itself
     - dynamically place the slot uis
     - base on skeleton form
     - remember you could be a dog or a 8 armed being, just keep it dynamic
--x Improve head shape, needs to be more humanoid like
-	-x it needs a neck part at bottom too
--x Improve chests too, it doesnt really connect the two parts
 - Go over parts and slots
     - slots should be on the item itself, like chest can have a shirt slot, a backpack slot etc
     - when we remove foot, it should remove the shoe slot, and be removed from the ui
@@ -336,6 +299,15 @@
 	- rest / sleep: settle flat on a face and stop jittering (also helps the character shake bug above)
 	- tests, like terrain_collisions: a cube pushed over an edge falls off rotating, a sliding cube tips,
 	  a dropped tilted cube lands flat, a resting cube stays still, all at _10fps / _30fps too
+- Gravity fields (terrain/gravity, 2026-11-23), more:
+	- particles and water flow pulled by the field too, driven top down (from the chunk's field to what's in it, not
+	  each particle looking it up) so it scales
+	- npcs turning toward a target (ai rotate_towards) and the third person camera along a character's up
+	- a test of walking on a wall (sideways gravity, a player's controls: only a ceiling's flip is tested)
+	- dropped items, pickups and npcs with TerrainGravity (npcs have it: characters), check they cope
+	- a sound for a gravity cube switched on, and its model showing which way it pulls (an arrow, the core's side)
+	- terrain faces against a block vox that fills its block (a gravity cube) culled: drawn now, hidden inside it
+	- a test that a cube saved switched on flips gravity again once loaded (the load's VoxelNodeDirty rebuilds it)
 
 # Combat, Skills and Stats
 - add + 5 movement speed when its equiped
@@ -365,6 +337,11 @@
 - debuffs scale with their skill's level: a debuff links its Skill, its Damage and Rate scaled by that skill's level
   (the realm's burn and poison are the base, skills/fun/on_hit.c)
 - Add countdown timer on respawn
+- Slime difficulty, after level 1 slimes were made weaker:
+	- theyre hard to hit atm
+	- curve difficulty by stats, which should be scaled by level too (speed and intelligence are, 2026-11-23)
+	- npcs wander at the prefab's speed till their first battle (their speed stat is read as their behaviour changes)
+	- tentacle: stop at other characters on its way too (blocks stop it now)
 
 # Items and Placing
 - a rare item: head2 rare
@@ -487,30 +464,11 @@
 - Update frame texture outline when icon is selected!
 - Selected Text option - update the Glyph Colors
 - Add Version of build date to main menu bottom right
--x sort load games by latest played
--x Windows and headers: revamped texture generation, better frames, a bit more style
--x add tab options, sort by general, input, graphics, advanced
--x Add ui scale to settings
--x Seperate Pause UI from other Game UIs (Taskbar etc)
--x UI: Toast UI when you enter Town
--x Add Character Render Texture UI to show your character - mirror taskbar icon too
--x Status UI
-	-x Test button first
-	-x Spawn render texture
-	-x Spawn render camera facing this
-	-x Spawn characters mesh object (mesh clone)
--x Spawn Status UI + player model through the UI
--x Add mirror UI for viewing player model
--x Add fancier frames to the uis
--x Make the bars dissapear when not used
--x Spawn load text / ui during fade out / game event
-	-x just show loading for now
--x Redo Realm Select UI
-	-x add date in tooltip
-	-x Sort latest to top
-	-x Add Realm Names as labels instead of seed
-	-x Shows play time on Load Game
 - a log window in the game menu with the game log's old lines (game_log keeps none yet)
+- Spawn label top left above stats - show block / npc selected
+- Generate a mouse texture - arrow
+- Maximize a window - button on map header
+- Resize window grabber at corner
 
 # Map
 - markers on the minimap (npcs, quest givers, as above)
@@ -526,7 +484,6 @@
 	- ? new quest
 	- ! hand in quest
 - Maps
-	-x Move pieces pixel by pixel around player - set centre position of map
 	- add a mask around map
 	- update ony pieces and not entire map
 	- zoom + - buttons on header
@@ -536,10 +493,6 @@
 		- child of tunk
 		- disable when ui closes / dies
 		- updates when enabled / chunk changes
--x Move map UI as player moves
-	- mask the map ui
-	- or just disable when goes over edge for now
--x Make map move around player position
 - Zoom in / out buttons / scroll wheel
 - Keep track of chunks player has explored - fog of war
 - Show percentage explored of Region - name the region
@@ -565,10 +518,7 @@
 	- gray clouds, and many more clouds
 - Cloud Voxes to spawn and draft through sky
 	- transparent material
-- Day and night cycle
-    - dark at night
-    - X minutes for day and night
-    - hostile undead npcs spawn at night
+- Night: hostile undead npcs spawn at night (day and night is in, src/sky/fun/sun.c)
 - Mirrors: a mirror block or surface shows the world reflected (see [tech/cameras.md](tech/cameras.md))
 	- a render camera per mirror, its view the player's camera reflected through the mirror's plane, drawn to the
 	  mirror's texture; an oblique near plane at the mirror so nothing behind it draws
@@ -585,11 +535,6 @@
 	- portals between realms or dungeons later: the other side's chunks streamed around the exit
 	- tst: a portal pair, the view through the entry matches a camera at the exit; a character walked through comes
 	  out the exit facing the same way relative to it
--x Gpu meshing (doc/plans/gpu_meshing.md): terrain meshes on the gpu, vulkan's default (2026-11-20)
-	-x opengl: off by default, it's slower there (perf_terrain far 32: idle -10% fps, far 8 streaming -16% fps,
-	  doc/engine/metrics.md); its draw is every chunk's indirect draw from the main thread: fewer triangles (merging
-	  faces), or one multi draw indirect per terrain, then default it on (--gpu_meshing to try it)
-	-x after: a lost gpu context (android gl) remakes gpu meshes, water on the gpu, vox models and skeletons
 - Lights: Add smooth lights for terrain faces, so the corners are darkened
 - Smooth Lighting for terrain lights - smoothed edges
 - Add slight directional light over the AO on colored voxes
@@ -603,9 +548,20 @@
 - Fix the fog, make look nicer
 - Rendering: Make it easier to add a custom material / shader
 	- dynamically gets/adds components per shader file?
+- Glow tilemap (later, details): a block's glow per pixel, the tilemap's alpha (or a second map beside it) a texel's
+  glow, i.e. a glow stone's veins or lava's cracks glowing and the rest plain; now BlockGlow is one strength for the
+  whole face (doc/plans/hdr.md A3.1), and a baked block model's palette glow (ColorGlows) is lost in the tilemap
+- Glowing eyes that animate: eye colours glow (ColorGlows, doc/tech/rendering.md) and pulse or flare (anger, magic,
+  night); combine_vox_system merges palettes by colour, it needs to carry their glows (and keep a glowing and a plain
+  colour apart)
+- Gravity cores glow: a blueprint node setting a palette colour's glow (models/ins/block_blueprint.c), kept through
+  its animation frames' models
+- outlines in xr: its eyes draw straight to their swapchains (xr/fun/eye_render.c), they need a render target with
+  depth and mask and the pass before the swapchain; the setting shows greyed (unsupported) there till then
+- experiment: the outline pass on terrain too (blocks have outlines baked into their textures now), see if it reads
+  better or replaces them (doc/plans/outlines.md)
 
 # Gizmos, Debug and Tools
-- [x] Draw Terrain, Character, and Vode Gizmos with child bounds debuggers that follow their targets and clean up when disabled.
 - A gizmo button in the "gizmos" ui for skeletons:
    - toggle skeleton bones visuals
    - toggle their transparency
@@ -624,6 +580,7 @@
 - tools (this will help fix bugs)
 	- press 'f' while raycasting chunk to select it as debug target
 	- this will show the 'chunk ui' which shows all chunk info
+	- with a close button, and stats: its verts, its states
 - Chunk visualization debugger in gizmos (replacing the removed dead `ChunkDebugger` path):
 	- show selected chunk bounds and position plus NodeDepth, RenderDepth, ActiveDepth and generation/LOD/light/mesh state
 	- visualize six neighbour links and border faces, with colours for missing, extra/internal and mixed-LOD faces
@@ -640,6 +597,8 @@
 	- set the graph based on max value in that frame, but use multiple curves
 	- display frame time behind, and system time in front
 - Add Terrain Depth to options - debug options
+- A position debugger: a position's curve over time (a Y chart) to steady physics; a character shakes grounded,
+  and falls through the ground loading with unstuck off
 
 # Editor
 - Inspector groups: labelled sections (name, parent, children, components, tags, pairs), children foldable;
@@ -649,20 +608,24 @@
 - Editor play controls (doc/plans/editor.md): a play / pause toggle and a stop button
 - Editor docks: stacking several windows on one side (split it), then an editor option for what a drop on a
   taken side does: swap (the default now) or stack
-- editor uis need close buttons
-- Add a Toggle when entity has children in hierarchy, toggle will remove/add their children uis
-- Arrows to fold/unfold children in hierarchy
-- Add mask on ScrollArea, so it hides off buttons when they overflow
 - Indent the buttons instead of adding "-" to them
 - For Edit mode - remove main menu
 	- add canvas lines to show
-- Dock window - inspector on right, hierarchy on left of canvas
 - Set editor text contrast alot higher, black and white
 - Click TextureData label to open a texture window
 - Click MeshIndicies or MeshVertices label to open a Mesh Window
 - Shrink Game Viewport and put Editor Buttons as icon buttons around side, like gizmos - docked
 - Add Statistics Overlay
 	- Show counts for many things
+- From the old editor notes (tech/editor.md):
+	- Model inspector for blocks, characters and items; a resources viewer (io folders and their loaded files)
+	- Blue canvas edge lines in editor mode
+	- A nodegraph ui: a graph of nodes and connections; a print function logging a blueprint's nodes
+	- TextureData shown in the inspector's label; a component element for lists (MeshIndicies..) in a folded group
+	- An editor style function: window colour, font sizes, element and header font colours and outlines
+	- A tag filter dropdown on the hierarchy's header (Block, Item, Stat..)
+	- Sliders show their points with little arrows; a horizontal scrollbar
+	- A test key for keyboard navigation mode
 
 # Inputs
 - We need a target window for player, whichis the last selected one
@@ -741,17 +704,10 @@ two process test (network_pair) where it crosses machines.
 - Tests: a packet loss flag (drop a share of datagrams, reliable packets still arrive), three processes
 
 # Args
-
 Design and examples are in [Engine arguments and terminal commands](tech/args.md).
 
-- [ ] Finish the terminal HUD. Add a vertical scroll area and scrollbar for terminal logs. Wrap long output within the log viewport.
-- [x] Add an args ECS submodule in `src/_/args`, imported by `src/_/core.c`. Put arg definitions, lookup and dispatch there. HUD input and output belong in HUDs.
-- [x] Link the terminal to the app with an exclusive `ArgManagerLink`. Parent named `Arg` entities to that manager. Resolve slash commands and build `/help` from its arg children.
-- [x] Migrate legacy entity-reference links used by args, starting with `SettingLink`, to zox relationships. Update Options controls, XR callers and tests together.
-- [x] Dispatch submissions through ECS events. Keep argument text and the reply destination specific to each invocation. Allow other modules to handle their own arg tags, including future in-game test commands.
-- [x] Add one generic settings observer for args tagged `SetSetting`. Follow the arg's `SettingLink`, validate against the setting's type and bounds, and use the existing apply and save path. Wire up `/set fog 0.3` first.
-- [ ] After the keyboard input refactor, extend the terminal regression to drive the physical key binding and verify gameplay input capture and lookup across realm changes. `terminal_args` covers app ownership, help, reply isolation, scrollback, Fog validation, rendering and persistence. `options_tabs` covers the migrated Options link.
-- [x] Share numeric parsing and bounds between `--fog` and `/set fog`, preserving startup precedence and early initialization order.
+- Finish the terminal HUD. Add a vertical scroll area and scrollbar for terminal logs. Wrap long output within the log viewport.
+- After the keyboard input refactor, extend the terminal regression to drive the physical key binding and verify gameplay input capture and lookup across realm changes. `terminal_args` covers app ownership, help, reply isolation, scrollback, Fog validation, rendering and persistence. `options_tabs` covers the migrated Options link.
 
 # Devops
 - Github actions: more targets in .github/workflows/build.yml (see doc/engine/devops.md)
@@ -846,17 +802,16 @@ Design and examples are in [Engine arguments and terminal commands](tech/args.md
 - Add 2D rendering testss
 
 # New
-- Part of the [todo](todo.md), done items go in [done.md](done.md)
-- New modules and features
+New modules and features, each its own module.
 
-# Quadpeds
+## Quadpeds
 - add a second skeleton type, thats a four walker, and a wolf npc, so itd need new body parts etc
 	- this is an expansion of current body parts and animations
 	- we will need a head generated differently to current humanoid ones
 	- we should polish the blueprint system too that body parts use
 	- it also needs a tail, later we can add more bones per part, but for now itll still use the same simple methods
 
-# Turrets
+## Turrets
 - Turrets are items
 - Can place like a minivox
 - They have seperate parts, so different entity
@@ -866,23 +821,19 @@ Design and examples are in [Engine arguments and terminal commands](tech/args.md
 - instanced rendering
 - uses projectiles to hit nearby targets
 
-# Crafting
+## Crafting
 - Fix Crafting and use Slots for them
 - Output Craft Slot, pickup only
 - Pickup item to change after any of the other slots change, using recipe data to match
 
-# Pets
+## Pets
 - Spawn mr penguin on screen
 - Give the ability to change his hat
 - Make a penguin module
 - Adds a penguin to taskbar
 - Adds a penguin render scene and 3 buttons to change his hat
-- Spawn label top left above stats - show block / npc selected
-- Generate a mouse texture - arrow
-- Maximize a window - button on map header
-- Resize window grabber at corner
 
-# Genetics
+## Genetics
 - Add dna, array of bytes, per npc
 - only for unique npcs
 - dna linked in their body parts too
@@ -890,52 +841,12 @@ Design and examples are in [Engine arguments and terminal commands](tech/args.md
 - population is at a region level, it has data for the entire coutn
 - npcs can breed and cross dna for their kids
 
-# Affection
+## Affection
 - npcs can have affection or hostility for others
 - this can effect clan alignment
 - it will also increase chance for breeding
 
-# Towns
-- villager tags for npcs in towns
-- they can have roles, like mayor, 'jobs' module
-
-# Doors
--x add door model, two blocks tall
--x when right click, swing open
-- door open close sound
-- save load open state
-
-# Settings
-
-# Low Priority
-- Player Respawn Point Gizmos
-- Stream Level - Region only for initial game town spawning!
-- Tunk LOD Levels
-	- So we dont generate maps for far away chunks
-- Update frame texture outline when icon is selected!
-- Save/Load Realm Blocks + data to future proof updates
-- NPC RaycastRange add ActiveAction to NPCs - active_action_range_system
-- Add Tooltips to Empty Slot Frames
-- Selected Text option - update the Glyph Colors
-- Debug Town Gizmo
-- Debug House Gizmo
-- Make Glut Build work
-	- Glut should spawn a window
-	- We should wrap all other sdl functions properly for glut
-- tools (this will help fix bugs)
-  - press 'f' while raycasting chunk to select it as debug target
-    - this will show the 'chunk ui' which shows all chunk info
-    - itll have a close button on it
-    - Stats
-      - Verts
-      - States?
-      - Idk
-
-## Rendering
--x push voxel data and generate mesh on gpu
-
 # Whimsy
--x everyone needs more
 - An npc should shift resolutions, when they have a debuff called unknown
 - An npc thats from the void dimension
 	- when its dying, its death animation is lowering its resolution
@@ -950,8 +861,10 @@ Design and examples are in [Engine arguments and terminal commands](tech/args.md
 - Stress test mode - add a multiplying slime that dies fast
 
 # Future
+- From the Unity version's list, not built yet: chests (storage), shields, planets, merchant npcs, monsters
+  respawning, a more animated main menu
 - Bigger ideas for later
-### Alien Languages
+## Alien Languages
 - npcs speak their own languages, not english, for the alien world feeling (like hyperlight drifter)
 	- the dialogue box is a translator, what they say is translated, not spoken
 	- major cities speak a common tongue, the wilds their own languages
@@ -961,7 +874,7 @@ Design and examples are in [Engine arguments and terminal commands](tech/args.md
 	- the babble would follow the language, not the english letters
 - the translator could be imperfect: untranslated words shown in glyphs, learning a language translates more
 
-### Multi Chunk Models
+## Multi Chunk Models
 - if models grow past what a frame can mesh (a depth 5 mesh is ~5ms): models split into chunks, like Teardown
 	- cap a model chunk at depth 4 (16^3), bigger models are several chunks
 	- each chunk meshes on its own, so the mesh budget splits a model across frames
@@ -980,5 +893,3 @@ Design and examples are in [Engine arguments and terminal commands](tech/args.md
 	- add to boot event
 - Tilemap
 	- chunks2
--x Package /gam/zixel/res too
--x when testing - test with local resources too

@@ -2,7 +2,7 @@
 
 Node graphs: a process walks from node to node. Dialogue and quests use them, and models are built with them.
 
-[src/nodes](../src/nodes)
+[src/nodes](../../src/nodes)
 
 ## Pieces
 
@@ -80,7 +80,7 @@ variant. Nodes go between the first (size) and the last (end): more nodes there 
 
 ### Blocks from blueprints
 
-`spawn_realm_block_blueprint(world, realm, graph, seed, name, color, dbg)` ([block_blueprint.c](../src/models/ins/block_blueprint.c)):
+`spawn_realm_block_blueprint(world, realm, graph, seed, name, color, dbg)` ([block_blueprint.c](../../src/models/ins/block_blueprint.c)):
 a solid block whose model is a blueprint run at `block_depth`, seeded by its realm, its 6 faces baked from it once
 it's done (`spawn_realm_block_baked_model`, its textures wait on `Generating`). The gravity cube's
 (`spawn_model_nodegraph_gravity_cube`): a dark metal box in 3 x 3 panels, neon edges, a core glowing through a
@@ -107,8 +107,8 @@ To look at a frame: `zox_tst_model="gravity cube on" zox_tst_model_variant=<i> b
 
 ### WFC (wave function collapse)
 
-[src/models/fun/wfc.c](../src/models/fun/wfc.c) is pure C (`wfc_generate`), the node is
-[src/models/eve/wfc.c](../src/models/eve/wfc.c) (an observer on `Begin`), the blueprint
+[src/models/fun/wfc.c](../../src/models/fun/wfc.c) is pure C (`wfc_generate`), the node is
+[src/models/eve/wfc.c](../../src/models/eve/wfc.c) (an observer on `Begin`), the blueprint
 `spawn_model_nodegraph_wfc(world, parent, source, rules, size_min, size_max, mutation)`: size, wfc, mutate (if
 `mutation` isn't zero), end. Critters use a mutation of 60 degrees, 40 saturation and a fifth lighter or darker.
 
@@ -131,11 +131,11 @@ To look at a frame: `zox_tst_model="gravity cube on" zox_tst_model_variant=<i> b
 
 ## Examples
 
-- [gam/zoxel/sys/dialogues.c](../gam/zoxel/sys/dialogues.c): the quest giver's dialogue, speech with
+- [gam/zoxel/sys/dialogues.c](../../gam/zoxel/sys/dialogues.c): the quest giver's dialogue, speech with
   has quest, has done, has handed in branches, and give and hand in actions.
-- [src/quests/eve/has.c](../src/quests/eve/has.c): a branch node's event.
-- [src/quests/eve/action.c](../src/quests/eve/action.c): an action node's event.
-- [src/dialogues/sys/ui.c](../src/dialogues/sys/ui.c): speech nodes shown in the dialogue window (only
+- [src/quests/eve/has.c](../../src/quests/eve/has.c): a branch node's event.
+- [src/quests/eve/action.c](../../src/quests/eve/action.c): an action node's event.
+- [src/dialogues/sys/ui.c](../../src/dialogues/sys/ui.c): speech nodes shown in the dialogue window (only
   `SpeechNode`s, checks and actions aren't shown).
 
 ## Tests

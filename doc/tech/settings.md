@@ -61,7 +61,7 @@ and its systems function hooks them: `add_hook_spawn_prefabs(sounds_settings_eve
 `set_app_setting_byte / _int / _float(world, app, name, value)` sets the value and adds `Dirty` (returns 0 if no
 setting has that name). The options menu's toggles and sliders do the same (huds/ins/settings.c).
 
-- **Why `Dirty`, not `Update`:** `Dirty` comes off every frame (`dirty_system`), so a slider dragged adds it again
+- **Why `Dirty`, not `Update`:** `Dirty` comes off every frame (`dirty_cleanup_event`, src/_/sys/update.c), so a slider dragged adds it again
   each frame and the observer fires each frame. `Update` stays on while an entity is dirtied again, so an observer on
   it fired only for a drag's first value (tst settings_drag).
 - Set the value before (or in the same deferred batch as) adding `Dirty`, the observer reads it then.

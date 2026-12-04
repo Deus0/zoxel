@@ -42,8 +42,8 @@ How water works now: the block, how it's drawn, the sea and lakes, swimming, the
 - Landfill fills water to the higher of the sea and the column's lake (each lake's level worked out once a chunk).
 - Nothing grows in a bowl (vegetation skips its columns); towns and mountains keep out of lakes
   (`region_zones_add_lakes` adds them, from the region's cells and those round it, to its placement zones), and a
-  town whose ground is anywhere under the sea or a lake is placed again elsewhere (`terrain_rect_over_water`,
-  towns/sys/spawn.c).
+  town with more than `town_wet_most` (15%) of its ground under the sea or a lake is placed again elsewhere
+  (`terrain_rect_wet_share`, towns/sys/spawn.c).
 
 ## Light
 

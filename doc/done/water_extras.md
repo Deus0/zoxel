@@ -1,10 +1,14 @@
 # Water extras: a step by step guide
 
-Status 2026-11-18: all five are done (2, 3, 4 and 5 differently from below, see [water.md](water.md): Swimming,
+> Kept as history: all five were built, the paths below are the guide's. The code ended up in
+> src/terrains/voxel/tst (water.c, water_splash.c, water_flow.c), src/characters/tst/swim.c,
+> src/characters/jump/sys/swim.c and src/terrains/voxel/sys/water_view.c. How water works now: [tech/water.md](../tech/water.md).
+
+Status 2026-11-18: all five are done (2, 3, 4 and 5 differently from below, see [water.md](../tech/water.md): Swimming,
 Under water, Light).
 
 Five things water still needs, each one a small task done on its own: **splash**, **water physics**, **the
-underwater overlay**, **light dampening** and **sound dampening**. Read [water.md](water.md) first: it says how water
+underwater overlay**, **light dampening** and **sound dampening**. Read [water.md](../tech/water.md) first: it says how water
 works now.
 
 Do the tasks in the order below. Finish one (code, test, commit) before starting the next. Each task lists the
@@ -286,6 +290,6 @@ with the `lakes` setup. The simplest: extend tst `lakes` (src/controllers/tst/wa
 
 ## When all five are done
 
-- Add a line for each to doc/done.md under today's date, and update [water.md](water.md): move each one out of its
+- Add a line for each to doc/done.md under today's date, and update [water.md](../tech/water.md): move each one out of its
   "Not yet" list and add a short section saying how it works and which test covers it.
 - Commit the docs on their own.

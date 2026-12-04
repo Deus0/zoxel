@@ -77,7 +77,7 @@ was. In practice:
   uses them. Don't add code to whichever module happens to need it first.
 - **Load order is the module order** (`src/modules.c`, each `_.c`): don't reach into another module's includes to
   get at something early. Move the code to the module that owns it.
-- **`zox_` wrappers, not `ecs_*`**, outside `src/_/flecs`. Add a wrapper there when one is missing (`zox_get_roots`).
+- **`zox_` wrappers, not `ecs_*`**, outside `src/_/flecs`. Add a wrapper there when one is missing (i.e. `zox_is_scene_root`, src/_/flecs/mcr/children.c).
 
 ## Events vs Systems
 

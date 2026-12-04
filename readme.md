@@ -79,11 +79,12 @@ New to the project? Read the [onboarding guide](doc/onboarding.md) for build ins
 
 ## Documentation
 
-The [documentation](doc) is a living reference for Zoxel's engine, modules, architecture, and development workflow.
+The [documentation](doc/readme.md) is a living reference for Zoxel's engine, modules, architecture, and development workflow.
 
 | Guide | Contents |
 | :--- | :--- |
 | [**Onboarding**](doc/onboarding.md) | Start here. Project overview, building, module layout, systems, and tests. |
+| [All docs](doc/readme.md) | An index of every doc: work to do, design, engine, modules, plans. |
 | [Engine](doc/engine/_.md) | Architecture, systems, spawning, commands, and tools. |
 | [Technical documentation](doc/tech/_.md) | Characters, children, blocks, water, UIs, and other modules. |
 | [Entity links](doc/engine/links.md) | `zox_link`, single and many links, and reacting to unlinks. |

@@ -115,7 +115,7 @@ follows (list3's own) is history, kept for its learnings: the list systems, scro
 - Every navigator alike: it reads LB and RB from all the player's devices; XR controllers are gamepad devices.
 - "The one it's in": the one it last opened, else the selection's window, else the first open. A ui it moved into
   because it was already open (a hud: the action bar) stays open when it moves on (it closed the action bar).
-- On 3D huds the taskbar is a 3D row above the menus (`spawn_taskbar3`): the same frames (`taskbar_spawn_frames`),
+- On 3D huds the taskbar is a 3D row above the menus (`spawn_taskbar`, raised `taskbar3_above`): the same frames (`taskbar_spawn_frames`),
   its panel the `WindowBody` so `link_window_to_taskbar` and `taskbar_begin_system` find frames the same way.
 - `element_navigation_begin_system`: a gamepad with nothing selected starts in an open window with something to
   select (a `NavigationElement`), not one closing (`UIClosing`): any `Window`, no tag needed.
