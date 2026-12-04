@@ -181,13 +181,15 @@ void zox_tst_doors_check(ecs* world) {
 
 void zox_tsts_doors(ecs* world) {
     zox_tst_add("doors", zox_tst_doors_ready, zox_tst_doors_check, 120);
-    zox_tst_add("door_light", zox_tst_door_light_ready, zox_tst_door_light_check, 120);
+    zox_tst_add("door_light", zox_tst_door_light_ready, zox_tst_door_light_check, 30);
+    zox_tst_set_setup("door_light", NULL, 1);
     zox_tst_add("door_save", zox_tst_door_save_ready, zox_tst_door_save_check, 120);
     zox_tst_set_setup("door_save", NULL, 1);
     zox_tst_add("door_glow", zox_tst_door_glow_ready, zox_tst_door_glow_check, 120);
     zox_tst_set_setup("door_glow", NULL, 1);
     zox_tst_add("home_door_glow", zox_tst_home_door_glow_ready, zox_tst_home_door_glow_check, 150);
-    zox_tst_add("door_sky", zox_tst_door_sky_ready, zox_tst_door_sky_check, 120);
+    zox_tst_add("door_sky", zox_tst_door_sky_ready, zox_tst_door_sky_check, 30);
+    zox_tst_set_setup("door_sky", NULL, 1);
     zox_tst_add("town_light", zox_tst_town_light_ready, zox_tst_town_light_check, 240);
     zox_tst_set_game("town_light");
 }

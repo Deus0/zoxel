@@ -1,7 +1,7 @@
 // tst: door_sky, a room lit through its open door keeps that light when a hole in its ceiling is dug and covered
 //  (lights3/sys/dark.c dark_flood_light)
-//  - the player's game; a sealed tunnel two tall under sunlit ground: a shaft to the sky over its start (outside),
-//    an open door at x 2, the room past it (x 3 to 6), sunlit through the door
+//  - an all-air chunk in the void (no player): a sealed tunnel two tall under a solid surface, a shaft to the sky over
+//    its start (outside), an open door at x 2, the room past it (x 3 to 6), sunlit through the door
 //  - a hole dug from the sky over the room's end (x 6): the sun comes in; covered: its dark floods the room, the
 //    light through the door stays (each voxel darkened only if it was lit from the one before it, its light less)
 //  - was: the dark took every voxel dimmer than the hole's sun, the door's light too
@@ -24,34 +24,28 @@ static inline void zox_tst_dsky_read(ecs* world, byte stage) {
 }
 
 byte zox_tst_door_sky_ready(ecs* world) {
-    if (!zox_tst_player_spawn_ready(world)) {
+    const entity chunk = zox_tst_streamed_air_chunk(world);
+    if (!chunk) {
         return 0;
     }
+    zox_tst_dsky_chunk = chunk;
     zox_tst_progress(zox_tst_dsky_stage * 100 + zox_tst_dsky_settled);
-    const entity chunk = zox_tst_dsky_chunk;
     const byte3 a = zox_tst_dsky_at;
-    const entity character = zox_tst_player_character(world);
-    const entity realm = zox_get_link(world, character, RealmLink);
+    const entity realm = zox_tst_world_realm;
     if (zox_tst_dsky_stage == 0) {
-        zox_tst_waiting = "a sealed room under sunlit ground near the player";
-        zox_tst_dsky_chunk = zox_tst_room_chunk(world, zox_tst_dsky_width, 2, 1, &zox_tst_dsky_at);
-        if (!zox_tst_dsky_chunk) {
-            return 0;
-        }
-        const entity c = zox_tst_dsky_chunk;
-        const byte3 at = zox_tst_dsky_at;
-        zox_log("[tst] room at [%ix%ix%i]", at.x, at.y, at.z);
-        for (byte i = 0; i < zox_tst_dsky_width; i++) for (byte y = 0; y < 2; y++) {
-            if (i != 2) {
-                zox_tst_room_set(world, c, (byte3) { at.x + i, at.y - y, at.z }, 0, 0);
+        zox_tst_waiting = "a sealed tunnel under a solid surface in the all-air chunk";
+        const byte3 at = { 1, 6, 7 };
+        zox_tst_dsky_at = at;
+        const byte bricks = zox_getv(zox_tst_air_block(world, zox_id(BlockBricks)), BlockIndex);
+        const entity door = zox_get_child_by_id(world, realm, zox_id(BlockDoor));
+        for (byte x = 0; x <= 8; x++) for (byte y = 4; y <= 8; y++) for (byte z = 6; z <= 8; z++) {
+            const byte inside = x >= at.x && x < at.x + zox_tst_dsky_width && y >= at.y - 1 && y <= at.y && z == at.z;
+            const byte shaft = x == at.x && z == at.z && (y == at.y + 1 || y == at.y + 2);
+            if (!inside && !shaft) {
+                zox_tst_room_set(world, chunk, (byte3) { x, y, z }, bricks, 0);
             }
         }
-        // the shaft to the sky over its start
-        zox_tst_room_set(world, c, (byte3) { at.x, at.y + 1, at.z }, 0, 0);
-        zox_tst_room_set(world, c, (byte3) { at.x, at.y + 2, at.z }, 0, 0);
-        // the door, open: its base's block data 1 + direction, on; its filler over it
-        const entity door = zox_get_child_by_id(world, realm, zox_id(BlockDoor));
-        VoxelNodeQueue* queue = zox_getm(c, VoxelNodeQueue);
+        VoxelNodeQueue* queue = zox_getm(chunk, VoxelNodeQueue);
         a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = zox_getv(door, BlockIndex), .data = 1, .active = 1,
             .position = (byte3) { at.x + 2, at.y - 1, at.z } });
         a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = block_filler_voxel(world, realm, door),

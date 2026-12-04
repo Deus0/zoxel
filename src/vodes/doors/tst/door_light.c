@@ -1,6 +1,6 @@
 // tst: door_light, light goes through a door only while it's open (block_light_pass_open, lights3 light_stops)
-//  - the player's game; a sealed tunnel two tall under the ground (terrain tst glow_relight's room), a glow stone at
-//    one end, a door across it (its base and filler), the far side past it
+//  - an all-air chunk in the void (terrain tst air_chunk.c, no player): a sealed tunnel two tall, a glow stone at one
+//    end, a door across it (its base and filler), the far side past it
 //  - shut: the far side dark; opened (door_toggle): lit through it; shut again: dark again, the glow side still lit
 //  - the door's block vox brightness (get_block_vox_brightness, blocks' light: the glow stone's): shut, its darker side's (the far one's), not the glow
 //    side's (lit by its brightest side it glowed in a dark room); open, lit by the glow
@@ -24,38 +24,33 @@ static inline void zox_tst_door_light_read(ecs* world, byte stage) {
 }
 
 static inline void zox_tst_door_light_toggle(ecs* world) {
-    const entity character = zox_tst_player_character(world);
     const byte3 a = zox_tst_door_light_at;
     const int3 base = chunk_block_position(world, zox_tst_door_light_chunk, (byte3) { a.x + zox_tst_door_light_x, a.y - 1, a.z });
-    zox_tst_check(door_toggle(world, zox_get_link(world, character, TerrainLink), zox_get_link(world, character, RealmLink), base),
-        "toggling the door did nothing");
+    zox_tst_check(door_toggle(world, zox_tst_world_terrain, zox_tst_world_realm, base), "toggling the door did nothing");
 }
 
 byte zox_tst_door_light_ready(ecs* world) {
-    if (!zox_tst_player_spawn_ready(world)) {
+    const entity chunk = zox_tst_streamed_air_chunk(world);
+    if (!chunk) {
         return 0;
     }
+    zox_tst_door_light_chunk = chunk;
     zox_tst_progress(zox_tst_door_light_stage * 100 + zox_tst_door_light_settled);
     if (zox_tst_door_light_stage == 0) {
-        zox_tst_waiting = "a sealed room under the ground near the player";
-        zox_tst_door_light_chunk = zox_tst_room_chunk(world, 6, 2, 0, &zox_tst_door_light_at);
-        if (!zox_tst_door_light_chunk) {
-            return 0;
-        }
-        const entity chunk = zox_tst_door_light_chunk;
-        const entity realm = zox_get_link(world, zox_tst_player_character(world), RealmLink);
-        const byte3 a = zox_tst_door_light_at;
-        zox_log("[tst] room at [%ix%ix%i]", a.x, a.y, a.z);
-        for (byte i = 0; i < 5; i++) for (byte y = 0; y < 2; y++) {
-            if (i == zox_tst_door_light_x) {
-                continue;   // the door's, one edit a voxel
-            }
-            zox_tst_room_set(world, chunk, (byte3) { a.x + i, a.y - y, a.z }, 0, 0);
-        }
+        zox_tst_waiting = "a sealed tunnel in the all-air chunk";
+        const entity realm = zox_tst_world_realm;
+        const byte bricks = zox_getv(zox_tst_air_block(world, zox_id(BlockBricks)), BlockIndex);
         const entity glow = zox_get_child_by_id(world, realm, zox_id(BlockGlowStone));
         const entity door = zox_get_child_by_id(world, realm, zox_id(BlockDoor));
+        const byte3 a = { 1, 6, 7 };
+        zox_tst_door_light_at = a;
+        for (byte x = 0; x <= 7; x++) for (byte y = 4; y <= 7; y++) for (byte z = 6; z <= 8; z++) {
+            const byte inside = x >= a.x && x <= a.x + 5 && y >= a.y - 1 && y <= a.y && z == a.z;
+            if (!inside) {
+                zox_tst_room_set(world, chunk, (byte3) { x, y, z }, bricks, 0);
+            }
+        }
         zox_tst_room_set(world, chunk, (byte3) { a.x + 5, a.y, a.z }, zox_getv(glow, BlockIndex), 0);
-        // its base facing 0 (block data 1 + direction), its filler a block over pointing down to it
         zox_tst_room_set(world, chunk, (byte3) { a.x + zox_tst_door_light_x, a.y - 1, a.z }, zox_getv(door, BlockIndex), 1);
         zox_tst_room_set(world, chunk, (byte3) { a.x + zox_tst_door_light_x, a.y, a.z }, block_filler_voxel(world, realm, door),
             block_offset_encode((int3) { 0, -1, 0 }));

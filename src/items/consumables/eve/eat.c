@@ -23,16 +23,18 @@ void on_eat_bite(iter* it) {
         set_sound_source(world, spawn_sound_effect_data(world, &eat_munch), user);
         const entity food = zox_getv(e, SwingAction);
         const entity model = zox_valid(food) ? zox_get_link(world, food, ModelLink) : 0;
-        const float3 face = float4_rotate_float3(zox_getv(head, Rotation3D), float3_forward);   // the face is +z
-        const particle3_burst crumbs = {
-            .position = float3_add(zox_getv(hand, Position3D), float3_scale(face, 0.05f)),
-            .velocity = float3_add(float3_scale(face, 0.7f), (float3) { 0, 0.4f, 0 }),
-            .spread = { 0.3f, 0.2f, 0.3f },
-            .gravity = { 0, -6, 0 },
-            .life = 0.7f,
-            .fallback = { 190, 140, 80, 255 },
-            .count = 6 };
-        spawn_particle3_burst(world, model, &crumbs, (uint) (zox_current_time * 1000) + mark->value * 31);
+        if (zox_has(head, Rotation3D) && zox_has(hand, Position3D)) {
+            const float3 face = float4_rotate_float3(zox_getv(head, Rotation3D), float3_forward);   // the face is +z
+            const particle3_burst crumbs = {
+                .position = float3_add(zox_getv(hand, Position3D), float3_scale(face, 0.05f)),
+                .velocity = float3_add(float3_scale(face, 0.7f), (float3) { 0, 0.4f, 0 }),
+                .spread = { 0.3f, 0.2f, 0.3f },
+                .gravity = { 0, -6, 0 },
+                .life = 0.7f,
+                .fallback = { 190, 140, 80, 255 },
+                .count = 6 };
+            spawn_particle3_burst(world, model, &crumbs, (uint) (zox_current_time * 1000) + mark->value * 31);
+        }
         zox_eat_bites++;
         if (mark->value == 1 && zox_valid(food) && zox_has(food, ItemConsumable)) {
             item_consume(world, food, user);
