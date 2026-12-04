@@ -91,7 +91,7 @@ byte zox_tst_punch_wind_up_ready(ecs* world) {
         if (t > 1.5) {
             zox_setv(skill, SwingTime, zox_tst_wind_seconds);
             zox_setv(skill, ActivateBegin, zox_dirty_trigger);
-            zox_tst_wind_hits_from = zox_melee_hits;
+            zox_tst_wind_hits_from = zox_melee_player_hits;
             zox_tst_wind_at = zox_current_time;
             zox_tst_wind_stage = 1;
         }
@@ -128,7 +128,7 @@ byte zox_tst_punch_wind_up_ready(ecs* world) {
         }
     }
     const double hit_at = zox_tst_wind_swing_start + 0.5 * zox_tst_wind_swing_speed;   // the punch's hit mark
-    const int hits = (int) (zox_melee_hits - zox_tst_wind_hits_from);
+    const int hits = (int) (zox_melee_player_hits - zox_tst_wind_hits_from);
     if (zox_current_time < hit_at) {
         zox_tst_waiting = "the hit";
         zox_tst_wind_hits_early = hits;
@@ -145,7 +145,7 @@ byte zox_tst_punch_wind_up_ready(ecs* world) {
     zox_tst_waiting = "the strike";
     zox_tst_wind_hits = hits;
     if (hits && zox_tst_wind_hit_late < 0) {
-        zox_tst_wind_hit_late = zox_melee_hit_time - hit_at;
+        zox_tst_wind_hit_late = zox_melee_player_hit_time - hit_at;
     }
     if (out > zox_tst_wind_hit_out) {
         zox_tst_wind_hit_out = out;
@@ -169,7 +169,8 @@ void zox_tst_punch_wind_up_check(ecs* world) {
     zox_tst_check(fabsf(zox_tst_wind_swing_speed - expected) < 0.001f, "the swing isn't over the skill's swing time [%f of %f]", zox_tst_wind_swing_speed, expected);
     zox_tst_check(zox_tst_wind_hits_early == 0, "it hit [%i] times before the swing's hit", zox_tst_wind_hits_early);
     zox_tst_check(zox_tst_wind_hits == 1, "it hit [%i] times at the swing's hit, not once", zox_tst_wind_hits);
-    zox_tst_check(zox_tst_wind_hit_late >= 0 && zox_tst_wind_hit_late < 0.1, "the hit landed [%f]s from its mark", zox_tst_wind_hit_late);
+    zox_tst_check(zox_tst_wind_hit_late >= 0 && zox_tst_wind_hit_late < float_max(0.1, 2 * zox_delta_time),
+        "the hit landed [%f]s from its mark, over two frames", zox_tst_wind_hit_late);
     zox_tst_check(zox_tst_wind_pulled < 0.75f, "the hand didn't wind back before the hit [%f]", zox_tst_wind_pulled);
     zox_tst_check(zox_tst_wind_hit_out > 0.9f, "the hand wasn't out at the hit [%f]", zox_tst_wind_hit_out);
     // turned away then into it: the twists (-0.35 to 0.3 radians) move the shoulder ~0.6 of its side forward

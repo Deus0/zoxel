@@ -53,12 +53,18 @@ void melee_system(iter* it) {
 // NOTE: A melee skill's hit, at its swing's hit mark: what the user aims at now takes the damage (a character, a
 //  block), out of range or nothing a swing's sound
 uint zox_melee_hits = 0;            // counted for tst punch_wind_up
+uint zox_melee_player_hits = 0;     // only players', not an npc's fighting nearby
 double zox_melee_hit_time = 0;      // the last's
+double zox_melee_player_hit_time = 0;
 
 void melee_hit(ecs* world, entity e, entity user) {
     byte dbg_log = 0;
     zox_melee_hits++;
     zox_melee_hit_time = zox_current_time;
+    if (zox_valid(user) && zox_valid(zox_get_link(world, user, PlayerLink))) {
+        zox_melee_player_hits++;
+        zox_melee_player_hit_time = zox_current_time;
+    }
     if (!zox_valid(user) || zox_has(user, Dead) || !zox_has(user, RaycastVoxelData)) {
         return;
     }

@@ -1,5 +1,9 @@
 # Mistakes to avoid
 
+## Test counters must identify their subject, 2026-12-04
+
+`punch_wind_up` counted every melee hit in the world, so an NPC fighting nearby could fail the player's single-hit check. Count hits through the character's `PlayerLink`, not a global total alone. Timing assertions must also use the scenario's units: the hit is allowed two frames, so `2 * zox_delta_time` is meaningful at CI frame rates while a fixed 0.1 seconds is not.
+
 ## Cleanup must stay centralized, 2026-12-04
 
 While investigating a healed block's missing mesh, an explicit mesh invalidation was added to `remove_block_health`. That contradicts the cleanup design: callers should only destroy the entity, while the `VoxelDrawn` removal observer handles remeshing. Do not patch individual callers with knowledge of rendering cleanup. Fix the observer, its parent lookup, or its scheduling so a plain destroy works for every path.

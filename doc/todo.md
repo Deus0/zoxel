@@ -18,6 +18,8 @@ intermittent failures remain below.
 - guard_pitch: looking [60] degrees up, the palm faces [-0.76 0.65 0.06], the thumb [0.65 0.76 0.01], not in and up
   (ci run 101)
 - grass_overlap: segfault in zox_tst_overlap_log < zox_tst_overlap_count_copies < zox_tst_grass_overlap_ready (ci run 100)
+- punch_wind_up: nearby NPC melee hits counted as the player's, and 0.1 seconds could be less than two CI frames;
+  hits now use PlayerLink and a two-frame bound, 5/5 repeats plus the initial run, awaiting a full GitHub run
 - block_health: unrelated mesh revisions broke the global index-total assertion; the test now compares the affected
   block's drawn faces before and after healing and checks gaps by that voxel, 16 checks in both crack modes, awaiting a
   full GitHub run
