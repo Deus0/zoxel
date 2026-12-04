@@ -117,7 +117,8 @@ entity zox_tst_chunk3_parent_ready(ecs* world) {
             // the sky over the top layer, beams end at the bottom (they'd wait for a chunk below)
             if (y == 1) {
                 zox_add(chunk, SunnyChunk);
-            } else if (y == zox_tst_chunks_y_min) {
+            }
+            if (y == zox_tst_chunks_y_min) {
                 zox_add(chunk, BottomChunk);
             }
             // its voxels are there (all air): lit, then meshed

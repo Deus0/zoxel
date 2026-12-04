@@ -1,8 +1,8 @@
 // tst: lod_floor_lights, a floor under the open sky is lit the same at every lod: coarse chunks don't read stale
 //  lights (darklight), nor a chunk beside another lod
 //  - data set by hand, no world generation (doc/bugs.md, Test Fixes: lod_chunk_lights read a random world's homes):
-//    a chunk3 parent of its own (lights/tst/chunk3_parent.c, 3 x 3 x 3 lit air chunks), its x -1 chunks two depths
-//    coarser, x 1 one, x 0 full; a solid floor across its top layer (y 1, under the sky) at y 20, open above
+//    a chunk3 parent of its own (lights/tst/chunk3_parent.c, its 3 x 3 lit top layer), its x -1 chunks two depths
+//    coarser, x 1 one, x 0 full; a solid floor across that layer (y 1, under the sky) at y 20, open above
 //  - once lit and meshed: each top chunk's floor top (its mesh's highest vertices) has the sky's light, every lod
 //    near the full one's, none of its vertices dark (beside another lod too: x 0's touch both)
 //  - cpu meshing (its setup): its mesh colours are on the cpu to read
@@ -17,6 +17,7 @@ static byte zox_tst_lfl_depth(int3 position) {
 
 void zox_tst_lod_floor_lights_setup() {
     zox_tst_chunks_depth = zox_tst_lfl_depth;
+    zox_tst_chunks_y_min = 1;
     zox_chunks3_gpu_meshing = 0;
 }
 
@@ -88,9 +89,8 @@ byte zox_tst_lod_floor_lights_ready(ecs* world) {
         zox_tst_lfl_frames = 0;
         return 0;
     }
-    // the edits queued and applied, then lit and meshed (the fixture busy again till then)
     zox_tst_waiting = "the floor lit and meshed";
-    return zox_tst_lfl_frames > 10;
+    return 1;
 }
 
 void zox_tst_lod_floor_lights_check(ecs* world) {

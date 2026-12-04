@@ -14,6 +14,8 @@ void zox_tsts_controllers_net() {
     zox_tst_add("network_voxels", zox_tst_network_voxels_ready, zox_tst_network_voxels_check, 60);
     // two processes (bsh/tst.sh paired_tests): the host in a game, its client from the menus
     zox_tst_add("network_pair", zox_tst_network_pair_ready, zox_tst_network_pair_check, 120);
+    zox_tst_set_game("network_pair");
     zox_tst_add("network_pair_client", zox_tst_network_pair_client_ready, zox_tst_network_pair_client_check, 120);
     zox_tst_set_setup("network_pair_client", NULL, 1);
+    zox_tst_set_game("network_pair_client");
 }
