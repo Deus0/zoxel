@@ -122,15 +122,14 @@ void zox_tst_town_furniture_check(ecs* world) {
 }
 
 // tst: lamp_light, a street lamp placed lights from its head (its top filler), removed it goes dark (lights3/sys/editing.c)
-//  - two sealed shafts in solid ground under the player, a lamp at each one's bottom: one in a chunk, one whose head
-//    is in the chunk over it (its base at the chunk's top but one)
+//  - two sealed shafts built by hand in the chunk3 parent fixture, a lamp at each one's bottom: one in a chunk, one
+//    whose head is in the chunk over it (its base at the chunk's top but one)
 //  - lit: the air over each head a step from its light (lit from its base, it was three steps down there);
 //    removed: dark again
 //  - run: bash bsh/tst.sh lamp_light
 static inline int zox_tst_terrain_busy(ecs* world, entity terrain);
 #define zox_tst_ll_lamps 2
 byte zox_tst_ll_stage = 0;
-double zox_tst_ll_time = 0;
 entity zox_tst_ll_terrain = 0;
 int3 zox_tst_ll_bases[zox_tst_ll_lamps];
 int zox_tst_ll_lit[zox_tst_ll_lamps], zox_tst_ll_dark[zox_tst_ll_lamps];
@@ -170,67 +169,53 @@ static inline void zox_tst_ll_place(ecs* world, entity terrain, int3 base, byte 
 }
 
 byte zox_tst_lamp_light_ready(ecs* world) {
-    if (!zox_tst_player_spawn_ready(world)) {
+    const entity terrain = zox_tst_chunks_parent;
+    const entity realm = zox_tst_chunks_realm;
+    if (!zox_valid(realm)) {
+        zox_tst_chunk3_parent_ready(world);
         return 0;
     }
-    const entity character = zox_tst_player_character(world);
-    const entity terrain = zox_get_link(world, character, TerrainLink);
-    const entity realm = zox_get_link(world, character, RealmLink);
     const byte lamp = zox_tst_block_id(world, realm, zox_id(BlockLamp));
     const byte filler = zox_tst_block_id(world, realm, zox_id(BlockFiller));
-    const double t = zox_current_time - zox_tst_ll_time;
-    // by the second too: its stages wait on the light, up to 20s each
-    zox_tst_progress(zox_tst_ll_stage * 1000 + (int) t);
+    zox_tst_progress(zox_tst_ll_stage * 1000 + zox_tst_ll_lit[0] + zox_tst_ll_lit[1] + zox_tst_ll_dark[0] + zox_tst_ll_dark[1]);
     if (zox_tst_ll_stage == 0) {
-        zox_tst_waiting = "solid ground under the player";
-        if (zox_tst_terrain_busy(world, terrain)) {
+        zox_tst_waiting = "two hand-built sealed shafts";
+        if (!zox_tst_chunk3_parent_ready(world)) {
             return 0;
         }
-        const int length = octree_size(zox_getv(terrain, NodeDepth));
-        int3 c = real_position_to_chunk_position(zox_getv(character, Position3D), length, zox_getv(terrain, BlockScale));
-        c.y -= 3;
-        // each shaft: its lamp and a block of air over its head, sealed in solid ground a block round
-        zox_tst_ll_bases[0] = (int3) { c.x * length + 4, c.y * length + 4, c.z * length + 8 };
-        zox_tst_ll_bases[1] = (int3) { c.x * length + 11, c.y * length + length - 2, c.z * length + 8 };
+        const byte solid = zox_tst_chunks_block(world, zox_block_material_solid, 0);
+        zox_tst_check(lamp && filler && solid, "the realm has no lamp [%i], filler [%i] or solid [%i]", lamp, filler, solid);
+        if (!lamp || !filler || !solid) {
+            return 1;
+        }
+        zox_tst_ll_bases[0] = (int3) { 4, 4, 8 };
+        zox_tst_ll_bases[1] = (int3) { 11, 14, 8 };
         for (int l = 0; l < zox_tst_ll_lamps; l++) {
             const int3 b = zox_tst_ll_bases[l];
             for (int x = -1; x <= 1; x++) for (int y = -1; y <= 4; y++) for (int z = -1; z <= 1; z++) {
-                if (terrain_voxel_at(world, terrain, (int3) { b.x + x, b.y + y, b.z + z }) <= 0) {
-                    zox_tst_check(0, "the ground under the player isn't solid round lamp [%i]", l);
-                    return 1;
-                }
-            }
-        }
-        zox_tst_check(lamp && filler, "the realm has no lamp [%i] or filler [%i]", lamp, filler);
-        if (!lamp || !filler) {
-            return 1;
-        }
-        for (int l = 0; l < zox_tst_ll_lamps; l++) {
-            for (int y = 0; y <= 3; y++) {
-                zox_tst_ll_set(world, terrain, (int3) { zox_tst_ll_bases[l].x, zox_tst_ll_bases[l].y + y, zox_tst_ll_bases[l].z }, 0, 0);
+                const byte shaft = x == 0 && z == 0 && y >= 0 && y <= 3;
+                zox_tst_ll_set(world, terrain, (int3) { b.x + x, b.y + y, b.z + z }, shaft ? 0 : solid, 0);
             }
         }
         zox_tst_ll_terrain = terrain;
         zox_tst_ll_emits = zox_getv(zox_get_child_by_id(world, realm, zox_id(BlockLamp)), BlockLight);
         zox_tst_ll_stage = 1;
-        zox_tst_ll_time = zox_current_time;
         return 0;
     }
     if (zox_tst_ll_stage == 1) {
         zox_tst_waiting = "the shafts to settle dark";
-        if (zox_tst_terrain_busy(world, terrain)) {
+        if (!zox_tst_chunk3_parent_ready(world)) {
             return 0;
         }
         for (int l = 0; l < zox_tst_ll_lamps; l++) {
             zox_tst_ll_place(world, terrain, zox_tst_ll_bases[l], lamp, filler);
         }
         zox_tst_ll_stage = 2;
-        zox_tst_ll_time = zox_current_time;
         return 0;
     }
     if (zox_tst_ll_stage == 2) {
-        // till both are lit from their heads, 20s at most (a fixed 1.5s read ci's before its light came)
         zox_tst_waiting = "the lamps to light";
+        const byte settled = zox_tst_chunk3_parent_ready(world) != 0;
         const int head = zox_tst_ll_emits - light_air_decay;
         byte lit = 1;
         for (int l = 0; l < zox_tst_ll_lamps; l++) {
@@ -239,17 +224,16 @@ byte zox_tst_lamp_light_ready(ecs* world) {
             lit &= zox_tst_ll_lit[l] >= head;
         }
         if (!lit) {
-            return 0;
+            return settled;
         }
         for (int l = 0; l < zox_tst_ll_lamps; l++) {
             zox_tst_ll_place(world, terrain, zox_tst_ll_bases[l], 0, 0);
         }
         zox_tst_ll_stage = 3;
-        zox_tst_ll_time = zox_current_time;
         return 0;
     }
-    // till both are dark again, 20s at most
     zox_tst_waiting = "the lamps' light to go";
+    const byte settled = zox_tst_chunk3_parent_ready(world) != 0;
     byte dark = 1;
     for (int l = 0; l < zox_tst_ll_lamps; l++) {
         const int3 b = zox_tst_ll_bases[l];
@@ -257,7 +241,7 @@ byte zox_tst_lamp_light_ready(ecs* world) {
         dark &= zox_tst_ll_dark[l] <= darklight + 4;
     }
     if (!dark) {
-        return 0;
+        return settled;
     }
     zox_tst_ll_stage = 4;
     return 1;
@@ -265,9 +249,6 @@ byte zox_tst_lamp_light_ready(ecs* world) {
 
 void zox_tst_lamp_light_check(ecs* world) {
     (void) world;
-    if (zox_tst_ll_stage < 4) {
-        return;
-    }
     const int head = zox_tst_ll_emits - light_air_decay;
     zox_log("[tst] [metric] lamp_light over the heads: lit [%i %i] (from the head [%i]) dark [%i %i]",
         zox_tst_ll_lit[0], zox_tst_ll_lit[1], head, zox_tst_ll_dark[0], zox_tst_ll_dark[1]);

@@ -1,5 +1,5 @@
 // tst: block_health, a hit block's health (fun/block_health.c): the realm's stats, regenerating, gone once full
-//  - the test level, the player looks down and its ray's block is hit for half its least health
+//  - a block placed in the manual chunk3 parent fixture, hit for half its least health through BlockDamageQueue
 //  - its health entity (WorldBlock, linked from its voxel): a health stat and a health regen stat, each made from the
 //      realm's (as a character's), the regen linked to its own health; its cracks a child
 //  - its cracks a vox of the block's model drawn in its place: the chunk's mesh grid reads its voxel as air while
@@ -59,10 +59,9 @@ static inline int zox_tst_bh_block_faces(ecs* world) {
     return count;
 }
 
-// the low option, set before the game starts
+// the low option, set before the fixture starts
 void zox_tst_block_crack_textured_setup() {
     block_vox_cracks = 0;
-    zox_tst_level_setup();
 }
 
 // a block's cracks' target frame, a crack vox's or textured cracks'
@@ -110,12 +109,8 @@ static inline entity zox_tst_bh_linked(ecs* world) {
 }
 
 byte zox_tst_block_health_ready(ecs* world) {
-    if (!zox_tst_player_spawn_ready(world)) {
-        return 0;
-    }
     zox_tst_bh_frames++;
     zox_tst_progress(zox_tst_bh_stage * 10000 + zox_tst_bh_frames);
-    const entity character = zox_get_link(world, zox_players[0], CharacterLink);
     // a gap: the chunk's mesh without the block (not as before) and no crack vox drawing it
     if (zox_tst_bh_stage >= 2 && block_vox_cracks) {
         const int faces = zox_tst_bh_block_faces(world);
@@ -130,34 +125,38 @@ byte zox_tst_block_health_ready(ecs* world) {
         }
     }
     if (zox_tst_bh_stage == 0) {
-        zox_tst_waiting = "looking down, its ray on the ground";
-        const entity skeleton = zox_get_link(world, character, SkeletonLink);
-        const entity head = zox_valid(skeleton) ? zox_get_link(world, skeleton, HeadBoneLink) : 0;
-        const entity camera = zox_valid(head) ? zox_get_child_by_id(world, head, zox_id(Camera)) : 0;
-        if (zox_valid(camera)) {
-            // looking down at the ground (as tst coop_block_crack)
-            float3 euler = quaternion_to_euler(zox_getv(camera, LocalRotation3D));
-            const float3 ahead = float4_rotate_float3(euler_to_quaternion((float3) { 0.5f, euler.y, euler.z }), (float3) { 0, 0, -1 });
-            euler.x = ahead.y < 0 ? 1.0f : -1.0f;
-            zox_setv(camera, LocalRotation3D, euler_to_quaternion(euler));
+        zox_tst_waiting = "the fixture block's lit mesh";
+        if (!zox_tst_chunk3_parent_ready(world)) {
+            return 0;
         }
-        const RaycastVoxelData* ray = zox_has(character, RaycastVoxelData) ? zox_get(character, RaycastVoxelData) : NULL;
-        if (zox_tst_bh_frames < 60 || !ray || ray->result != rayhit_terrain || !zox_valid(ray->chunk) ||
-            !zox_valid(ray->hit_block))
-        {
-            return zox_tst_bh_frames > 600;
+        if (!zox_valid(zox_tst_bh_chunk)) {
+            const byte solid = zox_tst_chunks_block(world, zox_block_material_solid, 0);
+            zox_tst_check(solid, "the fixture realm has no solid block");
+            if (!solid) {
+                return 1;
+            }
+            zox_tst_bh_chunk = zox_tst_chunk_at(world, (int3) { 0, 1, 0 });
+            zox_tst_bh_position = (byte3) { 5, 6, 5 };
+            a_VoxelNodeQueue(zox_getm(zox_tst_bh_chunk, VoxelNodeQueue),
+                (VoxelNodeUpdate) { .value = solid, .position = zox_tst_bh_position });
+            return 0;
         }
-        zox_tst_bh_chunk = ray->chunk;
-        zox_tst_bh_position = ray->positionl;
-        zox_tst_bh_mesh_before = zox_tst_bh_mesh_count(world, ray->chunk);
+        zox_tst_bh_mesh_before = zox_tst_bh_mesh_count(world, zox_tst_bh_chunk);
         zox_tst_bh_faces_before = zox_tst_bh_block_faces(world);
-        if (zox_tst_bh_mesh_before < 0) {
-            return 0;   // a mesh still building
+        if (zox_tst_bh_mesh_before < 0 || !zox_tst_bh_faces_before) {
+            return 0;
         }
-        const float least = zox_has(ray->hit_block, BlockHealth) ? zox_getv(ray->hit_block, BlockHealth).x : 1;
-        zox_muter(ray->chunk, BlockDamageQueue, queue);
-        a_BlockDamageQueue(queue, (BlockDamageUpdate) { .position = ray->positionl, .damage = 0.5f * least,
-            .hit = ray->hit, .normal = ray->normal });
+        const byte solid = getv_VoxelNode(zox_get(zox_tst_bh_chunk, VoxelNode), zox_getv(zox_tst_bh_chunk, NodeDepth),
+            zox_tst_bh_position);
+        const BlockLinks* blocks = zox_get(zox_tst_chunks_realm, BlockLinks);
+        const entity meta = solid && solid <= blocks->length ? blocks->value[solid - 1] : 0;
+        const float least = zox_valid(meta) && zox_has(meta, BlockHealth) ? zox_getv(meta, BlockHealth).x : 1;
+        const float scale = zox_getv(zox_tst_chunks_parent, BlockScale);
+        const float3 center = local_block_position_to_real_position(zox_tst_bh_position, (int3) { 0, 1, 0 },
+            terrain_depth, scale);
+        zox_muter(zox_tst_bh_chunk, BlockDamageQueue, queue);
+        a_BlockDamageQueue(queue, (BlockDamageUpdate) { .position = zox_tst_bh_position, .damage = 0.5f * least,
+            .hit = float3_add(center, (float3) { 0, scale * 0.5f, 0 }), .normal = { 0, 1, 0 } });
         zox_tst_bh_stage = 1;
         zox_tst_bh_frames = 0;
         return 0;
@@ -166,7 +165,7 @@ byte zox_tst_block_health_ready(ecs* world) {
         zox_tst_waiting = "its block health, its stats, its regen linked";
         const entity block = zox_tst_bh_linked(world);
         if (!zox_valid(block) || !zox_has(block, WorldBlock)) {
-            return zox_tst_bh_frames > 60;
+            return 0;
         }
         zox_tst_bh_block = block;
         zox_tst_bh_health = block_health_stat(world, block);
@@ -176,12 +175,7 @@ byte zox_tst_block_health_ready(ecs* world) {
         if (!zox_valid(zox_tst_bh_health) || !zox_valid(zox_tst_bh_regen) || !zox_valid(zox_tst_bh_crack) ||
             zox_get_link(world, zox_tst_bh_regen, StatLink) != zox_tst_bh_health)
         {
-            if (zox_tst_bh_frames == 60) {
-                zox_log("[tst] block health [%lu]: health [%lu] regen [%lu] (linked to [%lu]) cracks [%lu]", block,
-                    zox_tst_bh_health, zox_tst_bh_regen, zox_valid(zox_tst_bh_regen) ?
-                    zox_get_link(world, zox_tst_bh_regen, StatLink) : 0, zox_tst_bh_crack);
-            }
-            return zox_tst_bh_frames > 60;
+            return 0;
         }
         const entity terrain = zox_get_parent(world, zox_tst_bh_chunk);
         const entity realm = zox_get_link(world, terrain, RealmLink);
@@ -203,7 +197,7 @@ byte zox_tst_block_health_ready(ecs* world) {
         const int faces = zox_tst_bh_block_faces(world);
         // textured cracks: the chunk draws it all along, its mesh as it was
         const byte waiting = block_vox_cracks ? faces == zox_tst_bh_faces_before || !zox_has(zox_tst_bh_block, VoxelDrawn) : 0;
-        if ((count < 0 || waiting) && zox_tst_bh_frames < 60) {
+        if (count < 0 || waiting) {
             return 0;
         }
         zox_tst_bh_mesh_drawn = count;
@@ -238,11 +232,11 @@ byte zox_tst_block_health_ready(ecs* world) {
     zox_tst_waiting = "the chunk meshed with the healed block, its crack vox gone";
     zox_tst_bh_mesh_healed = zox_tst_bh_mesh_count(world, zox_tst_bh_chunk);
     zox_tst_bh_faces_healed = zox_tst_bh_block_faces(world);
-    return (zox_tst_bh_faces_healed == zox_tst_bh_faces_before && !zox_valid(zox_tst_bh_crack)) || zox_tst_bh_frames > 180;
+    return zox_tst_bh_faces_healed == zox_tst_bh_faces_before && !zox_valid(zox_tst_bh_crack);
 }
 
 void zox_tst_block_health_check(ecs* world) {
-    zox_tst_check(zox_tst_bh_stage >= 1, "the player's ray never hit the ground");
+    zox_tst_check(zox_tst_bh_stage >= 1, "the fixture block was never placed and hit");
     zox_tst_check(zox_tst_bh_stage >= 2, "no block health with a health, a regen (linked to it) and cracks");
     zox_tst_check(zox_tst_bh_realm_stats, "its health and regen aren't made from the realm's");
     zox_tst_check(zox_tst_bh_health_hit < zox_tst_bh_health_max, "its health [%.2f] of [%.2f] after a hit",

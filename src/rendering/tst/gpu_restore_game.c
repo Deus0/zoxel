@@ -8,8 +8,8 @@
 //    frames, gpu meshes from their grids), and the picture's average colour back near the one before (gpu_restore's
 //    compare: the sky where the terrain was changes it); the terrain stayed gone after a vulkan restore on android
 //    (2026-11-21), its gpu meshes kept their old counts
-//  - game time stopped from the first screenshot to the second (updating_time, a restore starts it again): a hit on
-//    the player between them (its particles) changed the picture more than the missing terrain did
+//  - the hud hidden for the terrain comparison (nohud; its gpu objects are still counted): toasts and auto-hiding bars
+//    changed the picture with game time stopped (updating_time, a restore starts it again), not because of the restore
 #define zox_tst_grg_stage_frames 10
 static inline int zox_tst_terrain_busy(ecs* world, entity terrain);
 int zox_tst_grg_stage = 0, zox_tst_grg_frames = 0, zox_tst_grg_settled = 0;
@@ -43,6 +43,7 @@ int zox_tst_grg_particles(ecs* world) {
 byte zox_tst_gpu_restore_game_ready(ecs* world) {
     zox_tst_progress(zox_tst_grg_stage * 1000 + zox_tst_grg_frames);
     if (zox_tst_grg_stage == 0) {
+        nohud = 1;
         if (!zox_tst_player_spawn_ready(world)) {
             return 0;
         }
