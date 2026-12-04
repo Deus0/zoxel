@@ -16,7 +16,8 @@ extern char zox_screenshot_request[256];
 //  - the character's block is air (not stuck in the ground) and it hasn't fallen out of the world
 //  - it stands on ground: a solid block a few blocks under it
 //  - run: bash bsh/tst.sh player_spawn (intermittent bugs: --repeat 5)
-byte zox_tst_spawn_seen = 0;
+const double zox_tst_spawn_settle = 3.0;
+double zox_tst_spawn_seen = 0;
 double zox_tst_spawn_start = 0;
 uint zox_tst_spawn_mesh_work = 0;
 
@@ -192,8 +193,16 @@ byte zox_tst_player_spawn_ready(ecs* world) {
         return 0;
     }
     if (!zox_tst_spawn_seen) {
-        zox_tst_spawn_seen = 1;
-        zox_log("[tst] player character spawned after [%.1fs]", zox_current_time - zox_tst_spawn_start);
+        zox_tst_spawn_seen = zox_current_time;
+        zox_log("[tst] player character spawned after [%.1fs]", zox_tst_spawn_seen - zox_tst_spawn_start);
+    }
+    zox_tst_waiting = "the player's character to settle";
+    return zox_current_time - zox_tst_spawn_seen >= zox_tst_spawn_settle;
+}
+
+byte zox_tst_player_spawn_stand_ready(ecs* world) {
+    if (!zox_tst_player_spawn_ready(world)) {
+        return 0;
     }
     zox_tst_waiting = "the player's character to be grounded, outside solid blocks and above ground";
     return zox_tst_player_spawn_standing(world, zox_tst_spawn_character(world));
@@ -344,7 +353,7 @@ void zox_tsts_controllers(ecs* world) {
     zox_tsts_walk_bob(world);
     zox_tsts_auto_jump(world);
     zox_tsts_physics_turn(world);
-    zox_tst_add("player_spawn", zox_tst_player_spawn_ready, zox_tst_player_spawn_check, 60);
+    zox_tst_add("player_spawn", zox_tst_player_spawn_stand_ready, zox_tst_player_spawn_check, 60);
     zox_tst_add("underwater", zox_tst_underwater_ready, zox_tst_underwater_check, 90);
     zox_tst_add("continue_game", zox_tst_continue_game_ready, zox_tst_player_spawn_check, 90);
     zox_tst_set_setup("continue_game", zox_tst_load_games_setup, 1);
