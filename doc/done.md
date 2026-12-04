@@ -50,6 +50,11 @@ Finished work, newest first: what was done, the cause and the fix. Finished plan
 	- Doors: a two block tall model, swings open on right click, creak and shut sounds, open state saved (tst door_save)
 	- Voxel data pushed to the gpu, meshes generated there
 	- tst body_views out of the game: a character in the void on its own realm (src/equipment/tst/body_views.c)
+	- Todo items found built while clarifying the tasks (checked in the code): an auto jump setting, on by default
+	  with a touchscreen (controllers3/eve/auto_jump.c); npcs pause with the game (the realm's clock stops,
+	  games/fun/_.c); realm names, shown and sorted by last played; smooth lighting on terrain faces
+	  (build_smooth_lights_system); stat point + buttons (stats/ui/sys/plus_buttons.c); a movement speed stat; the
+	  cookie item; held items on the hand bone; heads with a neck
 	- Bugs, fixed earlier: a destroyed block that wasn't removed (rare); the block damage overlay not showing; arms
 	  after the arm fix (shoulders rotate up, ik, src/bones/ik); the mirror not following the player's mesh when a hat
 	  changed (tst mirror_hat)

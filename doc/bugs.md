@@ -140,12 +140,11 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
 
 ### Other test failures
 
-- full test run 2026-11-21: end_game_cleanup, lod_swap, door_rays failed (details below)
-- tst navigator_grid flaky (2/3, 2026-11-28): the stick right stepped two cells once (its repeat timing)
+- tst navigator_grid flaky (2 runs in 3, 2026-11-28): the stick right stepped two cells once (its repeat timing)
 - tst item_split times out waiting for "paused" after button_event_pause_game (on master too, 2026-11-27): likely
   the same as resume_no_punch below
 - tst input_focus_lifecycle fails: "first click did not activate text input" (on master too, 2026-11-26)
-- tst.sh removes /tmp/zoxel_nosaves_<pid> folders whose pid isn't alive: from a sandbox with its own pid namespace
+- tst.sh removes /tmp/zoxel_nosaves_<pid> folders whose pid isn't alive: in a sandbox with its own pid namespace
   (codex exec) every other running test's pid looks dead, so a parallel test lost its save folder mid run
   (coop_respawn_navigator, 100 save errors, 2026-11-26)
 - tst resume_no_punch times out waiting for the pause menu (on 4e9f9fd3c too, 2026-11-26)
@@ -153,196 +152,156 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
   mask pipeline (a second, integer colour attachment written) don't show at all; cpu meshed ones do
   (--vox_cpu_meshing passes), and on radv (--gpu) all of it draws and passes. Not found yet: a lavapipe bug, or
   undefined behaviour lavapipe shows
-- tst gpu_restore fails on master (2026-11-26, gl): the picture's average colour changes after the restore (36 to 40)
+- tst gpu_restore fails on master (2026-11-26, gl): the picture's average colour changes after the restore (36 to
+  40); gpu_restore_game too, and camera_filter (cubes not drawn) failed alone on 2026-11-23
 - tst block_vox_hits failed once on vulkan (15 of 72 rays at doors' tops), then passed 4 times; once on gl (6 of 72)
-- Block voxes never spawn on the test level (zox_tst_level_setup: BlocksSpawned stays off, even the player's chunk);
-  tests of them use a game (tst doors) or a no-player world of their own (gravity_cube_vode)
-- before committing 2026-11-23's lod work: tst all had 21 fail (other tests ran beside it); alone gpu_restore,
-	gpu_restore_game (the picture's colour changed after a restore) and camera_filter (cubes not drawn) fail, sky_clouds and
-	vegetation_chunks pass; highways, coop_skybox, scroll_wheel, navigator, place_hit, crouch, walk_bob, resume_no_punch,
-	xr_play, xr_body, xr_lean not rerun. Suspect windows' get_time_ms fix (budgets now spent) or first meshes waiting
-	for the lod swap; lint_systems: chunk3_save_dirty_system and maps_dump_system lack zox_sys_on_begin/end (older)
-- full test run 2026-11-21 (320 tests): 5 failed, none from today's work
-	- end_game_cleanup fails every run: entities after ending a game differ from the round before (+8 to -208), also
-		on a7d8d3ff0 (before the day's work)
-	- lod_swap fails about 1 in 4: "[1] swaps drew a mesh with its light colours unbuilt (dark)", also before the
-		day's work (36f54ad2c)
-	- door_rays fails about 1 in 2: "closed, [0] rays at the door found its neighbour, [12] nothing"
-	- coop_pause: "the shared canvas didn't reuse a low id" (from 2026-11-20)
-	- quest_dialogue timed out once waiting for the player (the machine busy), passes alone
+- Block voxes never spawn on the test level (zox_tst_level_setup: BlocksSpawned stays off, even in the player's
+  chunk), so tests of them use a game (tst doors) or a no-player world of their own (gravity_cube_vode)
+- tst end_game_cleanup fails every run (2026-11-21): the entities left after ending a game differ from the round
+  before (+8 to -208), also on a7d8d3ff0 (before that day's work); see Game tests to reduce for the latest
+- tst lod_swap fails about 1 in 4 (2026-11-21): "[1] swaps drew a mesh with its light colours unbuilt (dark)", also
+  on 36f54ad2c
+- tst door_rays fails about 1 in 2 (2026-11-21): "closed, [0] rays at the door found its neighbour, [12] nothing"
+- tst coop_pause (2026-11-20): on gl "resumed, player 2's screen is still dark", on vulkan "the shared canvas didn't
+  reuse a low id" (the pause fades had just changed)
+- tst quest_dialogue timed out once waiting for the player (the machine busy), passes alone; its first talk can take
+  15s+
+- tst npc_leash flaky: the npc walks away from home (-x), passes and fails on the same commits
 - tst player_spawn on vulkan with gpu meshing fails 2 of 6: "character is inside a solid block [43]", likely the
-	check's timing (the gpu mesh lands a frame later), not a real spawn in a block (2026-11-20)
-- tst furniture_place stalls on "air in the player's chunk" (2026-11-18), passed 4 of 4 on 2026-11-20: rare or gone
-- perf_stream and tables_stream sometimes fail: lod swaps don't settle in 20s (flaky before the test move too)
-- Flaky: npc_leash (the npc walks away from home, -x, passes and fails on the same commits), quest_dialogue (the first
-  talk can take 15s+)
-- tst eyelids fails on gl and vulkan alike (2026-11-20): shut, a spot at [0.80 0.50] still lit 37 of 100
-- tst coop_pause fails (2026-11-20): gl "resumed, player 2's screen is still dark", vulkan "the shared canvas didn't
-  reuse a low id"; the pause fades changed today
-- vulkan release crashed once in 5 perf_idle runs at far 8 with ZOX_VK_WORKERS=0 ("Segfault Detected" ~2s after
-  the player spawned, 2026-11-20), never in debug: get a backtrace (a release build with -g)
+  check's timing (the gpu mesh lands a frame later), not a real spawn in a block (2026-11-20)
+- tst furniture_place stalled on "air in the player's chunk" (2026-11-18), passed 4 of 4 on 2026-11-20: rare or gone
+- perf_stream and tables_stream sometimes fail: lod swaps don't settle in 20s
+- tst eyelids fails on gl and vulkan alike (2026-11-20): shut, a spot at [0.80 0.50] is still lit, 37 of 100
+- The vulkan release build crashed once in 5 perf_idle runs at far 8 with ZOX_VK_WORKERS=0 ("Segfault Detected" ~2s
+  after the player spawned, 2026-11-20), never in debug: get a backtrace (a release build with -g)
 - tst.sh runs the zoxel binary even with zox_tst_game=zedit (bin= picks bin/zoxel_*), so zedit_boot can't run there
+- lint_systems: chunk3_save_dirty_system and maps_dump_system lack zox_sys_on_begin/end (2026-11-23)
 
 ## Play test findings
 From playing the game: confirm, reproduce in a test, then fix.
 
 - play test 2026-12-01:
-	- resizing a window moves its opposite edge again (a regression); cover each grabber with a test that the opposite
-	  edge stays anchored
+	- resizing a window moves its opposite edge again (a regression); cover each grabber with a test that the
+	  opposite edge stays anchored
 	- npc fireballs fly too fast; tune their projectile speed and cover it with an npc skill test
-	- towns have too little grass; check the town population/biome's grass spawn density
+	- towns have too little grass; check the town population's and biome's grass spawn density
 - play test 2026-11-20:
-	- cloth sticks to a forearm: part of the shirt follows it (cloth should stick together)
+	- cloth sticks to a forearm: part of the shirt follows it (a shirt should move as one piece)
 	- the crack overlay is missing in coop (the second player's screen), not reproduced: tst coop_block_crack shows
-		both players' cracks, software and --gpu. Hit by melee or a skill? Near the first player or far? Which build?
-	- "talk to someone in town": the tracker didn't mark off the first quest (likely the stale tracker, fixed 2026-11-20: check)
-	- players talk to each other, but the second player didn't take part
-- the second player flying away, off the minimap, crashed it (play test 2026-11-19), not reproduced: tst
-	coop_map_markers flies them 6000 blocks off (tiny, the whole world, --stress) without a crash. Which build and
-	platform, was the map open, flying up or along?
-- a crash switching windows (play test 2026-11-19), not reproduced: tst navigator_inventory and coop_navigator switch
-	fast (RB and LB) with an item in hand and a tooltip up; no core dump left. How were they switched (keys, mouse,
-	gamepad), in split screen? Maybe the gamepad item pick up abort (fixed in a179f4344); coop_respawn_navigator (a
-	death and respawn first) doesn't crash either
-- the cookie gather quest failed: now talking to a villager in a town finishes it, wherever the player stands (was:
-	the player inside the walls); critters don't count. Talking still needs first person (dialogue_begin.c). Should
-	critters talk at all?
-- play test the clothes' skinning (fixed 2026-11-18, doc/done/skeletons.md): sleeves, shorts, the shirt moving with
-  the parts under them; Paint Weights (debug settings) shows each bone's colour, bash bsh/poses.sh --weights
-- play test (3D huds in XR):
-	- the stats panel, actionbar, minimap spawn in the same spot
-		- stats panel: spawn it over your right hand when you look at it for a few seconds, fade out after
-	- the actionbar should stay below your head, so you see it when you look down; it didn't follow the player
-	- minimap: remove it in XR for now (the map is there), keep it in the normal game
-	- the uis sometimes spawn overlapping the taskbar
-	- uis spawned in 3D are not always in front of the camera
-	- billboards: align them to the camera, not rotated like now; tests for billboards, polish them
-	- fix tooltips in 3D (see 3D tooltips look wrong below)
-	- last: a 3D mouse option, switching to it when the stick moves it
+	  both players' cracks, software and --gpu. Hit by melee or a skill? Near the first player or far? Which build?
+	- "talk to someone in town": the tracker didn't mark off the first quest (likely the stale tracker, fixed
+	  2026-11-20: check)
+	- players can talk to each other, but the second player didn't take part
+- The second player flying away, off the minimap, crashed the game (2026-11-19), not reproduced: tst
+  coop_map_markers flies them 6000 blocks off (tiny, the whole world, --stress) without a crash. Which build and
+  platform, was the map open, flying up or along?
+- A crash switching windows (2026-11-19), not reproduced: tst navigator_inventory and coop_navigator switch fast (RB
+  and LB) with an item in hand and a tooltip up; no core dump left. How were they switched (keys, mouse, gamepad),
+  in split screen? Maybe the gamepad item pick up abort (fixed in a179f4344); coop_respawn_navigator (a death and
+  respawn first) doesn't crash either
+- The cookie gather quest failed: now talking to a villager in a town finishes it wherever the player stands (was:
+  inside the walls only); critters don't count. Talking still needs first person (dialogue_begin.c). Should critters
+  talk at all?
+- Play test the clothes' skinning (fixed 2026-11-18, doc/done/skeletons.md): sleeves, shorts, the shirt moving with
+  the parts under it; Paint Weights (debug settings) shows each bone's colour, bash bsh/poses.sh --weights
+- 3D huds in XR:
+	- the stats panel, actionbar and minimap spawn in the same spot
+		- the stats panel: spawn it over your right hand when you look at it for a few seconds, fade it out after
+	- the actionbar should stay below your head, so you see it looking down; it didn't follow the player
+	- the minimap: remove it in XR for now (the map is there), keep it in the normal game
+	- uis sometimes spawn overlapping the taskbar, and not always in front of the camera
+	- billboards are rotated: align them to the camera; tests for billboards, polish them
+	- tooltips in 3D look wrong
+	- last: a 3D mouse option, switched to when the stick moves it
 
 ## Game bugs
 
 ### Terrain, lods and lighting
 
-- npcs outside nnear distance appear as lod 0, giant blocks, we should probably hide them instead
-- physics on lower lod chunks used to bug (not sure anymore, might still glitch)
-- seams still flash where lods meet walking, rarely: doc/plans/chunk_lods.md
-- lights at lods (2026-11-23): tst chunk_mesh_flicker logs steps as lods swap (a coarse lod's upward faces lighter
-	than a fine one's, 27 to 238 at the coarsest: one light a cell, its lit air's mean): a coarse cell's light from the
-	air over its faces' own voxels, not its whole cell's; and play test the dark flicker flying (vulkan) after the fix
-- grass shows overlapping copies, two lods at once (maybe rare): tst grass_overlap (vodes3/tst) sees no copies at the
-	same position yet, compare by block cell next (an offset copy, i.e. another lod's scale)
-	- wait this happens only when loading a new realm
-	- the loading broke tilemap due to water
-	- not occuring in new games, can ignore i think?
-	- i think this can trigger still but its super rare, maybe race bug with lod changes
-- Test disabling lods, option used by users
-	- fix the no lods option and add test
-- crashed with lighting turned off, test setting
-- Flying in disabled chunk - disabled due to no voxels - causes player to be disabled
-- Top of world bugs
-	- add test for these, think this is old bug
-	- blocks placed on top of world cause no face to show
-- Lighting was broken - the inside of a house was mostly bright
-    - needs: a real save copy (zox_tst_save=<realm folder>, from the play machine) and where the house is
-    - then a tst load_light: load it, find the enclosed air in the house, compare to a sealed room's light
-    - light is not saved, it is rebuilt on load (src/lights/lights3/sys: refresh, sunlight, editing, flood)
-    - happens when loading game
-    - the lighting issues in house is from lights issues (play test 2026-11-15, fourth)
-        - tested with light gizmos
-        - the lights in half the house is all bright, suggesting is generated before the house was placed
-        - Or didnt regenerate after?
-- columns left behind a moving streamer aren't removed: only the ones it reaches past the far lod are (corners),
-  the one straight behind it stays (terrain_stream_system)
+- Npcs beyond the near distance show at lod 0, as giant blocks: hide them instead
+- Physics on lower lod chunks used to glitch; check whether it still does
+- Seams still flash where lods meet while walking, rarely (doc/plans/chunk_lods.md)
+- Lights at lods (2026-11-23): tst chunk_mesh_flicker logs steps as lods swap (a coarse lod's upward faces lighter
+  than a fine one's, 27 to 238 at the coarsest: one light a cell, its lit air's mean). Fix: a coarse cell's light
+  from the air over its faces' own voxels, not its whole cell's; then play test the dark flicker flying (vulkan)
+- Grass shows overlapping copies, two lods at once (rare): tst grass_overlap (vodes3/tst) sees no copies at the same
+  position yet; compare by block cell next (an offset copy, i.e. another lod's scale)
+	- seen only loading a saved realm, not in new games: maybe a race with lod changes
+	- the load had broken the tilemap (water) at the time
+- The "no lods" option (users use it) is broken: fix it, with a test
+- The game crashed with lighting turned off: a test with the setting off
+- Flying into a chunk disabled for having no voxels disables the player too
+- Blocks placed at the top of the world show no faces (old): a test for it
+- A house's inside was mostly bright, loading a game (play test 2026-11-15): half the house fully lit, as if its
+  light was worked out before the house was placed, or not again after (seen with light gizmos)
+	- light isn't saved, it's rebuilt on load (src/lights/lights3/sys: refresh, sunlight, editing, flood)
+	- needs: a real save (zox_tst_save=<realm folder>, from the play machine) and where the house is
+	- then a tst load_light: load it, find the enclosed air in the house, compare it to a sealed room's light
+- Columns left behind a moving streamer aren't removed: only the ones it reaches past the far lod are (corners), the
+  one straight behind it stays (terrain_stream_system)
 
 ### Rendering
 
-- debug label - the font will dissapear sometimes and reappear
-	- Looks like a memory issue causing the mashes to dissapear? when streaming
-- Cube mesh doesnt restore on alt tab - gpu restore issue?
-    - tst gpu_restore (menu, dispose and restore with the gl context kept) restores it fine: android's lost context?
-    - 2026-11-20: a restore missed the lines, particles and 2D square materials (globals), bone index buffers, the
-      instance ubo and disabled (lod) meshes, all fixed; play test on android again
-- FIX: Set CubeLines Faces based on VoxelSides thats generated, then make sure it Renders Over Top of the overlays - disabled depth
-- Fix chunk bounds debug visuals - the lines debugger
+- The debug label's font disappears now and then and comes back; maybe its meshes lost while streaming (memory?)
+- The cube mesh doesn't come back after alt tab (gpu restore?)
+	- tst gpu_restore (menu, dispose and restore with the gl context kept) restores it fine: android's lost context?
+	- 2026-11-20: a restore missed the lines, particles and 2D square materials (globals), bone index buffers, the
+	  instance ubo and disabled (lod) meshes, all fixed; play test on android again
+- Cube lines (DebugCubeLines, geometry/lines/lines3): their faces from the block's visible sides, drawn over the
+  overlays (depth test off)
+- The chunk bounds debug lines are broken
 
 ### UI, editor and input
 
-- mouse now doesnt go over hte shared player canvas, make mouse on a seperate canvas over others
-- alt tabbing enough, input stops working when you get back
-	- particularly mouse raycasting
-- release builds have a ton of debug uis in them
-	- just finish the terminal ui
-	- it shoud have input field and log lines
-	- do a help and have all the ui stuff there, or /testui gizmos etc
-- Crosshair will flicker siize too fast
-    - give crossbar more natural animations when you see npc
-    - seperate animation for the terrain or air
-- Third Person Camera a bit buggy
-    - rework this mode
-    - make camera follow more naturally behind player
-    - fix any edge cases with fps to third person modes so game feels same
-- scrollbar broken on hierarchy in editor
-- hierarchy scrollbar goes into header
-- text in buttons on inspector go outside the layoutsize
-    - make the scrollrect just have horizontal scroll too like normal scroll areas
-    - only when size exceeds
-    - so make inspector/hierarchy buttons resize with text
-- Gamepad navigation faulty neighbors
-    - Implement position checking for any interactable items in canvas tree
+- The mouse doesn't go over the shared player canvas: put the mouse on its own canvas over the others
+- Alt tabbing: input stops working on return, mouse raycasting especially; on windows the mouse stays locked
+- Release builds carry many debug uis: finish the terminal ui (an input field, log lines, /help) and move the debug
+  uis behind it (/testui, gizmos)
+- The crosshair flickers its size too fast: smoother animations, one for npcs and one for terrain or air
+- The third person camera is buggy: a rework (refactors.md has the orbit), following more naturally behind the
+  player, the switch between first and third person without edge cases
+- The editor's hierarchy scrollbar is broken, and goes into the header
+- Inspector buttons' text goes outside their size: buttons sized to their text, with horizontal scrolling in the
+  scroll area when it's wider
+- Gamepad navigation finds the wrong neighbours: pick them by position, across every interactable in the canvas
 - Virtual list: respawned slots (ListVisible changed, i.e. a dock resize) show empty for a frame before they are
   bound; spawn them hidden until their first fill
 
 ### Memory and shutdown
 
-- Big Terrain Disposal Bug
-	- set render distance to 32
-	- terrain very big, and delete, it causes it to hang
-	- actually it did end up working
-	- also deleting while its spawning, causes crash
-	- I think we can just add a destroy tag, and then move destroy to another phase initialization issue
-- Bug: Realm Generation: Memory leak somewhere, breaks during VoxGenerationSystem - color spawning - test with valgrind on x86 later
-- Loops endless - when exiting game now
-	- can test by spawning/destroying terrain in main menu
-	- i disabled mesh, vodes, npcs, lights, still stuck on dispose terrain
-	- I disabled chunks.. its tunks or regions
-	- by Elimination, we find its hashmap disposal hanging
-	- Maybe we just build spinlock into the octree types root, would be a massive refactor tho
-- Memory: ~6mb still lost a test run (AddressSanitizer, build.sh --debug --memory: finalize_arrayd float3/float2/int
-  from other mesh builders, TextureData resizes, wav data)
-- Heap grows ~22mb a game ended and started again (tst end_game_cleanup), entities, gpu buffers, textures and
+- Deleting a big terrain (render distance 32) hung, though it finished in the end; deleting one while it spawns
+  crashes. Maybe a destroy tag, the delete moved to its own phase
+- A memory leak in realm generation, while vox models generate (colour spawning): find it with valgrind on x86
+- Exiting a game loops endlessly, stuck disposing the terrain: by elimination (meshes, vodes, npcs, lights, chunks
+  turned off) a tunk or region hashmap's disposal hangs. Reproduce by spawning and destroying terrain in the main
+  menu. A spinlock in the octree types' root would fix it, a big refactor
+- Memory: ~6mb still lost in a test run (AddressSanitizer, build.sh --debug --memory: finalize_arrayd float3, float2
+  and int from the mesh builders, TextureData resizes, wav data)
+- The heap grows ~22mb a game ended and started again (tst end_game_cleanup); entities, gpu buffers, textures and
   tables don't: trace allocations (glibc mtrace, or a flecs os api malloc hook) to tell a leak from flecs pools
-	- check if flecs can own our mesh data (vertices, indices, colors, uvs are malloc'd arrays in components):
-	  flecs allocators or sparse/vector components with hooks, it might fix the heap growth and frees on delete
+	- could flecs own our mesh data (vertices, indices, colours, uvs are malloc'd arrays in components)? Flecs
+	  allocators, or sparse or vector components with hooks: it might fix the growth, and free on delete
 
 ### Gameplay and physics
 
-- save a bed's respawn point (HomePosition on the player, lost on load)
-- door open animation swings through nearby blocks
-- tentacles shouldnt pierce through terrain lol
-- Fix / test unstuck system and test it with no clip
-	- like if we teleported into ground
-- Fix flickering issue of raycast
-	- also seen: a ray shooting past the first block of a chunk, around the first chunk (old bug list)
-	- maybe we should use a fixed rotation integral
-- cant hear footsteps well unless very loud, maybe balance is off
-	- can turn down the music a little
-- When place last block, dont release arm raise until after animation is done
-- Check body slot type before placing body items
-	- can we place a hand in arm slot?
-- Check when spawning if we are inside blocks
-- Raycast x 4, for player, and compare results
-	- so we dont get shuffling between cubes when camera shakes
-	- like squarecast
-- Make raycast from fixed position, not off moving head
-- item ++ shhould occur after it reaches you (the world item)
-- collider to use mini voxels when rotating too there
-- Long pause breaks physics - test big frame times
+- A bed's respawn point (HomePosition on the player) is lost on load
+- Opening a door swings it through blocks next to it; its collider should follow its mini voxels as it turns
+- Tentacles pierce through terrain
+- Spawning inside blocks: check for it when spawning, and test the unstuck system (with no clip, i.e. after a
+  teleport into the ground)
+- The raycast flickers between blocks: when the camera shakes it shuffles between cubes; once a ray went past the
+  first block of a chunk, round the first chunk. Ideas: cast from a fixed position, not the moving head; 4 rays
+  compared (a square cast); a fixed rotation integral
+- Footsteps are hard to hear unless very loud: the balance, turn the music down a little?
+- Placing the last block lowers the raised arm before its animation ends
+- Body items can go in any slot: check a slot's type before placing (a hand in an arm slot?)
+- An item's count goes up before its world item reaches you
+- A long pause breaks physics: test big frame times
 
 ### Generation and towns
 
-- we should lower houses anyway so theyre on ground, but still be good to fix this
-- Seeds: one seed should always make the same world
+- Houses float: lower them onto the ground
+- One seed should always make the same world
 	- done (594b25b10): rand has a state each thread (zox_rand, zox_srand), so block models seeding and drawing
 	  on workers no longer change each other (one seed made two worlds, tst screenshot alternated)
 	- left: what generates from zox_rand without zox_srand first takes the thread's last state, so depends on
@@ -350,43 +309,32 @@ From playing the game: confirm, reproduce in a test, then fix.
 	  dungeons, names) and seed each from the realm's seed and its position or id
 	- gameplay rand (ai, drops, particles, sounds) can stay unseeded
 	- a test: two runs of one seed, the realm's block colours, town positions and first npcs compared (seed_world)
-- town_homes: a door now and then has no town road with the curved walls (a door near the wall, lines out of it
-  leave the curve), to look into
-- home_foundations since the curved walls, 1 run in 4: once [59] columns of a home's room filled, once [2] steps
-  taller than a block (a home near the curve: its wall's band or a road's ground?), to look into
+- tst town_homes: now and then a door has no town road, with the curved walls (a door near the wall, the lines out
+  of it leave the curve)
+- tst home_foundations since the curved walls, 1 run in 4: once [59] columns of a home's room filled, once [2] steps
+  taller than a block (a home near the curve: its wall's band or a road's ground?)
 
 ### XR
 
-- XR on vulkan (--xr --vulkan, openxr/vulkan.c) is untested in a headset: check the eyes draw upright, both eyes,
-	and the [XR] fps log against the gl es build (2026-11-21)
+- XR on vulkan (--xr --vulkan, openxr/vulkan.c) is untested in a headset: check both eyes draw upright, and the [XR]
+  fps log against the gl es build (2026-11-21)
 - XR lag, what's left (the frame's start and the hands' timing are fixed, see done.md): needs a headset to confirm;
-	if it's still laggy, read the headset's frame timing log ([XR] fps, openxr/render.c)
-- XR lean feels 2-3 times larger than real life (play test, on the build that slid the whole body): tst xr_body has
-	it 1:1 scaled at 72 fps, the body now leans its spine first (xr_lean_angle_max); check again in the headset
+  if it's still laggy, read the headset's frame timing log ([XR] fps, openxr/render.c)
+- XR lean feels 2-3 times larger than real life (on the build that slid the whole body): tst xr_body has it 1:1
+  scaled at 72 fps, the body now leans its spine first (xr_lean_angle_max); check again in the headset
 
 ### Platforms
 
 - Steam Deck controller (from the old bug list, unchecked since): R3 acts as start, the analogue triggers (RT, LT)
   don't work as buttons
-
-- alt tab on windows, mouse lock stays locked
-- windowed mode, window decor is missing
-	- on khadas edge?
-- Web:
-	- npcs missing
-	- Dev version stuck on load game (-O0 and verbose logs, too slow in a browser): bsh/web.sh --release --logs
-	  logs from a release build meanwhile
-- Android:
-	- Touch UI not showing up in game
-		- Fix touchscreen touch ui [player_state_touch_ui]
-		- device mode not set if not spawn
-	- NOTE: Zoxel android release working now, was issue  with no safety checks Crash
-- Linux (Khadas):
-	- Decor (SDL window edge) missing on khadas - try compile sdl together?
-		- test sdl window
-		- test wayland window
+- Window decorations (the SDL window's edge) are missing in windowed mode on the Khadas: test an sdl window and a
+  wayland window, maybe compile sdl ourselves
+- Web: npcs are missing; the debug build is stuck on loading a game (-O0 and verbose logs are too slow in a
+  browser): use bsh/web.sh --release --logs meanwhile
+- Android: the touch ui doesn't show in game (player_state_touch_ui; the device mode isn't set if the player
+  didn't spawn). The android release build runs now (the crash was missing safety checks)
 
 ### Zixel
 
-- Restore material2 when restoring gpu resources
-- Fix 2D grid
+- Restore material2 when gpu resources are restored
+- The 2D grid is broken
