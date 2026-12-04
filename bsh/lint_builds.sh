@@ -7,16 +7,20 @@ failed=0
 builds=0
 check() {
     local name="$1"; shift
-    builds=$((builds + 1))
-    if bash bsh/build.sh zoxel --release --check "$@" --out "lint_${name}" > "tst/lint_build_${name}.log" 2>&1; then
-        echo "+ [${name}] builds ($*)"
-    else
-        failed=$((failed + 1))
-        echo "!! [${name}] doesn't build ($*), tst/lint_build_${name}.log:"
-        grep -m 10 -E "error" "tst/lint_build_${name}.log"
-    fi
+    (
+        local result=0
+        if bash bsh/build.sh zoxel --release --check "$@" --out "lint_${name}" > "tst/lint_build_${name}.log" 2>&1; then
+            echo "+ [${name}] builds ($*)"
+        else
+            result=1
+            echo "!! [${name}] doesn't build ($*), tst/lint_build_${name}.log:"
+            grep -m 10 -E "error" "tst/lint_build_${name}.log"
+        fi
+        echo "${name} ${result}" >> tst/lint_build_status
+    ) &
 }
 mkdir -p tst
+rm -f tst/lint_build_status
 if [[ ${host_os} == "windows" ]]; then
     check windows_opengl --windows --opengl
     check windows_vulkan --windows --vulkan
@@ -52,6 +56,11 @@ else
         echo "- [windows] skipped, missing MinGW x64 toolchain"
     fi
 fi
+wait
+while read -r name result; do
+    builds=$((builds + 1))
+    failed=$((failed + result))
+done < tst/lint_build_status
 if [[ ${builds} == 0 ]]; then
     echo "[tst] [lint_builds] FAILED, no supported build toolchains found"
     exit 1
