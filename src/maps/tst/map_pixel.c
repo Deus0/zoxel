@@ -70,7 +70,7 @@ byte zox_tst_map_pixel_ready(ecs* world) {
     const entity view = zox_tst_mp_view;
     if (zox_tst_mp_stage == 1) {
         zox_tst_waiting = "the minimap drawn and settled";
-        if (zox_tst_mp_frames < 90 || zox_getv(view, MapDrawnVersion) != zox_tst_mp_maps_version(world, terrain))
+        if (zox_getv(view, MapDrawnVersion) != zox_tst_mp_maps_version(world, terrain))
         {
             return 0;   // the land round it streamed in, its tunks made
         }

@@ -9,11 +9,15 @@
 //  - then the source taken out: all of it drains, no water left in the chunk
 //  - run: bash bsh/tst.sh water_flow
 byte zox_tst_flow_stage = 0;
-double zox_tst_flow_time = 0;
 entity zox_tst_flow_chunk = 0;
 int zox_tst_flow_wrong = -1, zox_tst_flow_outside = -1, zox_tst_flow_above = -1, zox_tst_flow_left = -1;
 byte zox_tst_flow_fall = 0, zox_tst_flow_hole = 0, zox_tst_flow_under = 0;
 byte zox_tst_flow_heights = 0;  // a bit a level (1 to 7) drawn at its height on the floor's water
+
+static inline byte zox_tst_flow_edited(ecs* world) {
+    const entity chunk = zox_tst_flow_chunk;
+    return !zox_get(chunk, VoxelNodeQueue)->count && !zox_has(chunk, VoxelNodeDirty) && !zox_has(chunk, ChunkUpdate);
+}
 
 // a voxel's water level in the flow chunk, 0 not water
 static inline byte zox_tst_flow_level(ecs* world, const WaterLevels* levels, byte3 p) {
@@ -48,42 +52,38 @@ byte zox_tst_water_flow_ready(ecs* world) {
     }
     const byte depth = zox_getv(terrain, NodeDepth);
     const int length = octree_size(depth);
-    zox_tst_progress(zox_tst_flow_stage * 100 + (int) (zox_current_time - zox_tst_flow_time));
+    zox_tst_progress(zox_tst_flow_stage * 100);
     if (zox_tst_flow_stage == 0) {
         zox_tst_flow_chunk = zox_tst_streamed_air_chunk(world);
         if (!zox_tst_flow_chunk) {
             return 0;
         }
+        zox_set_enabled(camera_render3_system, 0);
+        zox_set_enabled(camera_render_ui_system, 0);
         const entity bricks = zox_get_child_by_id(world, zox_tst_world_realm, zox_id(BlockBricks));
         VoxelNodeQueue* queue = zox_getm(zox_tst_flow_chunk, VoxelNodeQueue);
         for (int x = 1; x <= 13; x++) for (int z = 1; z <= 13; z++) {
             a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = zox_getv(bricks, BlockIndex), .position = (byte3) { x, 3, z } });
         }
         zox_tst_flow_stage = 1;
-        zox_tst_flow_time = zox_current_time;
         return 0;
     }
     if (zox_tst_flow_stage == 1) {
         zox_tst_waiting = "the floor, then the water dropped on it";
-        if (zox_current_time - zox_tst_flow_time < 1) {
+        if (!zox_tst_flow_edited(world)) {
             return 0;
         }
         const entity water = zox_get_child_by_id(world, zox_tst_world_realm, zox_id(BlockWater));
         VoxelNodeQueue* queue = zox_getm(zox_tst_flow_chunk, VoxelNodeQueue);
         a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = zox_getv(water, BlockIndex), .position = (byte3) { 7, 6, 7 } });
         zox_tst_flow_stage = 2;
-        zox_tst_flow_time = zox_current_time;
         return 0;
     }
     WaterLevels levels;
     water_levels_get(world, zox_tst_world_realm, &levels);
     if (zox_tst_flow_stage == 2) {
-        // till it's spread as it should and meshed (a fixed 5s read ci's mesh before it was rebuilt: no levels drawn),
-        //  20s at most, then its checks say what's wrong
+        // till it's spread as it should and its mesh rebuilt
         zox_tst_waiting = "the water to fall and spread, then its mesh";
-        if (zox_current_time - zox_tst_flow_time < 1) {
-            return 0;
-        }
         zox_tst_flow_wrong = zox_tst_flow_outside = zox_tst_flow_above = 0;
         for (int x = 1; x <= 13; x++) for (int z = 1; z <= 13; z++) {
             const int d = abs(x - 7) + abs(z - 7);
@@ -103,7 +103,7 @@ byte zox_tst_water_flow_ready(ecs* world) {
             }
         }
         const byte spread = !zox_tst_flow_wrong && !zox_tst_flow_outside && !zox_tst_flow_above;
-        if ((!spread || !zox_tst_flow_meshed(world)) && zox_current_time - zox_tst_flow_time < 20) {
+        if (!spread || !zox_tst_flow_meshed(world)) {
             return 0;
         }
         // the water's mesh: its tops at their levels
@@ -129,21 +129,19 @@ byte zox_tst_water_flow_ready(ecs* world) {
         VoxelNodeQueue* queue = zox_getm(zox_tst_flow_chunk, VoxelNodeQueue);
         a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = 0, .position = (byte3) { 7, 3, 9 } });
         zox_tst_flow_stage = 3;
-        zox_tst_flow_time = zox_current_time;
         return 0;
     }
     if (zox_tst_flow_stage == 3) {
-        // till it's in the hole and down to the bottom, 20s at most (not a fixed 3s)
+        // till it's in the hole and down to the bottom
         zox_tst_waiting = "the water to fall down the hole";
         zox_tst_flow_hole = zox_tst_flow_level(world, &levels, (byte3) { 7, 3, 9 }) > 0;
         zox_tst_flow_under = zox_tst_flow_level(world, &levels, (byte3) { 7, 2, 9 }) > 0 && zox_tst_flow_level(world, &levels, (byte3) { 7, 0, 9 }) > 0;
-        if ((!zox_tst_flow_hole || !zox_tst_flow_under) && zox_current_time - zox_tst_flow_time < 20) {
+        if (!zox_tst_flow_hole || !zox_tst_flow_under) {
             return 0;
         }
         // the source taken out: it all drains
         a_VoxelNodeQueue(zox_getm(zox_tst_flow_chunk, VoxelNodeQueue), (VoxelNodeUpdate) { .value = 0, .position = (byte3) { 7, 6, 7 } });
         zox_tst_flow_stage = 4;
-        zox_tst_flow_time = zox_current_time;
         return 0;
     }
     zox_tst_waiting = "the water to drain away";
@@ -151,7 +149,7 @@ byte zox_tst_water_flow_ready(ecs* world) {
     for (int x = 0; x < length; x++) for (int y = 0; y < length; y++) for (int z = 0; z < length; z++) {
         zox_tst_flow_left += zox_tst_flow_level(world, &levels, (byte3) { x, y, z }) > 0;
     }
-    return !zox_tst_flow_left || zox_current_time - zox_tst_flow_time > 12;
+    return !zox_tst_flow_left;
 }
 
 void zox_tst_water_flow_check(ecs* world) {

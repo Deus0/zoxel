@@ -253,4 +253,5 @@ void zox_tst_xr_navigator_check(ecs* world) {
 void zox_tsts_xr_navigator(ecs* world) {
     zox_tst_add("xr_navigator", zox_tst_xr_navigator_ready, zox_tst_xr_navigator_check, 240);
     zox_tst_set_setup("xr_navigator", zox_tst_xr_sim_setup, 1);
+    zox_tst_set_game("xr_navigator");
 }

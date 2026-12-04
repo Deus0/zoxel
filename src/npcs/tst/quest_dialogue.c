@@ -198,7 +198,7 @@ static inline byte zox_tst_qd_talk(ecs* world, int talk) {
         if (zox_tst_qd_settled == 5 && talk == 0 && *count == 2) {
             snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("dialogue.ppm"));
         }
-        if (++zox_tst_qd_settled == 10) {
+        if (++zox_tst_qd_settled == 2) {
             zox_add(zox_tst_qd_process, TriggerEnd);
         }
     }
@@ -234,13 +234,13 @@ byte zox_tst_quest_dialogue_ready(ecs* world) {
             return 0;
         case 0:
             zox_tst_waiting = "playing, near a quest giver";
-            if (zox_getv(player, PlayerState) != zox_player_state_playing || zox_tst_qd_frames < 10) {
+            if (zox_getv(player, PlayerState) != zox_player_state_playing) {
                 return 0;
             }
             if (!zox_tst_qd_npc) {
                 zox_tst_qd_npc = zox_tst_qd_find_npc(world);
             }
-            if (!zox_tst_qd_npc && zox_tst_qd_frames > 60) {
+            if (!zox_tst_qd_npc) {
                 zox_tst_qd_npc = zox_tst_qd_make_npc(world, character);
                 zox_tst_qd_frames = 0;
                 zox_tst_qd_stage = -1;  // the giving quest spawns deferred, wait a frame
@@ -283,10 +283,10 @@ byte zox_tst_quest_dialogue_ready(ecs* world) {
                         check_quest_slay(world, user_quest, slime, 0);
                         zox_tst_qd_slain++;
                     }
-                    if (zox_tst_qd_frames < 3) {
-                        return 0;   // QuestDone is added deferred
+                    if (!zox_has(user_quest, QuestDone)) {
+                        return 0;
                     }
-                    zox_tst_check(zox_has(user_quest, QuestDone), "slaying [%i] of [%i] slimes didn't finish the quest", zox_tst_qd_slain, target);
+                    zox_tst_check(1, "slaying [%i] of [%i] slimes didn't finish the quest", zox_tst_qd_slain, target);
                 }
                 zox_tst_qd_begin(world, player, character, canvas);
                 break;

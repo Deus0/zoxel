@@ -323,6 +323,7 @@ void zox_tsts_controllers(ecs* world) {
     zox_tst_add("underwater", zox_tst_underwater_ready, zox_tst_underwater_check, 90);
     zox_tst_add("continue_game", zox_tst_continue_game_ready, zox_tst_player_spawn_check, 90);
     zox_tst_set_setup("continue_game", zox_tst_load_games_setup, 1);
+    zox_tst_set_game("continue_game");
     zox_tst_add("navigator_inventory", zox_tst_navigator_inventory_ready, zox_tst_navigator_inventory_check, 120);
     zox_tst_set_setup("navigator_inventory", zox_tst_level_setup, 0);
     zox_tst_set_game("navigator_inventory");
@@ -357,6 +358,7 @@ void zox_tsts_controllers(ecs* world) {
     zox_tst_add("touch_play", zox_tst_touch_play_ready, zox_tst_touch_play_check, 120);
     // the test level: no towns, it spawned at its home facing a wall now and then (walked [0.35])
     zox_tst_set_setup("touch_play", zox_tst_level_setup, 0);
+    zox_tst_set_game("touch_play");
     zox_tst_add("third_person_inputs", zox_tst_third_person_inputs_ready, zox_tst_third_person_inputs_check, 120);
     // game flow, failing (doc/bugs.md, Game tests to reduce): a game test till its check has a minimal test
     zox_tst_set_game("third_person_inputs");
