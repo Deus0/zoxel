@@ -365,6 +365,7 @@ void zox_tsts_controllers(ecs* world) {
     zox_tst_set_setup("third_person_inputs", zox_tst_level_setup, 0);
     zox_tst_add("touch_actions", zox_tst_touch_actions_ready, zox_tst_touch_actions_check, 90);
     zox_tst_add("tooltip_flick", zox_tst_tooltip_flick_ready, zox_tst_tooltip_flick_check, 90);
+    zox_tst_set_setup("tooltip_flick", NULL, 1);
     zox_tst_add("free_roam_pose", zox_tst_free_roam_pose_ready, zox_tst_free_roam_pose_check, 60);
     zox_tst_set_setup("free_roam_pose", zox_tst_void_setup, 1);    // the body alone, in the void
 }

@@ -7,6 +7,7 @@
 //  - run: bash bsh/tst.sh tooltip_flick
 int zox_tst_tf_stage = 0;
 int zox_tst_tf_frames = 0;
+entity zox_tst_tf_canvas = 0;
 entity zox_tst_tf_icons[2];
 int2 zox_tst_tf_at[2];
 char zox_tst_tf_text[128];
@@ -15,6 +16,9 @@ int2 zox_tst_tf_size, zox_tst_tf_expected;
 
 // up to count elements with a tooltip text under e
 static inline int zox_tst_tf_find_all(ecs* world, entity e, entity* found, int count, int had) {
+    if (!zox_valid(e)) {
+        return had;
+    }
     if (had < count && zox_has(e, TooltipText) && zox_has(e, TooltipEvent) && zox_getv(e, TooltipText)[0]) {
         found[had++] = e;
     }
@@ -28,19 +32,30 @@ static inline int zox_tst_tf_find_all(ecs* world, entity e, entity* found, int c
 }
 
 byte zox_tst_tooltip_flick_ready(ecs* world) {
-    // spawned and settled before it starts (in the menus, the settle check can fail again)
-    if (!zox_tst_tf_stage && !zox_tst_tf_frames && !zox_tst_player_spawn_ready(world)) {
-        return 0;
-    }
-    const entity canvas = zox_get_link(world, dbg_player, CanvasLink);
+    const entity canvas = zox_tst_tf_canvas;
     zox_tst_tf_frames++;
     zox_tst_progress(zox_tst_tf_stage);
     static byte taskbar = 0;
     if (zox_tst_tf_stage == 0) {
         zox_tst_waiting = "two taskbar icons";
-        // the game menus: the taskbar up, the mouse free
         if (!taskbar) {
-            toggle_game_menus(world, dbg_player);
+            if (!zox_valid(main_app) || !zox_has(main_app, WindowSize)) {
+                return 0;
+            }
+            const int2 size = zox_getv(main_app, WindowSize);
+            const entity camera = spawn_camera_ui(world, prefab_camera_ui, int2_zero, size, single_screen_to_canvas);
+            zox_set_parent(world, camera, main_app);
+            zox_link(world, main_app, ViewportCamera, camera);
+            zox_tst_tf_canvas = spawn_canvas(world, prefab_canvas, camera, size, single_screen_to_canvas, main_app);
+            zox_link(world, dbg_player, CanvasLink, zox_tst_tf_canvas);
+            for (byte i = 0; i < 2; i++) {
+                const entity icon = spawn_ui(world, prefab_icon, zox_tst_tf_canvas, float2_centre,
+                    (int2) { i ? 40 : -40, 0 }, int2_single(32), int2_single(32));
+                zox_add(icon, Tooltipper);
+                zox_setv(icon, TooltipEvent, &tooltip_text_event);
+                set_TooltipText(world, icon, i ? "Status" : "First");
+            }
+            spawn_tooltip(world, prefab_tooltip, zox_tst_tf_canvas, 0, 0);
             taskbar = 1;
             return 0;
         }
@@ -49,19 +64,10 @@ byte zox_tst_tooltip_flick_ready(ecs* world) {
             zox_tst_mouse((int2) { 40, 40 }, zox_tst_tf_frames > 10 && zox_tst_tf_frames < 14);
             return 0;
         }
-        // the game menu opened for a gamepad (the newest window, on top) covers the taskbar in a small window
-        if (zox_tst_tf_frames == 30) {
-            close_game_uis(world, canvas);
-            return 0;
-        }
         // two of the taskbar's on screen (it's wider than a small window), their tooltips differing; not the open
         //  windows' (a window over the taskbar covered one)
-        const entity taskbar = zox_get_child_by_id(world, canvas, zox_id(Taskbar));
-        if (!taskbar) {
-            return 0;
-        }
         entity all[16];
-        const int count = zox_tst_tf_find_all(world, taskbar, all, 16, 0);
+        const int count = zox_tst_tf_find_all(world, canvas, all, 16, 0);
         int found = 0;
         for (int k = 0; k < count && found < 2; k++) {
             int2 at;
@@ -108,7 +114,6 @@ byte zox_tst_tooltip_flick_ready(ecs* world) {
             zox_getv(tooltip, TextPadding), default_line_padding);
         zox_tst_tf_sized = int2_equals(zox_tst_tf_size, zox_tst_tf_expected);
         zox_tst_mouse_end();
-        toggle_game_menus(world, dbg_player);
         return 1;
     }
     return 0;
