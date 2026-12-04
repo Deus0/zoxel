@@ -26,7 +26,7 @@ void free_camera_move_system(iter* it) {
             if (zox_has(e2, Disabled)) {
                 continue;
             }
-            if (zox_has(e2, Keyboard)) {
+            if (zox_has(e2, Keyboard) && !player_terminal_open(world, e)) {
                 const Keyboard *keyboard = zox_get(e2, Keyboard);
                 if (keyboard->a.is_pressed) movement.x += -1;
                 if (keyboard->d.is_pressed) movement.x += 1;

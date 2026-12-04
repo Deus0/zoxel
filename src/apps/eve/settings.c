@@ -7,6 +7,7 @@ void zox_settings_apps(iter* it) {
     zox_sys_world();
     for (int i = 0; i < it->count; i++) {
         zox_sys_e();
+        spawn_toggle_setting_arg(world, e);
         setting_tags(world, spawn_setting_byte(world, e, "Fullscreen", fullscreen), zox_id(SettingTabVideo), zox_id(SettingFullscreen));
         setting_tags(world, spawn_setting_byte(world, e, "VSync", vsync), zox_id(SettingTabVideo), zox_id(SettingVsync));
     }

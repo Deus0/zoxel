@@ -3,6 +3,8 @@ zox_tag(TextLabel);
 zox_tag(TextResizer);
 zox_tag(TextRenderEnabler);
 zox_tag(TextInput);
+zox_tag(TextInputSubmit);
+zox_tag(TextInputSubmitted);
 zoxc_byte(TextAlignment);
 zoxc_byte(TextResolution);
 zoxc_byte2(TextPadding);
@@ -33,6 +35,8 @@ void zox_components_texts(ecs *world) {
     zoxd_tag(TextResizer);
     zoxd_tag(TextRenderEnabler);
     zoxd_tag(TextInput);
+    zoxd_nf_tag(TextInputSubmit);
+    zoxd_tag_event(TextInputSubmitted);
     zoxd_byte(TextAlignment);
     zoxd_byte(TextResolution);
     zoxd_byte2(TextPadding);

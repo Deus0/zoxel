@@ -53,7 +53,7 @@ void player_pause_system(iter* it) {
                     }
                 }
             }
-            if (zox_has(e2, Keyboard)) {
+            if (zox_has(e2, Keyboard) && !player_terminal_open(world, e)) {
                 const Keyboard* keyboard = zox_get(e2, Keyboard);
                 if (keyboard->escape.pressed_this_frame ||
                     keyboard->enter.pressed_this_frame) {

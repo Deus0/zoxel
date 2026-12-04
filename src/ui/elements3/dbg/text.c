@@ -10,13 +10,13 @@ void zox_dbg_spawn_label3(ecs *world, ClickEventData data) {
     color font_fill = color_red;
     color font_outline = color_cyan;
     fill.a = 55;
-    if (dbg_text3) {
+    if (zox_valid(dbg_text3)) {
         zox_log("+ Deleting [dbg_text3]");
         zox_delete(dbg_text3);
         dbg_text3 = 0;
         return;
     }
-    entity camera = zox_get_link(world, dbg_player, CameraLink);
+    entity camera = zox_get_link(world, data.clicker, CameraLink);
     if (!zox_valid(camera)) {
         return;
     }
@@ -40,5 +40,6 @@ void zox_dbg_spawn_label3(ecs *world, ClickEventData data) {
     zox_setv(e2.x, Position3D, spawn_position);
     zox_setv(e2.x, Rotation3D, rotation);
     zox_setv(e2.x, Scale1, canvas_scale);
+    zox_setv(e2.x, DestroyInTime, 15);
     dbg_text3 = e2.x;
 }

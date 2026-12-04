@@ -26,7 +26,7 @@ void spawn_prefabs_game_ui(ecs *world) {
     ui_window3_tooltip_prefab = prefab_tooltip;
     prefab_menu_terminal = spawn_prefab_menu_terminal(
         world,
-        prefab_label2t);
+        prefab_element_frame);
     prefab_crosshair = spawn_prefab_crosshair(
         world,
         prefab_element_frame);

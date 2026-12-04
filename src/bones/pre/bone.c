@@ -1,4 +1,3 @@
-extern void add_debug_cube(ecs*, entity, float3);
 const float3 initial_bone_size = { 0.03f, 0.03f, 0.03f };
 
 entity spawn_prefab_bone(ecs *world) {

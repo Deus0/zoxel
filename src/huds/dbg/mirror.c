@@ -100,7 +100,7 @@ void zox_tst_render_texture_character2(
     ecs *world,
     ClickEventData data)
 {
-    entity player = dbg_player;
+    entity player = zox_valid(data.clicker) ? data.clicker : dbg_player;
     zox_tst_render_texture_character(
         world,
         player);

@@ -1,3 +1,11 @@
+#ifdef zox_debug
+extern void toggle_visual_tests(ecs* world, entity player);
+
+static void editor_menu_tests(ecs* world, ClickEventData event) {
+    toggle_visual_tests(world, event.clicker);
+}
+#endif
+
 // The Window items are in the same order as these debug shortcuts.
 static const int32_t editor_window_keys[] = {
     zox_key_y, zox_key_u, zox_key_n, zox_key_x, zox_key_z
@@ -111,6 +119,10 @@ static void spawn_editor_menubar(ecs* world, entity canvas) {
         const entity item = spawn_menu_item(world, window, windows[i], (ClickEvent) { editor_menu_toggle });
         item_list_set_checked(world, item, 0);
     }
+
+#ifdef zox_debug
+    spawn_menu_item(world, window, "Tests", (ClickEvent) { editor_menu_tests });
+#endif
 
     const entity realm = spawn_menubar_menu(world, bar, "Realm");
     zox_setv(realm, ClickEvent, editor_realm_menu_click);

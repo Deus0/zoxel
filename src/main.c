@@ -1,6 +1,7 @@
 #include "defines.c"
 #include "includes.c"
 #include "_/_.c"
+#define zox_core_implementation_visible
 #include "modules.c"
 
 // Why is this here?
@@ -18,10 +19,12 @@
  * Initialize Rendering
 */
 int main(int argc, char* argv[]) {
+    byte launch_help = 0;
     // tests: every line out as it's logged, a crash while booting lost what was still buffered (only stderr was left)
     //  - windows' c runtime takes _IOLBF as full buffering, so unbuffered there
     for (int i = 1; i < argc; i++) {
         // first, so the boot's details log too (zox_logv)
+        launch_help |= !strcmp(argv[i], "--help") || !strcmp(argv[i], "-h");
         if (!strcmp(argv[i], "--verbose")) {
             is_verbose = 1;
         }
@@ -46,6 +49,11 @@ int main(int argc, char* argv[]) {
     if (!world) {
         zox_loge("[zox_ecs] failed");
         return EXIT_FAILURE;
+    }
+    if (launch_help) {
+        zox_add_module(core);
+        run_launch_help(world, argv[0]);
+        return EXIT_SUCCESS;
     }
     zox_logv("Initializing Zox Engine");
     zox_add_module(zox);

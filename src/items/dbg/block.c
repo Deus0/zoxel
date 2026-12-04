@@ -11,7 +11,7 @@ void zox_tst_spawn_item_block(
         zox_tst_item_block = 0;
         return;
     }
-    entity player = dbg_player;
+    entity player = zox_valid(data.clicker) ? data.clicker : dbg_player;
     entity character = zox_get_link(world, player, CharacterLink);
     entity camera = zox_get_link(world, player, CameraLink);
     if (!zox_valid(character)) {

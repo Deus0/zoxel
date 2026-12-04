@@ -2,7 +2,7 @@ void zox_tst_player_character_death(
     ecs *world,
     ClickEventData data)
 {
-    entity player = dbg_player;
+    entity player = zox_valid(data.clicker) ? data.clicker : dbg_player;
     entity character = zox_get_link(world, player, CharacterLink);
     if (!zox_valid(character)) {
         zox_log("No player character to kill.");

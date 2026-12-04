@@ -1,4 +1,5 @@
-typedef unsigned char byte;
+#include "component_types.c"
+
 typedef unsigned short ushort;
 typedef unsigned int uint;
 typedef uint64_t ulong;         // 64 bits everywhere (unsigned long is 32 on windows: gl fences cut, ulong components
@@ -88,29 +89,14 @@ typedef struct {
     unsigned int x, y, z;
 } uint3;
 
-typedef struct {
-    float x, y;
-} float2;
 
-typedef struct {
-    float x, y, z;
-} float3;
 
-typedef struct {
-    float x, y, z, w;
-} float4;
 
-typedef struct {
-    float x, y, z, w, u, v;
-} float6;
 
 typedef struct {
     float3 x, y, z;
 } float3x3;
 
-typedef struct {
-    float4 x, y, z, w;
-} float4x4;
 
 typedef struct {
     double x, y;

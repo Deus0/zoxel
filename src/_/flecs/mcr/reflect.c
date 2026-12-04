@@ -2,44 +2,6 @@
 
 extern char* convert_zext_to_text(const byte*, byte);
 
-#define zoxd_reflect_1(T, Type) \
-    ecs_struct(world, { \
-        .entity = zox_id(T), \
-        .members = { \
-            { .name = "value", .type = zox_id(Type) } \
-        } \
-    })
-
-#define zoxd_reflect_2(T, Type) \
-    ecs_struct(world, { \
-        .entity = zox_id(T), \
-        .members = { \
-            { .name = "x", .type = zox_id(Type) }, \
-            { .name = "y", .type = zox_id(Type) } \
-        } \
-    })
-
-#define zoxd_reflect_3(T, Type) \
-    ecs_struct(world, { \
-        .entity = zox_id(T), \
-        .members = { \
-            { .name = "x", .type = zox_id(Type) }, \
-            { .name = "y", .type = zox_id(Type) }, \
-            { .name = "z", .type = zox_id(Type) } \
-        } \
-    })
-
-#define zoxd_reflect_4(T, Type) \
-    ecs_struct(world, { \
-        .entity = zox_id(T), \
-        .members = { \
-            { .name = "x", .type = zox_id(Type) }, \
-            { .name = "y", .type = zox_id(Type) }, \
-            { .name = "z", .type = zox_id(Type) }, \
-            { .name = "w", .type = zox_id(Type) } \
-        } \
-    })
-
 static int zox_text_serialize(
     const ecs_serializer_t* serializer,
     const void* ptr
@@ -68,9 +30,5 @@ static int zox_text_serialize(
 
 
 #else
-    #define zoxd_reflect_1(T, Type)
-    #define zoxd_reflect_2(T, Type)
-    #define zoxd_reflect_3(T, Type)
-    #define zoxd_reflect_4(T, Type)
     #define zoxd_text_reflect(T)
 #endif

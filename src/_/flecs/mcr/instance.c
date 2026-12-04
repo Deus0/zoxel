@@ -1,4 +1,4 @@
-#define zox_instance(prefab) entity e = ecs_new_w_pair(world, EcsIsA, prefab);
+#include "entity_interface.c"
 
 // #define zox_ins(prefab) ecs_new_w_pair(world, EcsIsA, prefab)
 

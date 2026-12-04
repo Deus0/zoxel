@@ -1,3 +1,4 @@
+#include "phase_interface.c"
 entity zox_phase(ecs* world, const char* name) {
     entity e = ecs_entity(world, { .name = name });
     ecs_add_id(world, e, EcsPhase);
@@ -123,7 +124,6 @@ void initialize_zox_phases(ecs* world) {
 // States
 #define zoxp_state zoxp_pre_physics
 #define zoxp_post_update zoxp_physics
-#define zoxp_update zoxp_pre_physics
 #define zoxp_initialize zoxp_state
 #define zoxp_reset zoxp_pre_end
 // Creation
@@ -133,7 +133,6 @@ void initialize_zox_phases(ecs* world) {
 // Push rendering to SDL Window
 #define zoxp_render_end zoxp_end
 // NOTE: Remove (Components) before spawn so it lasts a frame
-#define zoxp_remove zoxp_reset // zoxp_begin
 // Inputs
 #define zoxp_inputs_extract zoxp_spawn
 #define zoxp_inputs_reset zoxp_reset

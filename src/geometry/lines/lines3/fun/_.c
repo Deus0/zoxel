@@ -2,7 +2,6 @@
 #include "frustrum.c"
 #include "terrain_grid.c"
 #include "line.c"
-#include "debug.c"
 #include "cube.c"
 
 // NOTE: Shorthand for lines

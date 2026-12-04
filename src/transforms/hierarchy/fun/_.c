@@ -1,4 +1,4 @@
-static inline entity get_child_at_index(
+entity get_child_at_index(
     ecs* world,
     entity* children,
     uint length,

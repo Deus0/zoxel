@@ -1,4 +1,4 @@
-static inline void zox_log_prefix(
+void zox_log_prefix(
     const char* color,
     const char* prefix,
     const char* format,

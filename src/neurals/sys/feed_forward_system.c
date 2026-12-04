@@ -9,10 +9,10 @@ void link_feed_forward_system(iter* it) {
     */
     init_delta_time()
     zox_field_world()
-    zox_field_in(ConnectionData, connectionDatas, 1)
-    zox_field_out(Weight, weights, 3)
-    zox_field_out(Signal, signals, 4)
-    zox_field_out(Transfer, transfers, 5)
+    zox_field_in(ConnectionData, connectionDatas, 0)
+    zox_field_in(Weight, weights, 1)
+    zox_field_out(Signal, signals, 2)
+    zox_field_out(Transfer, transfers, 3)
     for (int i = 0; i < it->count; i++) {
         zox_field_o(Signal, signals, signal)
         if (signal->value == 0) continue; // only progress if signal is enabled
@@ -22,7 +22,7 @@ void link_feed_forward_system(iter* it) {
         if (transfer->value < 1.0f) continue;
         transfer->value = 0;
         byte reached_end = 0;
-        zox_field_o(Weight, weights, weight);
+        zox_field_i(Weight, weights, weight);
         const entity neuron_b = connectionData->value.y;
         if (neuron_b) {
             // const float weighted_signal = sigmoid((signal->value + 0.1f) * weight->value);

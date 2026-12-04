@@ -1,7 +1,4 @@
-// Prints the command line flags and exits, for -h / --help
-//  - keep in sync with doc/commands.md, which has the details and the source of each flag
-//  - printf, as release builds strip zox_log
-//  - runs before the window is made (terminal hooks run before initialize_sdl), so it exits directly
+// Launch help runs with the core modules loaded and writes to stdout in release builds.
 void print_help_menu(const char* arg0) {
     printf(
         "\n"
@@ -75,12 +72,55 @@ void print_help_menu(const char* arg0) {
     fflush(stdout);
 }
 
-void process_arguments_help(ecs *world, char* args[], int count) {
-    (void) world;
-    for (int i = 1; i < count; i++) {
-        if (strcmp(args[i], "-h") == 0 || strcmp(args[i], "--help") == 0) {
-            print_help_menu(args[0]);
-            exit(EXIT_SUCCESS);
+static entity spawn_help_arg(ecs* world, entity manager) {
+    const entity arg = spawn_arg(world, manager, "help");
+    zox_add(arg, ArgHelp);
+    set_ArgUsage(world, arg, "/help");
+    return arg;
+}
+
+static void arg_help_event(iter* it) {
+    zox_sys_world();
+    for (int i = 0; i < it->count; i++) {
+        const entity request = it->entities[i];
+        const entity arg = zox_get_link(world, request, ArgLink);
+        if (!arg || !zox_has(arg, ArgHelp)) {
+            continue;
         }
+        if (!zox_get_link(world, request, ArgReplyLink)) {
+            print_help_menu(zox_get(request, ArgText)->value);
+            continue;
+        }
+        char help[sizeof(((ArgResult*) 0)->value)] = "";
+        size_t used = 0;
+        iter children = zox_children(world, zox_get_parent(world, arg));
+        while (zox_children_next(children)) {
+            for (int j = 0; j < children.count; j++) {
+                const entity command = children.entities[j];
+                if (!zox_has(command, Arg)) {
+                    continue;
+                }
+                const ArgUsage* usage = zox_get(command, ArgUsage);
+                const ZoxName* name = zox_get(command, ZoxName);
+                if (!usage && !name) {
+                    continue;
+                }
+                const int length = snprintf(help + used, sizeof(help) - used, "%s%s%s",
+                    used ? "\n" : "", usage ? "" : "/", usage ? usage->value : name->value);
+                if (length < 0 || (size_t) length >= sizeof(help) - used) {
+                    help[used] = 0;
+                    zox_children_end(children);
+                    finish_arg(world, request, help);
+                    return;
+                }
+                used += length;
+            }
+        }
+        finish_arg(world, request, help);
     }
+}
+
+static void run_launch_help(ecs* world, const char* executable) {
+    const entity manager = zox_new();
+    invoke_arg(world, spawn_help_arg(world, manager), 0, executable);
 }

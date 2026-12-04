@@ -31,6 +31,7 @@ typedef struct {
     int64_t sets;
     int64_t observers;      // observer invocations (flecs' own too)
     int64_t tables;         // tables created
+    int64_t merges;         // deferred-stage merge calls
     double rematch;         // cached queries matched again to new tables
 } ZoxWorldTimes;
 
@@ -38,7 +39,7 @@ ZoxWorldTimes zox_world_times(ecs* world) {
     const ecs_world_info_t* info = ecs_get_world_info(world);
     return (ZoxWorldTimes) { info->frame_time_total, info->merge_time_total, info->emit_time_total,
         info->cmd.add_count, info->cmd.remove_count, info->cmd.delete_count, info->cmd.set_count + info->cmd.ensure_count,
-        info->observers_ran_total, info->table_create_total, info->rematch_time_total };
+        info->observers_ran_total, info->table_create_total, info->merge_count_total, info->rematch_time_total };
 }
 
 // threads running multi threaded systems
@@ -350,6 +351,9 @@ void zox_count_ids_totals(ecs* world, char* out, int size, int top) {
 
 // flecs times each system (on in flecs_profiler builds, profiling tests turn it on)
 void zox_measure_system_times(ecs* world) {
+    if (getenv("ZOX_PROFILE_TABLES")) {
+        ecs_log_set_level(2);
+    }
     ecs_measure_system_time(world, 1);
     ecs_measure_frame_time(world, 1);
     zox_time_observers = 1;

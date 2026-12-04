@@ -36,11 +36,24 @@ void cube_line_render_system(iter* it) {
             b = float3_scale(b, shrink);
         }
         float3 p = position->value;
+        float4 q = rotation->value;
+        color tint = fill->value;
+        if (zox_has(e, BoundsDebugger)) {
+            const entity parent = zox_get_parent(world, e);
+            if (!zox_valid(parent) || !zox_has(parent, Position3D)) {
+                continue;
+            }
+            p = zox_getv(parent, Position3D);
+            q = zox_has(parent, Rotation3D) ? zox_getv(parent, Rotation3D) : quaternion_identity;
+            tint = bounds_debug_color(world, parent, dmode->value, tint);
+        }
         if (zox_has(e, DebugCubeCorner)) {
-            p = float3_add(p, (bounds->value));
+            const float3 offset = zox_has(e, BoundsDebugger)
+                ? float4_rotate_float3(q, bounds->value) : bounds->value;
+            p = float3_add(p, offset);
         }
         zox_gpu_line_thickness(thickness->value * get_viewport_scale());
-        zox_gpu_color(line3D->color, fill->value);
+        zox_gpu_color(line3D->color, tint);
         byte depth_test_disabled =
             zox_has(e, DisableDepthTest) ?
                 1 :
@@ -48,7 +61,7 @@ void cube_line_render_system(iter* it) {
         if (depth_test_disabled) {
             zox_gpu_disable_depth_test();
         }
-        if (fill->value.a != 255) {
+        if (tint.a != 255) {
             zox_gpu_enable_blend();
         }
         if (dmode->value == zox_cubeline_debug_transforms) {
@@ -56,19 +69,19 @@ void cube_line_render_system(iter* it) {
             // zox_gpu_line(p, (float3) { p.x, p.y + cube_lines_length, p.z });
             // set_line3D_color(lines_color);
             float3 up_vector = (float3) { 0, cube_lines_length, 0 };
-            float4_rotate_float3_p(rotation->value, &up_vector);
+            float4_rotate_float3_p(q, &up_vector);
             float3_add_float3_p(&up_vector, p);
             zox_gpu_line(line3D->position, p, up_vector);
             // forward axis
             // set_line3D_color(lines_color);
             float3 forward_vector = (float3) { 0, 0, cube_lines_length };
-            float4_rotate_float3_p(rotation->value, &forward_vector);
+            float4_rotate_float3_p(q, &forward_vector);
             float3_add_float3_p(&forward_vector, p);
             zox_gpu_line(line3D->position, p, forward_vector);
             // right axis
             // set_line3D_color(lines_color);
             float3 right_vector = (float3) { cube_lines_length, 0, 0 };
-            float4_rotate_float3_p(rotation->value, &right_vector);
+            float4_rotate_float3_p(q, &right_vector);
             float3_add_float3_p(&right_vector, p);
             zox_gpu_line(line3D->position, p, right_vector);
         } else {
@@ -81,14 +94,14 @@ void cube_line_render_system(iter* it) {
             float3 bottom_left = (float3) { - b.x, - b.y, b.z };
             float3 bottom_right2 = (float3) { b.x, - b.y, - b.z };
             float3 bottom_left2 = (float3) { - b.x, - b.y, - b.z };
-            float4_rotate_float3_p(rotation->value, &top_right);
-            float4_rotate_float3_p(rotation->value, &top_left);
-            float4_rotate_float3_p(rotation->value, &top_right2);
-            float4_rotate_float3_p(rotation->value, &top_left2);
-            float4_rotate_float3_p(rotation->value, &bottom_right);
-            float4_rotate_float3_p(rotation->value, &bottom_left);
-            float4_rotate_float3_p(rotation->value, &bottom_right2);
-            float4_rotate_float3_p(rotation->value, &bottom_left2);
+            float4_rotate_float3_p(q, &top_right);
+            float4_rotate_float3_p(q, &top_left);
+            float4_rotate_float3_p(q, &top_right2);
+            float4_rotate_float3_p(q, &top_left2);
+            float4_rotate_float3_p(q, &bottom_right);
+            float4_rotate_float3_p(q, &bottom_left);
+            float4_rotate_float3_p(q, &bottom_right2);
+            float4_rotate_float3_p(q, &bottom_left2);
             /*float depth_bias = zox_has(e, CubeLineExtrude) ?
                 zox_getv(e, CubeLineExtrude) :
                 0;*/
@@ -152,7 +165,7 @@ void cube_line_render_system(iter* it) {
                 zox_gpu_polyoffset(0, 0);
             }*/
         }
-        if (fill->value.a != 255) {
+        if (tint.a != 255) {
             zox_gpu_disable_blend();
         }
         if (depth_test_disabled) {

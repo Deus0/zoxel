@@ -10,7 +10,7 @@ void zox_systems_neurals(ecs* world) {
         link_feed_forward_system,
         zoxp_update,
         [in] ConnectionData,
-        [out] Weight,
+        [in] Weight,
         [out] Signal,
         [out] Transfer,
         [none] Connection

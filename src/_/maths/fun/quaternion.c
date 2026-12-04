@@ -1,4 +1,4 @@
-#define quaternion_identity (float4) { 0, 0, 0, 1 }
+#include "../dat/angles.c"
 #define quaternion_flipped_y (float4) { 0, 0, 0, 1 }
 const float significant_digits_check = 100000.0f;
 #define quaternion_pi_2 1.5707f

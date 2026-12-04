@@ -15,7 +15,7 @@ void zox_tst_spawn_character3_npc(
         zox_tst_character3_npc = 0;
         return;
     }
-    entity player = dbg_player;
+    entity player = zox_valid(data.clicker) ? data.clicker : dbg_player;
     entity character = zox_get_link(world, player, CharacterLink);
     if (!zox_valid(character)) {
         zox_logw("No Player Character.");

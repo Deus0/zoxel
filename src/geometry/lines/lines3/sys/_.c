@@ -1,7 +1,7 @@
 #include "lines.c"
 #include "quads.c"
-#include "cubes.c"
 #include "render_depths.c"
+#include "cubes.c"
 
 void zox_systems_lines3(ecs* world) {
     zox_render3_system(2,

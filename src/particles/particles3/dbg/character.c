@@ -11,7 +11,7 @@ void tst_spawn_character3_particles(
         zox_tst_character3_particles = 0;
         return;
     }
-    entity player = dbg_player;
+    entity player = zox_valid(data.clicker) ? data.clicker : dbg_player;
     if (!zox_valid(player)) {
         return;
     }

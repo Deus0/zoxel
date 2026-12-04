@@ -10,6 +10,7 @@
 #include "pre/_.c"
 #include "timing/_.c"
 #include "sys/_.c"
+#include "args/_.c"
 #include "settings/_.c"
 #include "events/_.c"
 #include "tst/_.c"
@@ -25,6 +26,7 @@ void import_core(ecs* world) {
 #endif
     add_hook_spawn_prefabs(zox_prefabs_core);
     zox_add_module(timing);
+    zox_add_module(args);
     zox_add_module(settings);
     zox_add_module(events);
 }

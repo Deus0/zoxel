@@ -7,6 +7,9 @@ void qol_shortcuts_system(iter* it) {
     for (int i = 0; i < it->count; i++) {
         zox_sys_e();
         entity devices[zox_children_capacity];
+        if (player_terminal_open(world, e)) {
+            continue;
+        }
         uint length = zox_get_children_by_id(world, e, devices, zox_children_capacity, zox_id(Keyboard));
         for (uint j = 0; j < length; j++) {
             entity e2 = devices[j];

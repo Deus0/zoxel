@@ -1,3 +1,9 @@
+static inline float stat_regen_modified(float regen, byte sleeping, byte in_combat) {
+    if (sleeping) regen *= sleep_regen_mul;
+    if (in_combat) regen *= combat_regen_mul;
+    return regen;
+}
+
 // Regen stats add their value (per second) to their linked StatState
 void stat_regen_system(iter* it) {
     zox_sys_on_begin();
@@ -57,17 +63,10 @@ void stat_regen_system(iter* it) {
         if (regen <= 0) {
             continue;
         }
-        if (zox_has_id(user, Sleeping)) {
-            regen *= sleep_regen_mul;
-        }
-        // in combat?
-        if (zox_has(stat, StatHealth)) {
-            // a block's health (vodes3) has no combat
-            byte in_combat = zox_has(user, CombatState) && zox_getv(user, CombatState) != zox_combat_peace;
-            if (in_combat) {
-                regen *= combat_regen_mul;
-            }
-        }
+        // a block's health (vodes3) has no combat
+        const byte in_combat = zox_has(stat, StatHealth) &&
+            zox_has(user, CombatState) && zox_getv(user, CombatState) != zox_combat_peace;
+        regen = stat_regen_modified(regen, zox_has_id(user, Sleeping), in_combat);
         const int shown = (int) value->value;
         value->value += zox_delta_time * regen;
         if (value->value > max) {

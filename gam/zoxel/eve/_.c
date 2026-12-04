@@ -2,7 +2,7 @@
 
 void app_initialize_zoxel(ecs* world, entity app) {
 #ifdef zox_tests
-    if (zox_tst_name) {
+    if (zox_tst_testing && !zox_tst_gameplay) {
         return;
     }
 #endif

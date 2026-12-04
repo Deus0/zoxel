@@ -6,7 +6,7 @@ void on_new_settings_toggle_toggled(
         zox_loge("Invalid [e] on_new_settings_toggle_toggled");
         return;
     }
-    entity e2 = zox_getv(data->e, SettingLink);
+    entity e2 = zox_get_link(world, data->e, SettingLink);
     if (!zox_valid(e2)) {
         zox_loge("UI Setting Linked to Invalid [%s]", zox_getn(e2));
         return;
@@ -27,7 +27,7 @@ void on_settings_slide(
     byte dbg_log = 0;
     entity slider = zox_get_parent(world, data->dragged);
     entity text = zox_get_child_by_id(world, slider, zox_id(Text));
-    entity e2 = zox_getv(slider, SettingLink);
+    entity e2 = zox_get_link(world, slider, SettingLink);
     if (!zox_valid(e2) || !zox_valid(slider) || !zox_valid(text) || zox_has(e2, SettingUnsupported)) {
         return;
     }
@@ -220,7 +220,7 @@ entity spawn_menu_options(
     zox_add(e, MenuOptions);
     for (byte t = 0; t < menu_options_tabs_count; t++) {
         for (byte k = 0; k < counts[t]; k++) {
-            zox_set(spawned[t][k], SettingLink, { options[t][k] });
+            zox_link(world, spawned[t][k], SettingLink, options[t][k]);
         }
     }
     return e;

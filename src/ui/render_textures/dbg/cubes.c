@@ -21,7 +21,7 @@ void zox_tst_render_texture(ecs *world, ClickEventData data) {
         spawn_sound_from_file_index(world, prefab_sound, 1);
         return;
     }
-    entity player = dbg_player;
+    entity player = zox_valid(data.clicker) ? data.clicker : dbg_player;
     if (!zox_valid(player)) {
         return;
     }

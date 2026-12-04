@@ -1,16 +1,3 @@
-#define zoxc_custom(T) \
-    ECS_COMPONENT_DECLARE(T)
-
-#define zoxc(T, type)\
-    typedef struct {\
-        type value;\
-    } T;\
-    zoxc_custom(T)
-
-// zox_statistics_components++;
-#define zoxd(T) \
-    ECS_COMPONENT_DEFINE(world, T)
-
 #define zox_event_type(name, return_type, ...)\
     typedef struct {\
         return_type (*value)(__VA_ARGS__);\

@@ -9,7 +9,7 @@ void zox_tst_spawn_window_list(
     ecs *world,
     ClickEventData data)
 {
-    entity player = dbg_player;
+    entity player = zox_valid(data.clicker) ? data.clicker : dbg_player;
     if (zox_dbg_window_list) {
         zox_log("Disposing Test: Spawn [WindowList] - [%s]", zox_get_name(zox_dbg_window_list));
         zox_delete(zox_dbg_window_list);

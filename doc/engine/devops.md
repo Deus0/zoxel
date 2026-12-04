@@ -51,7 +51,9 @@
 	- windows_x64 / windows_x64_opengl, linux_x64 / linux_x64_opengl, linux_arm / linux_arm_opengl,
 	  android_arm / android_arm_opengl, android_arm_xr / android_arm_xr_opengl, html
 - the newest date in a channel's names wins, and is its itch version (2026.11.29); --if-changed skips an upload that
-  changed nothing
+  changed nothing. Android and desktop packages push as files; html's zip is unpacked to a temporary directory and its
+  contents push with index.html at the root (Butler's differential scan can't walk the zip as a directory). The
+  temporary directory is removed after the push or on exit
 - the key: BUTLER_API_KEY, else ~/.config/butler/env, else it asks (in a terminal only, CI fails instead)
 - butler is downloaded to ~/.butler/bin the first time, for linux, windows (git bash) or mac
 

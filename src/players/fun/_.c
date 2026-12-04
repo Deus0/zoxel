@@ -154,5 +154,7 @@ void spawn_devices_on_app(ecs* world, entity app) {
     zox_link(world, local_keyboard, AppLink, app);
     zox_link(world, local_mouse, AppLink, app);
     zox_link(world, local_touchscreen, AppLink, app);
+#ifdef zox_sdl
     initialize_sdl_gamepads(world, app);
+#endif
 }

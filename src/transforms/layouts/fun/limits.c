@@ -13,7 +13,7 @@
         zox_get_name(e),
         drag_limits.x, drag_limits.y, drag_limits.z, drag_limits.w);*/
 
-static inline void bound_position2(int2* position, int4 b) {
+void bound_position2(int2* position, int4 b) {
     if (position->x < b.x) {
         position->x = b.x;
     }
@@ -29,11 +29,11 @@ static inline void bound_position2(int2* position, int4 b) {
 }
 
 // pixels of a window kept on its parent (its canvas) at the sides and bottom
-#define bound_parent_keep 48
+
 
 // a window's centre range on its parent, as a desktop's windows: it can go past the edges, but its top edge stays on
 //  (its header can be grabbed) and bound_parent_keep of it at the sides and bottom
-static inline int4 bound_to_parent(int2 parent, int2 size, float2 anchor) {
+int4 bound_to_parent(int2 parent, int2 size, float2 anchor) {
     const int2 keep = { int_min(bound_parent_keep, size.x), int_min(bound_parent_keep, size.y) };
     return (int4) {
         -parent.x * anchor.x - size.x / 2 + keep.x,

@@ -15,7 +15,7 @@ Each module parses its own flags, with a `process_arguments_*` function register
 and add it to this doc and to `--help` too.
 
 `-h` / `--help` prints a short version of this list and exits. Its text is in
-[help.c](../src/_/terminals/fun/help.c), keep it in sync when adding a flag.
+[help.c](../../src/_/args/help.c), keep it in sync when adding a flag.
 
 ## Window and Display
 
@@ -41,7 +41,7 @@ and add it to this doc and to `--help` too.
 | `--es` `--opengles` | use OpenGL ES | [sdl](../src/apps/sdl/set/terminal.c) |
 | `--openglcore` | use desktop OpenGL core | sdl |
 | `-e` | OpenGL ES override for the renderer | [rendering](../src/rendering/fun/terminal.c) |
-| `--nopost` | no post processing: cameras draw straight to the screen, no render texture (as the vulkan build does for now) | [rendering](../src/rendering/fun/terminal.c) |
+| `--nopost` | start with PostProcessing off: screen cameras draw direct, with no screen render texture; the Video toggle can enable it live, and the flag overrides the settings file | [rendering](../src/rendering/fun/terminal.c) |
 | `--outlines` / `--nooutlines` | the Camera Outlines setting (outlined vox models, doc/plans/outlines.md), over the settings file's | [post_processing](../src/rendering/cameras/post_processing/fun/terminal.c) |
 | `--tonemap <n>` | the Tonemap setting: how a render camera's colours past 1 reach the screen, 0 clamp, 1 soft, 2 filmic (doc/plans/hdr.md), over the settings file's | [post_processing](../src/rendering/cameras/post_processing/fun/terminal.c) |
 | `--bloom` / `--nobloom` | the Bloom setting: bright colours glow into their surroundings (doc/plans/hdr.md), over the settings file's | [post_processing](../src/rendering/cameras/post_processing/fun/terminal.c) |
@@ -66,6 +66,7 @@ On boards without desktop GL (i.e. the Mali boards), the game falls back to ES b
 | `--vox_gpu_meshing` | vox models' lod and skeleton meshes meshed, coloured and skinned by a compute shader, [tech/chunks3.md](../tech/chunks3.md); vulkan's default | terrain |
 | `--vox_cpu_meshing` | vox models meshed on the cpu; opengl's default | terrain |
 | `--greedy_meshing` / `--no_greedy_meshing` | vox models' faces merged where they draw the same (on by default), the Video setting "Greedy Meshing", [tech/chunks3.md](../tech/chunks3.md) | terrain |
+| `--near <n>` | terrain high-detail radius (1–8, capped by far distance); smaller values reduce near octree and meshing work | terrain |
 | `--far <n>` | terrain stream distance n (height as set) | terrain |
 | `--vertical <n>` | terrain stream height n: the land scales with it (n / 4: taller, hills and lakes wider, the sea with them), heights are bytes (255 at most) | terrain |
 | `--freeroam` | free camera, not attached to the player character | [games](../src/games/dat/rules.c) |

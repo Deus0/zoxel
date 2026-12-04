@@ -11,6 +11,26 @@ static const color_rgb color_render_depths[] = {
     { 128, 0, 128 },   // 7 - deep purple
 };
 
+static color bounds_debug_color(ecs* world, entity target, byte mode, color fallback) {
+    if (mode == zox_cubeline_debug_render_disabled && zox_has(target, RenderDisabled)) {
+        return zox_getv(target, RenderDisabled) ? color_red : color_green;
+    }
+    if (mode == zox_cubeline_debug_verts) {
+        const MeshIndicies* indices = zox_get(target, MeshIndicies);
+        return indices ? (indices->length ? color_green : color_red) : color_yellow;
+    }
+    if (mode == zox_cubeline_debug_render_depths && zox_has(target, RenderDepth)) {
+        const byte depth = zox_getv(target, RenderDepth);
+        if (depth == render_depth_uninitialized) {
+            return color_rgb_to_color(color_render_depths_invisible);
+        }
+        if (depth < sizeof(color_render_depths) / sizeof(*color_render_depths)) {
+            return color_rgb_to_color(color_render_depths[depth]);
+        }
+    }
+    return fallback;
+}
+
 // TODO: Split up into different systems per mode
 void render_depth_color_system(iter* it) {
     zox_sys_on_begin();

@@ -2,8 +2,13 @@ zoxc_float2(Position2);
 zoxc_float2(LocalPosition2);
 zoxc_float2(Scale2);
 zoxc_float2(LocalScale2);
-zoxc_float(Rotation2);
-zoxc_float(LocalRotation2);
+#pragma push_macro("zox_id_linkage")
+#ifdef zox_split_ids
+#undef zox_id_linkage
+#define zox_id_linkage extern
+#endif
+#include "ids.c"
+#pragma pop_macro("zox_id_linkage")
 // Lines
 typedef struct {
     float2 start;

@@ -1,11 +1,3 @@
-#define zoxc_entity(T)\
-    zoxc(T, entity)
-
-#define zoxd_entity(T)\
-    zoxd(T);\
-    entity_array_d_add(component_ids_entity, ecs_id(T)); \
-    zoxd_reflect_1(T, ecs_entity_t)
-
 #define zox_component_string_entity(c) \
     " e [%s]", zox_valid(c->value) ? zox_get_name(c->value) : "0"
 

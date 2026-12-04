@@ -43,6 +43,20 @@ touch it.
   can go stale.
 - **Few components, one value each**, generic ones reused (onboarding, House Rules).
 
+### Prefer simple, reversible changes
+
+- **Start with the smallest correct change**: a direct calculation, an existing helper or one component before a new
+  cache, queue, state machine or pipeline phase. More machinery needs a demonstrated problem it alone solves.
+- **Keep state in ECS with a clear owner and lifetime.** Derive temporary values during a pass rather than adding
+  shadow state outside entities. A local loop variable is fine; a new cache is a design decision, not a free optimization.
+- **Measure one hypothesis at a time.** Use a control and repeat runs, especially for differences below 0.1ms. Check
+  worst frames, idle time and loading as well as averages. Performance claims must not rely on reduced detail.
+- **Revert neutral, regressed or unproven experiments.** Correct output alone does not justify extra bandwidth,
+  persistent memory, structural churn or a more difficult lifecycle. Record useful measurements in
+  [experiments.md](../tech/experiments.md), then restore the simpler code.
+- **Delete superseded implementations instead of commenting them out.** Version control preserves the old code;
+  documentation preserves conclusions that still matter. Live files should show the current design, not its abandoned alternatives.
+
 ### Spawns take a frame
 
 A spawn (or a set, an add, a delete) made inside a system, an observer or a click doesn't happen straight away: flecs

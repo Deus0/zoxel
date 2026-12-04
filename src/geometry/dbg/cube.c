@@ -1,7 +1,7 @@
 entity dbg_cube;
 entity dbg_cube_inspector;
 
-void zox_dbg_spawn_cube(ecs *world) {
+void zox_dbg_spawn_cube(ecs *world, entity player) {
     // byte dbg_inspector = 1;
     float distance = 1;
     float scale = 0.25f;
@@ -9,13 +9,13 @@ void zox_dbg_spawn_cube(ecs *world) {
         zox_delete(dbg_cube_inspector);
         dbg_cube_inspector = 0;
     }
-    if (dbg_cube) {
+    if (zox_valid(dbg_cube)) {
         zox_log("+ Deleting [dbg_cube]");
         zox_delete(dbg_cube);
         dbg_cube = 0;
         return;
     }
-    entity camera = zox_get_link(world, dbg_player, CameraLink);
+    entity camera = zox_get_link(world, player, CameraLink);
     if (!zox_valid(camera)) {
         return;
     }
@@ -29,6 +29,7 @@ void zox_dbg_spawn_cube(ecs *world) {
         spawn_position,
         scale);
     add_eternal_euler(world, cube, (float3) { 24, 24, 0 });
+    zox_setv(cube, DestroyInTime, 15);
     dbg_cube = cube;
     inspect_entity(world, cube);
 }

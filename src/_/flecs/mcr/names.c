@@ -1,23 +1,10 @@
+#include "entity_interface.c"
 // #define zox_debug_spawning
 
-#ifdef zox_debug
-    #define zox_get_name(e)\
-        (zox_valid(e) && zox_alive(e)) ? ecs_get_name(world, e) : (zox_valid(e) ? "Dead" : "Invalid")
-    #define zox_sys_get_name(e) \
-        (ecs_is_valid(it->world, e) && ecs_is_alive(it->world, e)) ?\
-            ecs_get_name(it->world, e) : "Invalid"
 
-#else
-    #define zox_get_name(e) \
-        ecs_get_name(world, e)
-    #define zox_sys_get_name(e) \
-        ecs_get_name(it->world, e)
-#endif
 
-#define zox_sys_e_name zox_sys_get_name(it->entities[i])
 
-#define zox_getn(e)\
-    (zox_valid(e) ? ecs_get_name(world, e) : "Invalid")
+
 
 // an entity's components as text, for logs saying what an unexpected entity is; the caller frees it
 #define zox_type_string(e)\
@@ -66,14 +53,8 @@ void zox_set_name_spawned(ecs *world, entity e, const char* name) {
 #define zox_set_unique_name(e, name)\
     zox_set_name_spawned(world, e, name)
 
-#define zox_prefab_name2(label, label2)\
-    zox_set_name_spawned(world, e, label2 label);
 
-#define zox_prefab_name(label)\
-    zox_prefab_name2(label, "prefab_")
 
-#define zox_name(label)\
-    zox_set_name_spawned(world, e, label);
 
 #define zox_set_name_e(e, name)\
     zox_set_entity_name(world, e, name);

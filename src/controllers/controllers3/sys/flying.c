@@ -38,7 +38,7 @@ void player_fly_system(iter* it) {
             if (zox_has(e2, Disabled)) {
                 continue;
             }
-            if (mode->value == zox_device_mode_keyboardmouse && zox_has(e2, Keyboard)) {
+            if (mode->value == zox_device_mode_keyboardmouse && (zox_has(e2, Keyboard) && !player_terminal_open(world, e))) {
                 const Keyboard* keyboard = zox_get(e2, Keyboard);
                 if (keyboard->q.is_pressed) input -= fly_run_acc_y;
                 if (keyboard->e.is_pressed) input += fly_run_acc_y;

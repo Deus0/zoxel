@@ -19,7 +19,7 @@ void zox_tst_spawn_dialogue(ecs *world, ClickEventData data) {
         }
         return;
     }
-    entity player = dbg_player;
+    entity player = zox_valid(data.clicker) ? data.clicker : dbg_player;
     if (!player) {
         zox_loge("Player is null");
         return;

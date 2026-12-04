@@ -1,4 +1,4 @@
-static inline void set_position_rotation_scale_recursive(
+void set_position_rotation_scale_recursive(
     ecs* world,
     entity e,
     float3 parent_position,

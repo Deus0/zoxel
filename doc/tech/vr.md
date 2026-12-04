@@ -40,7 +40,9 @@ The body walks by the move like every character; the view doesn't (2026-11-27):
   only the stick's turn: the body following the real head turns the room back itself), the body walks back under
 - numbers (tst xr_body, xr_stick): the view at speed in 3 frames, steady to 0.1% at 72 and 90 fps and turning,
   stopped in 3 frames; turning on the spot the eyes move under 0.005m/s; at a wall the eyes never in a block; the
-  body leads by up to 6.5cm as it starts, under a mm walking, slides ~10cm past as it stops then steps back
+  body leads by up to 6.5cm as it starts, under a mm walking, slides ~10cm past as it stops then steps back.
+  `xr_stick`'s manual-floor fixture waits for its two-legged skeleton, eyes and view scale to settle before measuring;
+  a fixed spawn delay let the first phase sample a body still being built on slow ci
 - the body's own eyes can still reach into a wall: its collisions are shallower than its eyes' reach (~12cm ahead of
   its middle), that's the head into a wall fade (above), not done
 - the balancer: the spine and feet (xr/fun/body.c, bones) already keep the body under the head for room walking;

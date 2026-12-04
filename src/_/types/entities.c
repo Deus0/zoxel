@@ -2,10 +2,7 @@
 
 zox_base_type(entities)
 
-#define zoxd_entities(T) \
-    zoxd_arrayd(T) \
-    entity_array_d_add(component_ids_entities, ecs_id(T)); \
-    zox_observe(on_destroyed_##T, EcsOnRemove, [in] T)
+
 
 // Weak is without the Destruction Hooks
 #define zoxc_entitiesw(T)\

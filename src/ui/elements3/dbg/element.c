@@ -5,7 +5,7 @@ void zox_dbg_spawn_element3(ecs *world, ClickEventData data) {
     int2 canvas_size = int2_single(64);
     float canvas_scale = 0.25f;
     // float3 canvas_scale = (float3) { 0.25f, 0.25f, 0 };
-    if (dbg_element3) {
+    if (zox_valid(dbg_element3)) {
         zox_log("+ Deleting [dbg_element3]");
         zox_delete(dbg_element3);
         dbg_element3 = 0;
@@ -15,7 +15,7 @@ void zox_dbg_spawn_element3(ecs *world, ClickEventData data) {
         }
         return;
     }
-    entity camera = zox_get_link(world, dbg_player, CameraLink);
+    entity camera = zox_get_link(world, data.clicker, CameraLink);
     if (!zox_valid(camera)) {
         return;
     }
@@ -33,6 +33,7 @@ void zox_dbg_spawn_element3(ecs *world, ClickEventData data) {
         int2_zero,
         canvas_size);
     zox_set_unique_name(e2, "dbg_element3");
+    zox_setv(e, DestroyInTime, 15);
     dbg_element3 = e;
     inspect_entity(world, e);
 }

@@ -95,14 +95,14 @@ void zox_systems_controllers3(ecs *world) {
     );
 #endif
     // flying (free roam, F1): debug builds only
-#ifdef zox_debug
+// #ifdef zox_debug
     zox_system_1(
         free_roam_toggle_system,
         zoxp_spawn,
         [in] players.PlayerState,
         [none] players.Player
     );
-#endif
+// #endif
     zox_system(
         place_camera_head_system,
         zoxp_update,

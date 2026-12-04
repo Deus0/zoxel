@@ -87,6 +87,11 @@ A byte: `zox_dirty_trigger` (1) → `active` (2) → `end` (3) → `none` (0), o
 - writers check "nonzero" to wait out a change in flight (the game state's 3 frame guard),
 - or code reads it as "still pending" (streaming).
 
+`zoxc_state_remove(T)` removes the byte at `end` instead of resetting it to zero, so its increment and reader queries
+skip settled entities. Use it only when the idle-query saving outweighs the table moves from adding and removing the
+component. `RenderDepthDirty` uses it; the much more frequent `RenderDistanceDirty` measured worse with it
+([experiments](experiments.md)).
+
 ## What they cost
 
 `tst flecs_event_costs` (src/_/flecs/tst/event_costs.c) times each in a world of its own, single threaded, 4000
@@ -166,9 +171,13 @@ Entities with 20 components:
   - machines: `PlayerStateDirty`, `GameStateDirty`, `Generate`, `GenerateCharacter`, `PickedUp`
   - action timers: `ActivateBegin`, `WarmupState`, `Activate`, `CooldownState`, `TriggerActionA/B/E`,
     `ActiveActionDirty`
-  - pending reads: `StreamDirty`, `StreamDirty2`, `NpcSpawnZoneDirty`, `LightOctreeDirty`
-  - render events: `RenderDepthDirty`, `RenderDistanceDirty` (many writers and readers in lod streaming: a pair
-    would cost 2 systems more each, for no fewer components)
+  - pending reads: `StreamDirty`, `StreamDirty2`, `NpcSpawnZoneDirty`, `LightOctreeDirty`. The latter two must remain
+    present at zero: the NPC spawn system queries the settled value before spawning, and light queue systems use the
+    component as their query anchor while workers mutate it in place. `zoxc_state_remove` would hide settled NPC chunks
+    or detach nonempty light queues from their systems.
+  - render events: `RenderDepthDirty` (removed when settled), `RenderDistanceDirty` (reset when settled; removal caused
+    too much churn). Many writers and readers in lod streaming: a pair would cost 2 systems more each, for no fewer
+    components
 - Gone: `ItemDirty`, `Bounds3Dirty` (and `bounds3_enable_system`), `SettingDirty`
 
 ## Tests

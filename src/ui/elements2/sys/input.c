@@ -1,5 +1,5 @@
 // the focused input field takes the keyboard's typing (zox_text_typed, cleared here), backspace, and enter or escape
-//  to unfocus
+// to unfocus or submit an opted-in field
 void input_field_system(iter* it) {
     zox_sys_on_begin();
     zox_sys_world();
@@ -11,11 +11,19 @@ void input_field_system(iter* it) {
     }
     for (int i = 0; i < it->count && input_field_focus; i++) {
         zox_sys_i(Keyboard, keyboard);
-        input_field_type(world, zox_text_typed);
+        const byte submits = zox_has(input_field_focus, TextInputSubmit);
+        if (!submits || !keyboard->back_quote.pressed_this_frame) {
+            input_field_type(world, zox_text_typed);
+        }
+        zox_text_typed[0] = 0;
         if (keyboard->backspace.pressed_this_frame) {
             input_field_backspace(world);
         }
-        if (keyboard->enter.pressed_this_frame || keyboard->escape.pressed_this_frame) {
+        if (keyboard->escape.pressed_this_frame) {
+            input_field_unfocus(world);
+        } else if (keyboard->enter.pressed_this_frame && submits) {
+            zox_add(input_field_focus, TextInputSubmitted);
+        } else if (keyboard->enter.pressed_this_frame) {
             input_field_unfocus(world);
         }
     }

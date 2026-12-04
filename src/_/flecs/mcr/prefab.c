@@ -1,5 +1,6 @@
+#include "entity_interface.c"
 // NOTE: Creates a prefab child of another to build on
-static inline entity zox_prefab_from_parent(ecs* world, entity parent) {
+entity zox_prefab_from_parent(ecs* world, entity parent) {
     // a prefab first, then its base (see zox_prefab_variant)
     entity e = ecs_new(world);
     ecs_add_id(world, e, EcsPrefab);
@@ -10,8 +11,6 @@ static inline entity zox_prefab_from_parent(ecs* world, entity parent) {
     // ecs_add_pair(world, e, EcsChildOf, parent); // make it a child
 }
 
-#define zox_make_prefab(e)\
-    ecs_add_id(world, e, EcsPrefab);
 
 // A prefab of a prefab (a variant): a prefab first, then its base, so its instances get the base's children
 //  (an instance made a prefab afterwards had copies of them instead, its own instances lost them, tst prefab_variants)
@@ -22,9 +21,6 @@ static inline entity zox_prefab_variant(ecs* world, entity base) {
     return e;
 }
 
-#define zox_prefab()\
-    entity e = zox_new();\
-    zox_make_prefab(e)
 
 // flecs 4 overrides by default
 // Retrieve the prefab (parent) from the entity

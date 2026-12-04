@@ -298,6 +298,8 @@ fi
 for channel in "${selected[@]}"; do
     PACKAGE_NAME="$(newest_package "$GAME" "$channel")"
     [[ -z "$PACKAGE_NAME" ]] && error_exit "No package found for ${GAME}:${channel}"
+    push_path="$PACKAGE_NAME"
+    upload_dir=""
 
     case "$PACKAGE_NAME" in
         *.pkg.tar.zst) PACKAGE_TYPE="Arch/Pacman" ;;
@@ -319,11 +321,27 @@ for channel in "${selected[@]}"; do
     echo
 
     if [[ "$dry" == "1" ]]; then
-        echo "🧪 Dry run: butler push ${PACKAGE_NAME} ${itch_user}/${GAME}:${channel} --if-changed ${version_args[*]-}"
+        if [[ "$channel" == "html" && "$PACKAGE_NAME" == *.zip ]]; then
+            echo "🧪 Dry run: unzip ${PACKAGE_NAME}, then butler push its extracted directory ${itch_user}/${GAME}:${channel} --if-changed ${version_args[*]-}"
+        else
+            echo "🧪 Dry run: butler push ${PACKAGE_NAME} ${itch_user}/${GAME}:${channel} --if-changed ${version_args[*]-}"
+        fi
         continue
     fi
 
+    # Butler's differential web upload scans a directory, not the zip file itself; index.html stays at its root.
+    if [[ "$channel" == "html" && "$PACKAGE_NAME" == *.zip ]]; then
+        upload_dir="$(mktemp -d)"
+        trap '[[ -z "${upload_dir}" ]] || rm -rf "${upload_dir}"' EXIT
+        unzip -q "$PACKAGE_NAME" -d "$upload_dir"
+        push_path="$upload_dir"
+    fi
+
     echo "🚀 Uploading ${PACKAGE_NAME} to ${itch_user}/${GAME}:${channel} ..."
-    "${butler}" push "${PACKAGE_NAME}" "${itch_user}/${GAME}:${channel}" --if-changed "${version_args[@]+"${version_args[@]}"}"
+    "${butler}" push "${push_path}" "${itch_user}/${GAME}:${channel}" --if-changed "${version_args[@]+"${version_args[@]}"}"
     echo "✅ Upload complete."
+    if [[ -n "$upload_dir" ]]; then
+        rm -rf "$upload_dir"
+        upload_dir=""
+    fi
 done

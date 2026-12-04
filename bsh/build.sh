@@ -421,16 +421,55 @@ echo "  Compiler : ${compiler}"
 echo "============================================================"
 echo ""
 
+source bsh/objects.sh
+
+build_engine() {
+    if [[ ${is_dev_syntax} == 1 ]]; then
+        ${compiler} ${cflags} ${sources} ${includes} ${dflags}
+        return
+    fi
+    bash bsh/build_headers.sh
+    local flags="${cflags} ${includes} ${dflags} -I. -Dzox_split_ids -Dzox_split_transforms"
+    shopt -s globstar
+    local id_sources=(src/_/**/com/ids.c)
+    local key
+    key=$(printf '%s\n' "${compiler}" "${flags}" "${sources}" "${id_sources[*]}" "${libs}" | sha256sum)
+    local cache="obj/${key%% *}"
+    compile_engine_objects
+    local staged="${bin_path}.tmp.$$"
+    cp "${cache}/engine" "${staged}"
+    mv "${staged}" "${bin_path}"
+}
+
+# Probe the real module boundary using the selected game's compiler and flags.
+if [[ " $* " == *" --check-modules "* ]]; then
+    bash bsh/build_headers.sh
+    status=0
+    for module in _ transforms; do
+        module_includes=(defines.c includes.c)
+        [[ $module == _ ]] || module_includes+=(_/_.h)
+        module_includes+=("$module/_.c")
+        if printf '#include "%s"\n' "${module_includes[@]}" |
+            ${compiler} ${cflags} ${includes} ${dflags} ${zox_extra_dflags-} -Isrc -fmax-errors=1 -x c -c -o /dev/null -; then
+            echo "+ Standalone compile passed [$module]"
+        else
+            echo "!! Standalone compile failed [$module]" >&2
+            status=1
+        fi
+    done
+    exit "$status"
+fi
+
 # Build checks need only the executable to verify linking.
 if [[ ${is_build_check} == "1" ]]; then
     mkdir -p "${bin_folder}"
-    ${compiler} ${cflags} ${sources} -o "${bin_path}" ${includes} ${dflags} ${zox_extra_dflags-} ${libs}
+    dflags+=" ${zox_extra_dflags-}"
+    build_engine
     echo "+ Completed Build [${bin_path}]"
     exit 0
 fi
 
 # Setup our build folder
-rm -rf "${bin_folder}"
 mkdir -p "${bin_folder}"
 # Link our resources
 ln -sfn "../../res" "${bin_folder}/res"
@@ -454,7 +493,7 @@ fi
 
 # extra defines from the environment
 dflags+=" ${zox_extra_dflags-}"
-${compiler} ${cflags} ${sources} -o "${bin_path}" ${includes} ${dflags} ${libs}
+build_engine
 echo "+ Completed Build [${bin_path}]"
 
 # link to bin

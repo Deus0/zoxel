@@ -5,13 +5,13 @@ void zox_dbg_spawn_element3_corners(ecs *world, ClickEventData data) {
     int2 element_size = int2_single(32);
     float distance = 0.25f; // 0.5f;
     float canvas_scale = 0.25f;
-    if (dbg_element3_corners) {
+    if (zox_valid(dbg_element3_corners)) {
         zox_log("+ Deleting [dbg_element3_corners]");
         zox_delete(dbg_element3_corners);
         dbg_element3_corners = 0;
         return;
     }
-    entity camera = zox_get_link(world, dbg_player, CameraLink);
+    entity camera = zox_get_link(world, data.clicker, CameraLink);
     if (!zox_valid(camera)) {
         return;
     }
@@ -67,5 +67,6 @@ void zox_dbg_spawn_element3_corners(ecs *world, ClickEventData data) {
         entity e3 = spawn_uic(world, prefab_element3, e, float2_centre, (int2) { canvas_size.x / 2 - element_size.x / 2, 0 }, element_size, element_size, color_green, color_black);
         zox_setv(e3, Layer, 3);
     }
+    zox_setv(e, DestroyInTime, 15);
     dbg_element3_corners = e;
 }

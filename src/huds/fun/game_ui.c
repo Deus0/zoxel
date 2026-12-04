@@ -156,31 +156,8 @@ void spawn_player_screen(
         // spawns a render texture ui and links to camera
         if (!zox_xr_active && !zox_disable_post_processing) {
             // each screen its own material (its pass sets its camera's effects as it draws); the first's lives on, the
-            //  others' go with it
-            entity material = zox_game_render_texture_alpha ?
-                material_render_texture_rgba :
-                material_render_texture_rgb;
-            if (i > 0) {
-                const entity shader = zox_get_link(world, material, ShaderLink);
-                material = spawn_material_render_texture_from(world, shader, zox_getv(shader, ShaderGPULink));
-            }
-            entity texture = spawn_render_texture(
-                world,
-                prefab_render_texture_screen,
-                canvas,
-                float2_centre,
-                int2_zero,
-                vp_size,
-                svp_size,
-                0,
-                game_camera,
-                material);
-            if (!zox_game_render_texture_alpha) {
-                zox_add(texture, TextureRGB);
-            }
-            if (i > 0) {
-                zox_set_parent(world, material, texture);
-            }
+            // others' go with it
+            spawn_game_render_texture(world, canvas, game_camera, vp_size, i == 0);
         }
     }
 }

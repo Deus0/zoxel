@@ -41,7 +41,7 @@ float2 calculate_neuron_position(const float2 position, const int neurons_length
 byte send_signals_from_neuron(ecs *world, const entity neuron, float value) {
     byte has_outputs = 0;
     // finds connection link, should use the neurons connecction link here instead of scrolling through parent
-    const entity brain = zox_getv(neuron, ParentLink);
+    const entity brain = zox_get_parent(world, neuron);
     const BrainLinks *brain_links = zox_get(brain, BrainLinks);
     for (int i = 0; i < brain_links->length; i++) {
         const entity e = brain_links->value[i];

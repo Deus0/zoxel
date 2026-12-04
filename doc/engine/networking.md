@@ -77,7 +77,10 @@ plays, games/net opens its room (`net_host`). The pause menu's label says `Hosti
 
 ## Tests
 
-`network_pair` runs two processes (tst.sh `paired_tests`): a host in a game and a client joining from the menus.
+`network_pair` runs two processes (tst.sh `paired_tests`): a host in a game and a client joining from the menus. Both
+use seed 666 by default (`zox_tst_seed` overrides it), so their terrain isn't another test variable. Each block placement
+waits for its target chunk and VoxelNodeQueue: advancing without queueing an edit on a slow client left the host waiting
+for a packet that was never sent, and the client waiting for the host's answer.
 
 `bash bsh/tst.sh network_*`: see the Networking row in [tests.md](tests.md). One process plays a side; rooms, net
 players and peers from their prefabs play the other.

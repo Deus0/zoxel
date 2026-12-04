@@ -52,13 +52,13 @@ void zox_dbg_spawn_element3_tree(ecs *world, ClickEventData data) {
     canvas_size.x *= 2;
     float canvas_scale = 0.25f;
     float distance = 0.25f;
-    if (dbg_element3_tree) {
+    if (zox_valid(dbg_element3_tree)) {
         zox_log("+ Deleting [dbg_element3_tree]");
         zox_delete(dbg_element3_tree);
         dbg_element3_tree = 0;
         return;
     }
-    entity camera = zox_get_link(world, dbg_player, CameraLink);
+    entity camera = zox_get_link(world, data.clicker, CameraLink);
     if (!zox_valid(camera)) {
         return;
     }
@@ -68,6 +68,7 @@ void zox_dbg_spawn_element3_tree(ecs *world, ClickEventData data) {
     float3 spawn_position = move_along_direction(position, rotation, -distance);
     entity e = spawn_canvas3(world, prefab_canvas3, spawn_position, canvas_scale, canvas_size);
     zox_set_unique_name(e, "dbg_canvas3");
+    zox_setv(e, DestroyInTime, 15);
     dbg_element3_tree = e;
     {
         entity e2 = spawn_uic(world, prefab_frame3, e, float2_centre, int2_zero, canvas_size, canvas_size, (color) { 0, 155, 155, 155 }, color_black);

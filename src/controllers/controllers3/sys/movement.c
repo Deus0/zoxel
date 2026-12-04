@@ -101,7 +101,7 @@ void player3d_move_system(iter* it) {
                     }
                 }
             }
-            if (zox_has(e2, Keyboard) && !zox_dbg_touch_with_mouse) {
+            if ((zox_has(e2, Keyboard) && !player_terminal_open(world, e)) && !zox_dbg_touch_with_mouse) {
                 const Keyboard* keyboard = zox_get(e2, Keyboard);
                 if (keyboard->s.is_pressed) left_stick.y += -1;
                 if (keyboard->w.is_pressed) left_stick.y += 1;

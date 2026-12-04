@@ -3,6 +3,7 @@
 //    unfocuses it, a '_' after its text shows the focus
 //  - input_field_value gives its text (without the '_'), input_field_set_value sets it
 #define input_field_max_length 24
+#define input_submit_max_length 127
 entity input_field_focus = 0;
 
 static inline entity input_field_label(ecs* world, entity field) {
@@ -29,8 +30,9 @@ void input_field_set_value(ecs* world, entity field, const char* value) {
     if (!zox_valid(label)) {
         return;
     }
-    char text[input_field_max_length + 2];
-    snprintf(text, sizeof(text), "%.*s%s", input_field_max_length, value, field == input_field_focus ? "_" : "");
+    const int limit = zox_has(field, TextInputSubmit) ? input_submit_max_length : input_field_max_length;
+    char text[input_submit_max_length + 2];
+    snprintf(text, sizeof(text), "%.*s%s", limit, value, field == input_field_focus ? "_" : "");
     if (set_entity_text(world, label, text)) {
         zox_add(field, Dirty);
     }
@@ -71,7 +73,7 @@ void input_field_type(ecs* world, const char* typed) {
         return;
     }
     char* value = input_field_value(world, input_field_focus);
-    char text[input_field_max_length + 1];
+    char text[input_submit_max_length + 1];
     snprintf(text, sizeof(text), "%s%s", value, typed);
     free(value);
     input_field_set_value(world, input_field_focus, text);

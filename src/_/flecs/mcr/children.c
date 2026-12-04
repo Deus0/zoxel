@@ -1,3 +1,4 @@
+#include "entity_interface.c"
 /* Zox Hierarchy Wrapper
 =================
 
@@ -36,13 +37,7 @@
     #define zox_parent_query_id EcsChildOf
 #endif
 
-#define zox_children(world, e) \
-    ecs_children(world, e)
-#define zox_children_next(it) \
-    ecs_children_next(&it)
 // call before leaving a zox_children_next loop early (break / return), frees the iterator
-#define zox_children_end(it) \
-    ecs_iter_fini(&it)
 
 #define zox_children_by_id(e, T) \
     ecs_query_iter(world, ecs_query(world, { \
@@ -60,7 +55,7 @@ byte is_warn_capacity = 1;
 uint zox_children_capacity = 256;
 
 // Returns the direct parent (zox_parent_id target), or 0 if none
-static inline entity zox_get_parent(
+entity zox_get_parent(
     ecs *world,
     entity child)
 {
@@ -121,7 +116,7 @@ byte zox_remove_parent(
 }
 
 // Returns 1 if sets parent
-static inline byte zox_set_parent(
+byte zox_set_parent(
     ecs* world,
     entity child,
     entity parent)
@@ -258,7 +253,7 @@ static inline uint zox_get_children_by_id(
             // If Buffer is Full
             if (count >= capacity) {
                 if (is_warn_capacity) {
-                    zox_logw("[%s]'s Exceeded Capacity [%i] [zox_get_children_by_id]", zox_get_name(parent), capacity);
+                    zox_logw("[%s]'s Exceeded Capacity [%i] [zox_get_children_by_id] [id] %s", zox_get_name(parent), capacity, zox_getn(id));
                 }
             } else {
                 if (zox_has_id(e2, id)) {
@@ -271,7 +266,7 @@ static inline uint zox_get_children_by_id(
     return count;
 }
 
-static inline entity zox_get_child_by_id(
+entity zox_get_child_by_id(
     ecs* world,
     entity parent,
     entity id)
@@ -445,7 +440,7 @@ byte zox_remove_parent_non_fragment(
 //  - use it for children of entities that come and go (a character's stats, skills, items, a chunk's meshes)
 //  - zox_get_parent, zox_children and deleting with the parent work the same
 // Returns 1 if sets parent
-static inline byte zox_set_parent_non_fragment(
+byte zox_set_parent_non_fragment(
     ecs* world,
     entity child,
     entity parent)

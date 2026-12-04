@@ -70,7 +70,7 @@ void zox_dbg_spawn_block_vox_mesh2(
     ecs *world,
     ClickEventData data)
 {
-    entity player = dbg_player;
+    entity player = zox_valid(data.clicker) ? data.clicker : dbg_player;
     zox_dbg_spawn_block_vox_mesh(
         world,
         player);
@@ -184,7 +184,7 @@ void zox_dbg_spawn_block_vox_meshes_all2(
     ecs *world,
     ClickEventData data)
 {
-    entity player = dbg_player;
+    entity player = zox_valid(data.clicker) ? data.clicker : dbg_player;
     zox_dbg_spawn_block_vox_meshes_all(
         world,
         player);

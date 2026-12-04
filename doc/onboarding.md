@@ -179,7 +179,9 @@ Newer systems are written as plain functions, `void npc_spawn_system(iter* it) {
 with the same `zox_sys_*` macros inside. [Coding Standards](coding_standards.md) shows that style.
 
 The fields are **positional**: `zox_sys_in` / `zox_sys_out` must match the order in
-`zox_system`, and `[none]` terms go last.
+`zox_system`, and `[none]` terms go last. For an optional field (`[in] ?module.Component`), check the base pointer
+(`Component_`) before calling `zox_sys_i`: that macro expands to `&Component_[i]`, so indexing a null optional field at
+a later row produces an invalid non-null pointer. Skip the whole table when its optional base pointer is null.
 
 Outside systems, you get and set components on one entity:
 
@@ -192,6 +194,11 @@ zox_valid(e)                         // is it still alive?
 zox_delete(e)
 zox_log("x is [%i]", x) / zox_logw(...) / zox_loge(...)   // log, warning, error
 ```
+
+`zox_setv` wraps Flecs `ecs_set_id`. Setting a component an entity does not have yet can make Flecs leave deferred
+mode to add it immediately; this is normal Flecs behavior, not a bug in the macro. Initialize component data in spawn
+functions (or pass it into their helpers), and keep per-frame writes to components the entity already has so normal
+deferred ECS writes stay fast.
 
 ### Hierarchies
 

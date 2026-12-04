@@ -1,12 +1,5 @@
-#define zox_alignment_centre 0
-#define zox_alignment_left 1
-#define zox_alignment_right 2
-#define zox_alignment_top 3
-#define zox_alignment_bottom 4
-#define zox_alignment_top_right 5
-#define zox_alignment_top_left 6
-#define zox_alignment_bottom_right 7
-#define zox_alignment_bottom_left 8
+#include "alignment_values.c"
+
 
 static inline float2 alignment_to_anchor(byte alignment) {
     if (alignment == zox_alignment_left) {
@@ -30,7 +23,7 @@ static inline float2 alignment_to_anchor(byte alignment) {
 }
 
 // Scale for the bounds
-static inline float4 alignment_to_scaler(byte alignment) {
+float4 alignment_to_scaler(byte alignment) {
     if (alignment == zox_alignment_left) {
         return (float4) {
             0,

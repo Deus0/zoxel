@@ -52,3 +52,9 @@
             return 0;\
         }\
     }
+
+#define zoxd_entities(T) \
+    extern entity_array_d* component_ids_entities; \
+    zoxd_arrayd(T) \
+    entity_array_d_add(component_ids_entities, ecs_id(T)); \
+    zox_observe(on_destroyed_##T, EcsOnRemove, [in] T)

@@ -1,6 +1,7 @@
 zox_tag(Line3D);
 zoxc(LineData3D, float6);
 zox_tag(CubeLines);
+zox_tag(BoundsDebugger);
 zoxc_byte(DebugCubeLines);
 zox_tag(DebugCubeCorner);
 zoxc_float(DebugCubeShrink);
@@ -13,6 +14,7 @@ zoxc_byte(CubeLineSides);
 void zox_components_lines3(ecs* world) {
     zoxd_tag(Line3D);
     zoxd_tag(CubeLines);
+    zoxd_tag(BoundsDebugger);
     zoxd_tag(DebugCubeCorner);
     zoxd(DebugCubeLines);
     zoxd(LineData3D);

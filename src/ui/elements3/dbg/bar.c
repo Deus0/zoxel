@@ -20,7 +20,7 @@ void zox_dbg_spawn_bar3(ecs *world, ClickEventData data) {
         return;
     }
     zox_log("+ Testing [popup3]");
-    entity camera = zox_get_link(world, dbg_player, CameraLink);
+    entity camera = zox_get_link(world, data.clicker, CameraLink);
     if (!zox_valid(camera)) {
         return;
     }
@@ -42,6 +42,7 @@ void zox_dbg_spawn_bar3(ecs *world, ClickEventData data) {
         0,
         0);
     entity bar = spawns.y;
+    zox_setv(spawns.x, DestroyInTime, 15);
     dbg_bar3 = spawns.x;
     zox_lerp_float_ins(bar, BarLevel, 1, 0, 5);
 }

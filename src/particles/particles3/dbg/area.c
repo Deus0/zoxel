@@ -11,7 +11,7 @@ void zox_dbg_spawn_particle_emitter(
         big_old_particle_zone = 0;
         return;
     }
-    entity camera = zox_get_link(world, dbg_player, CameraLink);
+    entity camera = zox_get_link(world, (zox_valid(data.clicker) ? data.clicker : dbg_player), CameraLink);
     float3 camera_position = zox_getv(camera, Position3D);
     int spawn_rate = 100;
     float3 bounds = float3_single(4);

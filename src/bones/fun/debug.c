@@ -8,12 +8,6 @@ static inline void bones_debug_set(byte enabled) {
     paint_weights = enabled;
 }
 
-void bones_debug_toggle(ecs* world, ClickEventData event) {
-    (void) world;
-    (void) event;
-    bones_debug_set(!render_bones);
-}
-
 void process_arguments_bones(ecs* world, char* args[], int count) {
     (void) world;
     for (int i = 1; i < count; i++) {

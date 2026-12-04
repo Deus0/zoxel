@@ -35,7 +35,9 @@ void module_dispose_xr(ecs *world, void *ctx) {
     xr_end();
 }
 #endif
+#ifdef zox_tests
 #include "tst/_.c"
+#endif
 
 // a headset draws two eyes at a high refresh rate, so its defaults are lighter than the desktop's (a saved
 //  settings.cfg still wins): a shorter view, no grass animation, fewer npcs closer in
@@ -62,7 +64,9 @@ void import_xr(ecs* world) {
     zox_systems_xr_body(world);
     zox_systems_xr_scale(world);
     zox_systems_xr_runtime(world);
+#ifdef zox_tests
     zox_tsts_xr(world);
+#endif
 #ifdef zox_xr
     zox_log("[XR] Engaged");
     zox_xr_active = 1;
