@@ -8,6 +8,8 @@
 byte zox_tst_frp_stage = 0;
 double zox_tst_frp_time = 0;
 float3 zox_tst_frp_hand[2];     // the hand from the character, in its space: first person, roaming
+float3 zox_tst_frp_last;
+int zox_tst_frp_stable = 0;
 byte zox_tst_frp_held = 0, zox_tst_frp_released = 0;
 
 static inline float3 zox_tst_frp_hand_local(ecs* world, entity character, entity hand) {
@@ -52,6 +54,7 @@ byte zox_tst_free_roam_pose_ready(ecs* world) {
             return 0;
         }
         zox_tst_frp_hand[0] = zox_tst_frp_hand_local(world, character, hand);
+        zox_tst_frp_last = zox_tst_frp_hand[0];
         set_camera_free(world, camera);
         zox_setv(camera, CameraState, zox_camera_state_free);
         zox_tst_frp_stage = 1;
@@ -59,11 +62,17 @@ byte zox_tst_free_roam_pose_ready(ecs* world) {
         return 0;
     }
     if (zox_tst_frp_stage == 1) {
-        zox_tst_waiting = "the body posed a second, the camera roaming";
+        zox_tst_waiting = "the body's pose to settle, the camera roaming";
         if (t < 1) {
             return 0;
         }
-        zox_tst_frp_hand[1] = zox_tst_frp_hand_local(world, character, hand);
+        const float3 current = zox_tst_frp_hand_local(world, character, hand);
+        zox_tst_frp_stable = float3_distance(current, zox_tst_frp_last) > 0.005f ? 0 : zox_tst_frp_stable + 1;
+        zox_tst_frp_last = current;
+        if (zox_tst_frp_stable < 3) {
+            return 0;
+        }
+        zox_tst_frp_hand[1] = current;
         zox_tst_frp_held = zox_has(skeleton, LookHeld);
         zox_remove(camera, Roaming);
         attach_camera_to_character(world, camera, zox_tst_player_character(world));
@@ -71,11 +80,11 @@ byte zox_tst_free_roam_pose_ready(ecs* world) {
         zox_tst_frp_time = zox_current_time;
         return 0;
     }
-    zox_tst_waiting = "the camera back on the character";
-    if (t < 0.5) {
+    zox_tst_waiting = "the camera back on the character, its look released";
+    zox_tst_frp_released = !zox_has(skeleton, LookHeld);
+    if (!zox_tst_frp_released) {
         return 0;
     }
-    zox_tst_frp_released = !zox_has(skeleton, LookHeld);
     zox_tst_frp_stage = 3;
     return 1;
 }
