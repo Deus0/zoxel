@@ -40,6 +40,8 @@ there on its own.
   (`src/terrains/voxel/tst/light_helpers.c`) read actual CPU vertices/colors or GPU buffers, with corners and sky/block
   light in the same form. Upload can leave zero-length CPU arrays or remove those components; that is not a blank mesh or
   a light flash. Include `light_helpers.c` before the test that uses them rather than adding another mesh traversal.
+- **Trim unused chunk layers**: the chunk-parent fixture defaults to 27 chunks (`zox_tst_chunks_y_min = -1`). Set it to
+  `0` before the fixture spawns when the test needs only the middle and top layers; it builds 18 and caps the bottom.
 
 ## Reports and isolated runs
 
@@ -50,5 +52,5 @@ there on its own.
 ## Tools, not tests
 
 A test playing the whole game (towns, homes, a player walking) is slow and depends on what the world made. Keep it as
-a tool to check by hand, out of `bash bsh/tst.sh all` (its exclude list in [bsh/tst.sh](../../bsh/tst.sh)), with a
-minimal test for the case it found: `home_door_glow` is the tool, `dark_last_step` the test.
+a tool to check by hand, out of `bash bsh/tst.sh all` (`zox_tst_set_game("test_name")`), with a minimal test for the
+case it found: `home_door_glow` is the tool, `dark_last_step` the test.

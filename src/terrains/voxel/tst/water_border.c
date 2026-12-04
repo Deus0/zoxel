@@ -219,6 +219,7 @@ static byte zox_tst_wb_lod_depth(int3 position) {
 static void zox_tst_wb_lod_setup() {
     zox_tst_wb_case = zox_tst_wb_lod;
     zox_tst_chunks_depth = zox_tst_wb_lod_depth;
+    zox_tst_chunks_y_min = 0;
 }
 
 static void zox_tst_wb_flow_setup() {
