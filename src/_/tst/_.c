@@ -467,7 +467,6 @@ void process_arguments_tst(ecs* world, char* args[], int count) {
 
 // module tests below core (the "_" module), registered here as they can't see the harness
 #ifdef zox_tests
-#include "../octrees/tst/_.c"
 #include "../collections/tst/_.c"
 #include "../flecs/tst/_.c"
 #include "../maths/tst/_.c"
@@ -477,7 +476,6 @@ void process_arguments_tst(ecs* world, char* args[], int count) {
 
 void initialize_tst(ecs* world) {
 #ifdef zox_tests
-    zox_tsts_octrees();
     zox_tsts_collections(world);
     zox_tsts_maths();
     zox_tst_add("binary_size", zox_tst_binary_size_ready, zox_tst_binary_size_check, 30);

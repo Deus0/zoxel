@@ -48,21 +48,21 @@ static inline byte is_closed_##T(const T* node) {\
 zoxc_custom(T);\
 zox_octree_functions(T, default_value, type_offset_value)\
 \
-ECS_CTOR(T, ptr, {\
+zox_ctor(T, ptr, {\
     create_##T(ptr);\
 })\
 \
-ECS_COPY(T, dst, src, {\
+zox_copy(T, dst, src, {\
     collapse_##T(dst);\
     clone_##T(dst, src);\
 })\
 \
-ECS_MOVE(T, dst, src, {\
+zox_move(T, dst, src, {\
     collapse_##T(dst);\
     move_##T(dst, src);\
 })\
 \
-ECS_DTOR(T, ptr, {\
+zox_dtor(T, ptr, {\
     collapse_##T(ptr);\
 })
 
@@ -74,9 +74,4 @@ ECS_DTOR(T, ptr, {\
 
 #define zoxd_octree(T)\
     zoxd(T);\
-    ecs_set_hooks(world, T, {\
-        .ctor = ecs_ctor(T),\
-        .move = ecs_move(T),\
-        .copy = ecs_copy(T),\
-        .dtor = ecs_dtor(T),\
-    });
+    zox_define_hooks(T)

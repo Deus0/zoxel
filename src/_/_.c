@@ -35,7 +35,6 @@
 #include "pathing/_.c"
 #include "types/_.c"
 #include "sta/_.c"
-#include "octrees/_.c"
 #include "windows/_.c"
 
 // Globals

@@ -12,6 +12,7 @@
 #include "lores/_.c"
 #include "names/_.c"
 #include "nodes/_.c"
+#include "octrees/_.c"
 #include "pets/_.c"
 #include "races/_.c"
 #include "saves/_.c"
@@ -126,6 +127,7 @@ void import_zox(ecs* world) {
     zox_add_module(lores);
     zox_add_module(names);
     zox_add_module(nodes);
+    zox_add_module(octrees);
     zox_add_module(pets);
     zox_add_module(races);
     zox_add_module(saves);

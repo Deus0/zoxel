@@ -3,9 +3,11 @@
 How voxels, lights, sides and bones are stored, what reads and writes them, what they cost, and what's worth
 changing. Measured 2026-11-15 (see "Cost").
 
-Code: [src/_/octrees](../../src/_/octrees) (the generic functions, no world needed), the types in
+Code: the `octrees` module, [src/octrees](../../src/octrees) (its own module above core since 2026-12-04, no systems:
+the generic functions in fun/, no world needed, the component macros in com/), the types in
 [chunks3/com](../../src/chunks/chunks3/com) and [lights3/com](../../src/lights/lights3/com). Tests:
-`bash bsh/tst.sh octree_basics` and the other `octree_*` tests ([src/_/octrees/tst](../../src/_/octrees/tst/_.c)).
+`bash bsh/tst.sh octree_basics` and the other `octree_*` tests ([src/octrees/tst](../../src/octrees/tst/_.c)), pure
+logic, and `octree_components` for the flecs hooks (ctor, copy, clone, table moves, delete, the heap checked).
 
 ## A node
 
@@ -14,7 +16,7 @@ Code: [src/_/octrees](../../src/_/octrees) (the generic functions, no world need
 ```
 
 - `ptr` first, `value` right after it: every function works on any node type through its size (`stride`) and its
-  `type_offset`, there's one implementation ([base.c](../../src/_/octrees/base.c)).
+  `type_offset`, there's one implementation ([base.c](../../src/octrees/fun/base.c)).
 - Closed: `ptr` is NULL, the node is its `value` for its whole cube. Open: `ptr` is a block of 8 children (one
   malloc of `8 * stride`), in x | y << 1 | z << 2 order (`byte3_octree_array_index`).
 - Linked (`type == node_type_instance`, VoxelNode only): `ptr` is an `OctreeLink` to an entity (a block vox, a door),
@@ -36,7 +38,7 @@ Code: [src/_/octrees](../../src/_/octrees) (the generic functions, no world need
 | `ActiveOctree` | basic | what's switched on (a door open, a gravity cube on), saved, doc/tech/blocks.md | 0 (off) |
 | `GravityOctree` | basic | where gravity pulls (terrain/gravity, doc/tech/physics.md) | 0 (the realm's) |
 
-`zoxc_octree_basic(T, byte, default)` or `zoxc_octree_linked(...)` ([components.c](../../src/_/octrees/components.c))
+`zoxc_octree_basic(T, byte, default)` or `zoxc_octree_linked(...)` ([com/octree.c](../../src/octrees/com/octree.c))
 makes the component with its hooks (the tree is freed on remove, cloned on copy, moved on move) and its typed
 functions: `create_T`, `close_T`, `collapse_T`, `clone_T`, `get_children_T`, `has_children_T`, `getv_T`, setters,
 neighbour reads. `zox_octree_functions` alone gives the functions without a component, for tests.
@@ -48,7 +50,7 @@ lights, the chunk's voxels to skip solids (tst octree_debug). The lights' and gr
 
 ## Reading and writing
 
-- `walk_octree(node, depth, position, ..., mode)` ([root.c](../../src/_/octrees/root.c)): `STOP` returns the deepest
+- `walk_octree(node, depth, position, ..., mode)` ([root.c](../../src/octrees/fun/root.c)): `STOP` returns the deepest
   node there is toward a position (a closed node above the depth answers for it), `OPEN` allocates down to the depth
   (NULL if a link is in the way).
 - `get_octree_value` / `getv_T(node, depth, position)`: a walk and a read, up to `depth` pointer hops.
@@ -59,7 +61,7 @@ lights, the chunk's voxels to skip solids (tst octree_debug). The lights' and gr
   values), or both in one pass (`optimize_reduce_octree_node`).
 - `octree_fill_grid` (root.c): a tree's voxels at a depth into a flat grid of bytes, clipped to the grid (a
   neighbour's border slab costs only that slab), `leaf_max` for lights. For systems that read most of a tree.
-- [flatten.c](../../src/_/octrees/flatten.c): the tree as one array of uints (value in 8 bits, first child index in
+- [flatten.c](../../src/octrees/fun/flatten.c): the tree as one array of uints (value in 8 bits, first child index in
   24), the layout a gpu shader reads (doc/plans/gpu_meshing.md), breadth first.
 
 ## Threads

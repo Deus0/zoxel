@@ -1,11 +1,4 @@
-#include "data.c"
-#include "base.c"
-#include "root.c"
-#include "tree.c"
-#include "components.c"
-#include "macros.c"
-#include "flatten.c"
-
+// a model's size from its depth, scaled by a ratio (a depth 5 tree is 32 a side)
 static inline byte3 get_scaled_size(
     byte depth,
     float3 ratio)

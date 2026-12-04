@@ -221,7 +221,6 @@ void entity_array_d_add(entity_array_d *dynamic_array, entity array_entry);
 float2 *finalize_arrayd_float2(float2_array_d *dynamic_array);
 float3 *finalize_arrayd_float3(float3_array_d *dynamic_array);
 int *finalize_arrayd_int(int_array_d *dynamic_array);
-uint flatten_octree(const void *root, size_t stride, size_t type_offset, byte max_values, uint **out);
 void float2_array_d_add(float2_array_d *dynamic_array, float2 array_entry);
 void float3_array_d_add(float3_array_d *dynamic_array, float3 array_entry);
 void float4x4_array_d_add(float4x4_array_d *dynamic_array, float4x4 array_entry);

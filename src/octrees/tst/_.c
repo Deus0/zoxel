@@ -1,7 +1,7 @@
-// tst: octrees, pure logic tests for src/_/octrees (no world, no terrain, no gpu)
+// tst: octrees, pure logic tests for src/octrees (no terrain, no gpu; only octree_components uses the world)
 //  - checked against a dense byte array reference, so any walk/set/reduce bug shows as a mismatch
 //  - run: bash bsh/tst.sh octree_set_get (or any name below), bash bsh/tst.sh all
-//  - included from src/_/tst/_.c, as "_" is below the tst harness
+//  - registered by import_octrees
 //  - every test is ready on the first frame, they never wait for the game
 
 // same layout as VoxelNode: children ptr first, value after it, then type
@@ -857,8 +857,11 @@ void zox_tst_octree_leaks_check(ecs* world) {
 }
 #endif
 
-void zox_tsts_octrees() {
+#include "components.c"
+
+void zox_tsts_octrees(ecs* world) {
     const double timeout = 30;
+    zox_components_tst_octrees(world);
     zox_tst_add("octree_basics", zox_tst_octrees_ready, zox_tst_octree_basics_check, timeout);
     zox_tst_add("octree_set_get", zox_tst_octrees_ready, zox_tst_octree_set_get_check, timeout);
     zox_tst_add("octree_reduce", zox_tst_octrees_ready, zox_tst_octree_reduce_check, timeout);
@@ -869,4 +872,5 @@ void zox_tsts_octrees() {
     zox_tst_add("octree_nearby", zox_tst_octrees_ready, zox_tst_octree_nearby_check, timeout);
     zox_tst_add("octree_links", zox_tst_octrees_ready, zox_tst_octree_links_check, timeout);
     zox_tst_add("octree_leaks", zox_tst_octrees_ready, zox_tst_octree_leaks_check, timeout);
+    zox_tst_add("octree_components", zox_tst_octrees_ready, zox_tst_octree_components_check, timeout);
 }
