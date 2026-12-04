@@ -36,6 +36,17 @@ zoxc_array(ChunkNeighbors, entity, chunk_neighbors_length);
 zoxc_array(MeshBorderDepths, byte, chunk_neighbors_length);
 zoxc_array(MeshBorderRevisions, uint, chunk_neighbors_length);
 zoxc_uint(ChunkDrawRevision);
+// the depths a chunk mesh's last build read its 6 neighbours at (chunk_voxel_grid, smooth_grid_drawn_depths): once a
+//  neighbour shows another depth (ChunkShownChanged) the mesh is rebuilt if it read something else (sys/border_heal.c)
+zoxc_array(MeshBuiltBorder, byte, chunk_neighbors_length);
+zox_tag(ChunkShownChanged);     // a chunk's shown meshes changed this frame (chunk_mesh_show): its neighbours checked
+#ifdef zox_tests
+// what a mesh's last cpu build read of its 6 neighbours: their draw revisions, whether a plan (MeshBorderDepths) gave
+//  them, the frame: tst seams logs them beside a stable hidden face
+zoxc_array(TestMeshBuiltRevisions, uint, chunk_neighbors_length);
+zoxc_uint(TestMeshBuiltFrame);
+zoxc_byte(TestMeshBuiltPlanned);
+#endif
 #define chunk_side_open 255
 #define chunk_side_mixed 254
 zoxc_byte(ActiveDepth);
@@ -131,6 +142,13 @@ void zox_components_chunks3(ecs* world) {
     zoxd(MeshBorderDepths);
     zoxd(MeshBorderRevisions);
     zoxd_uint(ChunkDrawRevision);
+    zoxd(MeshBuiltBorder);
+    zoxd_tag(ChunkShownChanged);
+#ifdef zox_tests
+    zoxd(TestMeshBuiltRevisions);
+    zoxd_uint(TestMeshBuiltFrame);
+    zoxd_byte(TestMeshBuiltPlanned);
+#endif
     zoxd_byte(ActiveDepth);
     zoxd_arrayd(ChunkTransitionQueue);
     zoxd_double(ChunkTransitionQueued);

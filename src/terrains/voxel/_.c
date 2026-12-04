@@ -16,6 +16,8 @@ byte zox_terrain_chunk_lod_system = 0;
 // the stream queue's budget a frame (lod changes and spawns, distance only updates are outside it), doc/done/streaming.md
 float stream_update_ms = 2;
 byte stream_updates_max_per_frame = 8;
+// rebuild a chunk's neighbours as its lod starts changing with atomic swaps too (stream.c): to compare
+byte zox_terrain_lod_start_rebuild = 0;
 byte zox_terrain_no_chunks = 0;   // tunks stream without chunks: their maps only (towns/dbg/maps_dump.c)
 float stream_update_aging = 1;  // tunks closer an update counts for each second it waited, so far ones aren't starved
 // slots the queue spent, by kind (tests log them: perf_fly), doc/done/streaming.md
@@ -53,6 +55,11 @@ void import_voxel_terrains(ecs* world) {
     zox_systems_terrain(world);
 #ifdef zox_tests
     zox_tsts_terrain(world);
+    // zox_tst_lod_start_rebuild=1: the neighbours' rebuild as a lod starts changing (stream.c), to compare against
+    const char* lod_start = getenv("zox_tst_lod_start_rebuild");
+    if (lod_start && (lod_start[0] == '0' || lod_start[0] == '1')) {
+        zox_terrain_lod_start_rebuild = lod_start[0] == '1';
+    }
 #endif
     add_hook_terminal_command(process_arguments_terrain);
     add_hook_spawn_prefabs(spawn_prefabs_terrain);

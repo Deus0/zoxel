@@ -135,6 +135,23 @@ static inline byte chunk_side_depth(ecs* world, entity chunk) {
 
 static inline byte chunk_active_depth(ecs* world, entity chunk);
 static inline uint chunk_draw_revision(ecs* world, entity chunk);
+extern byte zox_chunks3_atomic_transitions;
+
+// what a mesh built without a plan (MeshBorderDepths) reads of a neighbour: with atomic swaps the depth it shows
+//  (chunk_active_depth), as a plan would; a swap replaces the meshes round it itself (transition.c). Open while it
+//  was unsettled (chunk_side_depth, legacy swaps) a shown mesh rebuilt mid swap (smooth lights' "older than its
+//  chunk's voxels", a planless BuildMesh) drew its whole border into the neighbour, stable once that settled, as
+//  nothing rebuilt it (tst chunk_mesh_flicker: ~half its runs, both sides "swapping [0] to [n]")
+//  - its materials at different depths (chunk_side_mixed, mid swap) it's the legacy rule's
+static inline byte chunk_border_depth(ecs* world, entity neighbor) {
+    if (zox_chunks3_atomic_transitions) {
+        const byte active = chunk_active_depth(world, neighbor);
+        if (active != chunk_side_mixed) {
+            return active;
+        }
+    }
+    return chunk_side_depth(world, neighbor);
+}
 
 // a chunk's meshes rebuild (BuildMesh), against its voxels and its neighbours' as they are then: its voxels or a
 //  neighbour changed. Added even when one seems built already: a mesh building this frame had its BuildMesh's removal

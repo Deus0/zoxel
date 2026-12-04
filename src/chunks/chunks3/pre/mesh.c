@@ -6,8 +6,14 @@ entity spawn_prefab_chunk_mesh(
     entity e = zox_prefab_from_parent(world, prefab);
     zox_set_unique_name(e, "chunk_mesh");
     zox_add(e, ChunkMesh);
+    MeshBuiltBorder built;
+    memset(built.value, chunk_side_open, sizeof(built.value));
+    zox_set_data(e, MeshBuiltBorder, built);
 #ifdef zox_tests
     zox_add(e, TestMeshBorder);
+    zox_setv(e, TestMeshBuiltRevisions, { { 0 } });
+    zox_setv(e, TestMeshBuiltFrame, 0);
+    zox_setv(e, TestMeshBuiltPlanned, 0);
 #endif
     zox_setv(e, RenderDepth, 0);
     // NOTE: Start Building and Disabled

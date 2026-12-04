@@ -427,6 +427,16 @@ static inline void zox_tst_seam_side(ecs* world, entity cx, entity cy, const zox
                         if (entity_x || entity_y) {
                             zox_log("[tst]    separate entity meshes occupy own [%i], neighbour [%i]", entity_x, entity_y);
                         }
+                        const entity built_mesh = x->mesh[i];
+                        if (zox_has(built_mesh, TestMeshBuiltRevisions) && zox_has(built_mesh, MeshBuiltBorder)) {
+                            zox_log("[tst]    built frame [%u] (now %u) planned [%i]: read the neighbour at depth [%i] revision [%u]; "
+                                "it now draws depth [%i] revision [%u], lod dirty [%i]",
+                                zox_getv(built_mesh, TestMeshBuiltFrame), ecs_run_count, zox_getv(built_mesh, TestMeshBuiltPlanned),
+                                zox_get(built_mesh, MeshBuiltBorder)->value[direction],
+                                zox_get(built_mesh, TestMeshBuiltRevisions)->value[direction],
+                                zox_has(cy, ActiveDepth) ? zox_getv(cy, ActiveDepth) : -1, chunk_draw_revision(world, cy),
+                                zox_has(cy, ChunkLodDirty) ? zox_getv(cy, ChunkLodDirty) : -1);
+                        }
                         if (zox_tst_seam_log_more) {
                             char more[512] = { 0 };
                             zox_tst_seam_log_more(world, cx, cy, more, sizeof(more));

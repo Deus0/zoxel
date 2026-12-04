@@ -1,7 +1,7 @@
 // A textured chunk mesh from a voxel grid (doc/plans/chunks_refactor.md, phase 2): the game's cpu meshing, and its
 //  smooth lights' faces (lights3/sys/build_smooth.c), in the same order
 //  - the grid: the chunk's voxels at the mesh's depth as bytes, a voxel of border from its 6 neighbours, each at the
-//    prepared mesh's explicit MeshBorderDepths when it has a plan, else at the depth it draws (chunk_side_depth)
+//    prepared mesh's explicit MeshBorderDepths when it has a plan, else at the depth it shows (chunk_border_depth)
 //  - which faces show is the gpu mesher's rule (fun/gpu_mesh.c face_shows, gpu_mesh_grid_faces): a voxel of the mesh's
 //    material, beside one that doesn't hide it (block_material_hides); into a missing chunk only its top
 //  - faces are written as build_textured.c writes them: the same corners, uvs and lowered tops (flowing water)
@@ -93,7 +93,7 @@ static inline byte voxel_grid_shows(const voxel_grid* grid, int size, int i, int
 }
 
 // a chunk's grid at depth for a material's mesh (hides: voxel_grid_material): its 6 neighbours at the depths they draw
-//  (chunk_side_depth, open while unsettled), every tree locked while it's read (zox_lock_voxel_trees); buffer is the
+//  (chunk_border_depth: the depth each shows), every tree locked while it's read (zox_lock_voxel_trees); buffer is the
 //  system's, voxel_grid_cells(depth) big
 static inline void chunk_voxel_grid(ecs* world, entity chunk, entity mesh, byte depth, const byte* hides, byte* buffer,
     voxel_grid* grid) {
@@ -110,10 +110,26 @@ static inline void chunk_voxel_grid(ecs* world, entity chunk, entity mesh, byte 
         if (!zox_valid(neighbor) || !zox_has(neighbor, VoxelNode) || !zox_has(neighbor, NodeDepth)) {
             continue;
         }
-        neighbor_depths[j] = planned ? planned->value[j] : chunk_side_depth(world, neighbor);
+        neighbor_depths[j] = planned ? planned->value[j] : chunk_border_depth(world, neighbor);
         neighbor_voxels[j] = zox_get(neighbor, VoxelNode);
         neighbor_locks[j] = &(zox_mut(neighbor, VoxelNodeLock)->value);
     }
+    if (zox_valid(mesh) && zox_has(mesh, MeshBuiltBorder)) {
+        MeshBuiltBorder* built = zox_get_mut(mesh, MeshBuiltBorder);
+        for (byte j = 0; j < 6; j++) {
+            built->value[j] = neighbor_voxels[j] ? neighbor_depths[j] : chunk_side_open;
+        }
+    }
+#ifdef zox_tests
+    if (zox_valid(mesh) && zox_has(mesh, TestMeshBuiltRevisions)) {
+        TestMeshBuiltRevisions* built_revisions = zox_get_mut(mesh, TestMeshBuiltRevisions);
+        for (byte j = 0; j < 6; j++) {
+            built_revisions->value[j] = chunk_draw_revision(world, neighbors->value[j]);
+        }
+        zox_get_mut(mesh, TestMeshBuiltFrame)->value = ecs_run_count;
+        zox_get_mut(mesh, TestMeshBuiltPlanned)->value = planned != NULL;
+    }
+#endif
     spinlock* locked[7];
     const byte locked_count = zox_lock_voxel_trees(&(zox_mut(chunk, VoxelNodeLock)->value), neighbor_locks, locked);
     voxel_grid_fill(grid, buffer, zox_get(chunk, VoxelNode), neighbor_voxels, neighbor_depths, depth, hides);

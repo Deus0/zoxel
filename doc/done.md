@@ -4,6 +4,18 @@ Finished work, newest first: what was done, the cause and the fix. Finished plan
 **Contents:** [12-04](#2026-12-04) · [12-01](#2026-12-01) · [11-30](#2026-11-30) · [11-29](#2026-11-29) · [11-28](#2026-11-28) · [11-27](#2026-11-27) · [11-26](#2026-11-26) · [11-25](#2026-11-25) · [11-24](#2026-11-24) · [11-23](#2026-11-23) · [11-22](#2026-11-22) · [11-21](#2026-11-21) · [11-20](#2026-11-20) · [11-19](#2026-11-19) · [11-18](#2026-11-18) · [11-17](#2026-11-17) · [11-16](#2026-11-16) · [11-15](#2026-11-15) · [Older](#moved-from-todo-2026-11-14)
 
 ## 2026-12-04
+- Fewer streaming dips: a chunk's lod change no longer rebuilds every mesh of its six neighbours (stream.c, with
+  atomic swaps); about 2000 BuildMesh adds in a crossing's frame. Edge2 headless far 16, two runs each: frames over
+  11.1ms 211/226 against 360/438 before, steps settling in 10.1/10.0s against 10.7/10.9s, mean 8.5 against 9.0ms,
+  load the same; P99 23.5/24.1ms against 21.3/23.5ms and the worst frame unchanged (doc/tech/experiments.md)
+- Hidden faces where two chunks first show (tst chunk_mesh_flicker failed about half its runs, 64 to 1024 stable
+  hidden faces, a whole border face): a mesh built while a neighbour showed nothing or was mid swap read it open and
+  drew its border into it, and nothing rebuilt it once the neighbour showed (that skipped rebuild above healed some).
+  Fix: a mesh built without a plan reads the depth each neighbour shows (chunk_border_depth, not the legacy open
+  rule), every build records the depths it read (MeshBuiltBorder), and a frame after a chunk's shown meshes change
+  (ChunkShownChanged) its neighbours' shown meshes that read another depth of it rebuild (sys/border_heal.c). 10 of 10
+  flicker runs passed after, with and without the lod start rebuild. Found with test-only build records
+  (TestMeshBuiltRevisions, Frame, Planned) logged beside each stable hidden face (seams.c)
 - Octrees out of core into their own module, src/octrees (dat, fun, com, tst), so core shrinks and octrees build
   and test on their own (doc/plans/modularity.md, Reducing core). Nothing in core used them. Their component macros
   use new flecs hook wrappers (zox_ctor, zox_copy, zox_move, zox_dtor in src/_/flecs/mcr/hooks.c) instead of raw

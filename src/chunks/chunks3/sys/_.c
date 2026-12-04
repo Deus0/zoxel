@@ -27,6 +27,7 @@
 #include "transition_legacy.c"
 #include "transition.c"
 #include "transition_queue.c"
+#include "border_heal.c"
 
 void zox_systems_chunks3(ecs *world) {
     // a voxel its entity stops drawing: its chunk draws it again (fun/drawn.c)
@@ -229,6 +230,14 @@ void zox_systems_chunks3(ecs *world) {
         [out] chunks3.ChunkLodDirty,
         [out] chunks.ChunkMeshTimer,
         [none] chunks.ChunkTextured,
+    );
+    // a frame after a chunk's shown meshes changed, its neighbours' meshes built against another depth of it rebuild
+    zox_system_1(
+        chunk_border_heal_system,
+        zoxp_cameras,
+        [in] chunks3.ChunkNeighbors,
+        [none] chunks3.ChunkShownChanged,
+        [none] chunks3.Chunk3,
     );
     // After the gpu grid fills have merged, the swap sees the meshes each neighbour still owes.
     zox_system_1(

@@ -31,7 +31,10 @@ PanVK needs the mainline panthor kernel driver). The headless release build with
 | control 1 | 30.3s | 10.73s | 9.03ms | 8.75ms | 21.29ms | 32.08ms | 360 of 3184 |
 | control 2 | – | 10.89s | 9.20ms | 8.83ms | 23.52ms | 36.43ms | 438 of 3204 |
 
-An average streaming frame: 6.47ms systems, 1.22ms merges (0.58ms of it observers), 1.34ms the rest; 152.8 commands
+| skip the lod start rebuild, border heal, 1 | 30.3s | 10.13s | 8.49ms | 8.03ms | 23.51ms | 32.83ms | 211 of 3094 |
+| skip the lod start rebuild, border heal, 2 | 31.3s | 10.01s | 8.56ms | 8.07ms | 24.07ms | 34.65ms | 226 of 3070 |
+
+An average streaming frame (control): 6.47ms systems, 1.22ms merges (0.58ms of it observers), 1.34ms the rest; 152.8 commands
 (122.8 adds, 16.1 removes, 9.9 sets, 3.9 deletes) over 10 merges. These are CPU numbers only: compare runs on this
 machine, not with the desktop's Vulkan GPU meshing ones below.
 

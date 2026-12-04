@@ -468,7 +468,9 @@ it, an Update variant tag the update systems read as a [none] term)
 	  at once (budgets are per system and thread, nothing bounds their sum) plus BuildMesh merge bursts; a fixed frame
 	  deadline starved loading, skipping the lod start neighbour rebuild settled steps 34% faster with half the frames
 	  over 11.1ms but drew hidden faces and seams (doc/tech/experiments.md)
-	- next: fix the first-reveal hidden faces (doc/bugs.md) so the lod start rebuild can go; a deadline that scales
+	- done 2026-12-04: the first-reveal hidden faces fixed (border heal), the lod start rebuild gone: 45% fewer
+	  frames over 11.1ms on the Edge2 proxy, P99 and the worst frame not lower yet (doc/done.md)
+	- next: a deadline that scales
 	  with the device (a share of each budget always spent); fewer root visits in the transition scheduler (~40 per
 	  commit, each re-collecting its group and re-reading six voxel faces, ~92 border invariance reads a commit); the
 	  ownership check (`chunk_transition_owns`, six neighbours of every swapping chunk every frame) is most of the

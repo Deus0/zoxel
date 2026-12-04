@@ -121,11 +121,16 @@ static inline guint chunk_gpu_terrain(ecs* world, entity terrain, guint2* grid) 
 
 // its neighbours' voxels at the depth they draw (chunk_drawn_depth): a face against voxels a coarser lod doesn't
 //  show was a hole where lods met (tst stream_seams); the 6 beside it its faces meet as cpu sides do
-//  (chunk_side_depth: open while unsettled, smooth_grid_borders); a prepared mesh's six MeshBorderDepths override the
+//  (chunk_border_depth: the depth each shows, smooth_grid_borders); a prepared mesh's six MeshBorderDepths override the
 //  face neighbours' states, while edge and corner neighbours keep their drawn depths for lighting
 static inline void smooth_grid_drawn_depths(ecs* world, smooth_grid* grid, const entity* nearby_chunks, entity mesh) {
     grid->use_neighbor_depths = 1;
     const MeshBorderDepths* planned = zox_valid(mesh) && zox_has(mesh, MeshBorderDepths) ? zox_get(mesh, MeshBorderDepths) : NULL;
+    // what it read beside it (MeshBuiltBorder, sys/border_heal.c)
+    MeshBuiltBorder* built = zox_valid(mesh) && zox_has(mesh, MeshBuiltBorder) ? zox_get_mut(mesh, MeshBuiltBorder) : NULL;
+    if (built) {
+        memset(built->value, chunk_side_open, sizeof(built->value));
+    }
     for (byte j = 0; j < 27; j++) {
         const entity chunk = nearby_chunks[j];
         if (j == OCTREE_INDEX(0, 0, 0) || !zox_valid(chunk)) {
@@ -136,8 +141,11 @@ static inline void smooth_grid_drawn_depths(ecs* world, smooth_grid* grid, const
         const byte beside = (o.x != 1) + (o.y != 1) + (o.z != 1) == 1;
         const byte d = o.x != 1 ? direction_left + (o.x == 2) : o.y != 1 ? direction_down + (o.y == 2) :
             direction_back + (o.z == 2);
-        grid->voxel_depths[j] = beside ? (planned ? planned->value[d] : chunk_side_depth(world, chunk)) :
+        grid->voxel_depths[j] = beside ? (planned ? planned->value[d] : chunk_border_depth(world, chunk)) :
             chunk_drawn_depth(world, chunk);
+        if (beside && built) {
+            built->value[d] = grid->voxel_depths[j];
+        }
     }
 }
 

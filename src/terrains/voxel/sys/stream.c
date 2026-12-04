@@ -173,11 +173,13 @@ static inline byte stream_tunk_distance(ecs* world, entity terrain, entity tunk,
             continue;
         }
         zox_setm(chunk, RenderDepth, new_tunk_render_depth);
-        // unsettled now: its neighbours open their faces into it till it's swapped (chunk_side_depth)
-        //  - not skipped with atomic swaps: it also replans their shown meshes, which heals a border one built open
-        //    against a chunk that was mid swap; skipped, tst chunk_mesh_flicker failed 5 of 5 with seams
-        //    (doc/tech/experiments.md)
-        chunk_neighbors_rebuild_sides(world, chunk);
+        // legacy swaps: unsettled now, its neighbours open their faces into it till it's swapped (chunk_side_depth)
+        //  - atomic swaps skip it: a shown neighbour mesh rebuilt now read the depth this chunk still shows
+        //    (chunk_border_depth), the same faces, and the swap's group prepares the replacements itself; it was ~2000
+        //    BuildMesh adds in a crossing's frame (8 lod updates x a stack x 6 neighbours' meshes, doc/tech/experiments.md)
+        if (!zox_chunks3_atomic_transitions || zox_terrain_lod_start_rebuild) {
+            chunk_neighbors_rebuild_sides(world, chunk);
+        }
         // NOTE: New component
         zox_setv(chunk, ChunkLodDirty, zox_chunk_lod_dirty_start);
         if (dbg_log >= 2) {

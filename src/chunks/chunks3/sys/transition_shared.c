@@ -86,6 +86,9 @@ static inline void chunk_mesh_show(ecs* world, entity material, entity target) {
         if (zox_valid(chunk)) {
             zox_setv(chunk, ActiveDepth, zox_getv(target, RenderDepth));
             zox_setv(chunk, ChunkDrawRevision, chunk_draw_revision(world, chunk) + 1);
+            if (!zox_has(chunk, ChunkShownChanged)) {
+                zox_add(chunk, ChunkShownChanged);
+            }
         }
     }
 }

@@ -221,14 +221,6 @@ From playing the game: confirm, reproduce in a test, then fix.
 - Npcs beyond the near distance show at lod 0, as giant blocks: hide them instead
 - Physics on lower lod chunks used to glitch; check whether it still does
 - Seams still flash where lods meet while walking, rarely (doc/plans/chunk_lods.md)
-- Hidden faces where two chunks first show (2026-12-04): `chunk_mesh_flicker --release` (software GL, CPU meshing)
-  failed 3 of 6 and 2 of 4 runs on master with 64 to 1024 stable hidden solid faces: a whole border face (16x16 at
-  depth 4), both chunks "swapping [0] to [4]" (first reveals, the same depth), vertical neighbours too. A shown mesh's
-  border built open against a chunk that had nothing shown yet stays drawn till something rebuilds it; the lod start
-  rebuild (`stream_tunk_distance`) heals some of them, skipping it failed 9 of 10 runs with seams too. Deferring
-  commits beside a same-frame commit didn't help (doc/tech/experiments.md). Next: log, for the mesh drawing the stale
-  faces, when it was built and what plan it read for that neighbour, and whether the neighbour's first group included
-  it
 - Lights at lods (2026-11-23): tst chunk_mesh_flicker logs steps as lods swap (a coarse lod's upward faces lighter
   than a fine one's, 27 to 238 at the coarsest: one light a cell, its lit air's mean). Fix: a coarse cell's light
   from the air over its faces' own voxels, not its whole cell's; then play test the dark flicker flying (vulkan)
