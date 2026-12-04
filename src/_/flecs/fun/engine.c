@@ -77,7 +77,9 @@ void main_loop(ecs *world) {
     emscripten_set_main_loop(&update_ecs_web, -1, 1); // old - 60, 1);
 #else
     signal(SIGINT, handle_terminal_close);     // Handles closing from control + c
+#if !defined(zox_android) || !defined(zox_tests)
     signal(SIGSEGV, handle_segfault);
+#endif
 #ifdef zox_windows
     SetUnhandledExceptionFilter(handle_unhandled_exception);
 #endif

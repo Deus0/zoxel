@@ -536,6 +536,8 @@ Design and examples are in [Engine arguments and terminal commands](tech/args.md
   flipped y with glFrontFace(GL_CW), and the mixed pose handed to OpenXR (doc/plans/xr.md)
 
 # Tests
+- CI: build the debug test binary once and upload it with its runtime files; all eight shards download that artifact
+  and run with `--nobuild`, instead of each spending a minute or two compiling the same binary
 - Small fixtures still needed for game soaks that were moved without a matching refactor (these are follow-up coverage,
   not completed optimizations):
   - `highways`: deterministic town/region links from every gate, without procedural region selection

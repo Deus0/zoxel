@@ -87,7 +87,10 @@ page shows each key, so the one to revoke is the one ending in those characters.
 	- `test`: every test in 8 shards, `bash bsh/tst.sh all --shard <i>/8 --skip lint_builds` (the builds check what
 	  lint_builds does), split by [tests.md](../tests.md)'s times, on linux in software (llvmpipe, opengl es, the
 	  packages from `bash bsh/deps.sh --tests`); failed logs are the shard's tst-logs artifact
-	- `web_test`: bsh/web_tst.sh's default set in chromium
+	- `web_test`: bsh/web_tst.sh's default set in chromium, including the geometry and chunk render smokes
+	- `android_test`: an x86_64 test apk on a headless Android emulator, provisioned by the SDK and shell
+	  (bsh/android_emulator_tst.sh); bsh/android_tst.sh checks native rendering, then Home/minimize and
+	  relaunch/restore. The Android release builds wait for it
 	- shards stay as the tests get faster ([plans/tests.md](../plans/tests.md)): more tests keep coming
 - `report` (also when tests failed): the shards' results (tst/results_<i>.tsv) merged by bsh/tst_report.sh, a
   summary on the run's page (failures, slowest tests); on master, its files on the `tests` release (results.tsv,

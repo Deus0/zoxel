@@ -62,6 +62,7 @@ install="0"
 logcat="0"
 logs="0"
 verbose="0"
+tests="0"
 gfx="opengl"    # opengl, vulkan, headless
 is_xr="0"
 testsdl="0"
@@ -92,6 +93,7 @@ fi
 [[ " $* " == *" --logcat "* ]] && logcat="1"
 [[ " $* " == *" --logs "* ]] && logs="1"
 [[ " $* " == *" --verbose "* ]] && verbose="1"
+[[ " $* " == *" --tests "* ]] && tests="1"
 [[ " $* " == *" --mixer "* ]] && sdl_mixer="1"
 [[ " $* " == *" --opengl "* ]] && gfx="opengl"
 [[ " $* " == *" --vulkan "* ]] && gfx="vulkan"
@@ -105,8 +107,19 @@ if [[ "${gfx}" == "vulkan" && "${testxr}" == "1" ]]; then
 fi
 
 date_str=$(date +%Y_%m_%d)
+android_abi="${zox_android_abi:-arm64-v8a}"
+if [[ "${is_xr}" == "1" && "${android_abi}" != "arm64-v8a" ]]; then
+    echo "ERROR: OpenXR's loader is only staged for arm64-v8a."
+    exit 1
+fi
+case "${android_abi}" in
+    arm64-v8a) apk_arch="arm" ;;
+    x86_64) apk_arch="x64" ;;
+    x86) apk_arch="x86" ;;
+    *) echo "ERROR: unsupported zox_android_abi [${android_abi}]"; exit 1 ;;
+esac
 
-apk_path="${apk_dir}/${game_name}_android_arm"
+apk_path="${apk_dir}/${game_name}_android_${apk_arch}"
 [[ "${is_xr}" == "1" ]] && apk_path="${apk_path}_xr"
 [[ "${gfx}" == "vulkan" ]] && apk_path="${apk_path}_vulkan"
 [[ "${profile}" == "release" && "${signed}" == "0" ]] && apk_path="${apk_path}_unsigned"
@@ -119,7 +132,6 @@ mkdir -p "${apk_dir}"
 # Pathing
 # ============================================================
 
-android_abi="arm64-v8a"
 and_path="${root}/and"
 sdk_path="${and_path}/sdk"
 ndk_path="${and_path}/ndk"
@@ -442,6 +454,11 @@ fi
 if [[ "${verbose}" == "1" ]]; then
     echo "+ Added [verbose]"
     dflags+=" -Dzox_verbose"
+fi
+
+if [[ "${tests}" == "1" ]]; then
+    echo "+ Added [tests]"
+    dflags+=" -Dzox_tests -Dzox_logs"
 fi
 
 echo "* Added [sdl]"
@@ -774,6 +791,7 @@ sed -i \
     -e "s/minSdkVersion [0-9]*/minSdkVersion ${android_min_api}/" \
     -e "s/APP_PLATFORM=android-[0-9]*/APP_PLATFORM=android-${android_min_api}/" \
     -e "s/ANDROID_PLATFORM=android-[0-9]*/ANDROID_PLATFORM=android-${android_min_api}/" \
+    -e "s/abiFilters '[^']*'/abiFilters '${android_abi}'/g" \
     "${app_gradle}"
 
 # ============================================================

@@ -6,7 +6,11 @@ extern void engine_end(); // engine
 
 void sdl_events_system(iter* it) {
     zox_sys_on_begin();
+#if defined(zox_android) && defined(zox_tests)
+    byte dbg_log = 1;
+#else
     byte dbg_log = 0;
+#endif
     zox_sys_world();
     reset_sdl_inputs(world);
     entity e = main_app;

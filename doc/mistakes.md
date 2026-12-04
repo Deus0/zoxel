@@ -1,5 +1,13 @@
 # Mistakes to avoid
 
+## Restored GPU buffers are not ready to draw, 2026-12-05
+
+Disposing and recreating mesh buffers leaves an interval before their contents are reuploaded. Android's renderer crashed in `glDrawElements` during this interval; progressing through basic, colored and UI meshes showed it was a shared restore invariant, not a driver workaround. Reset `MeshRenderCount` on disposal so existing renderers skip empty buffers, skip dirty render textures and mesh data in UI, and keep the desktop `gpu_restore` and `gpu_restore_game` image/count antitheses alongside the Android lifecycle test.
+
+## Android paths need core pathing and terminated strings, 2026-12-05
+
+Test captures initially used the desktop-relative `../../tst`, then an unterminated Android `data_path` produced garbage in the path. Platform tests must use the core pathing layer's writable data directory, not a hardcoded desktop path or a direct platform API in the test. Android pathing now uses `zox_copy_string`, which includes the null terminator; `clone_str` does not.
+
 ## Chunk-local positions depend on depth, 2026-12-05
 
 Lowering `terrain_depth` without moving fixture coordinates is not a valid optimization. A chunk's side is `1 << depth`, so a floor at `y = 4` belongs to layer 0 at depth 3, not to the layer-1-only fixture. The first depth-3 floor test therefore queued its floor into nonexistent chunks and drew nothing. Moving it to `y = 12` reached the chunks, but the two-depths-coarser floor then measured much darker than full detail, so it was not the same lighting fixture. Recompute chunk and local coordinates for the new depth, and keep the original depth when exact LOD sampling is part of the assertion. Use a lower depth only after proving the smaller fixture preserves the regression checks and antithesis.

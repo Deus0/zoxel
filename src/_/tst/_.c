@@ -77,9 +77,20 @@ double zox_tst_heartbeat_time = 0;
 
 // the folder tests write to (screenshots, wavs, saves) and log to: the repo's tst/ (gitignored)
 //  - bsh/tst.sh passes it absolute as zox_tst_dir, else from where the game runs (bin/<build>/)
+//  - android uses its writable internal files folder
 const char* zox_tst_dir() {
     const char* dir = getenv("zox_tst_dir");
-    return dir && dir[0] ? dir : "../../tst";
+    if (dir && dir[0]) {
+        return dir;
+    }
+#ifdef zox_android
+    static char android_dir[512];
+    if (data_path) {
+        snprintf(android_dir, sizeof(android_dir), "%s/tst", data_path);
+        return android_dir;
+    }
+#endif
+    return "../../tst";
 }
 
 // a path in the tst folder, i.e. zox_tst_path("screenshot.ppm") or "models/cokie.ppm"

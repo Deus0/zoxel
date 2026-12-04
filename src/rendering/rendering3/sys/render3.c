@@ -33,7 +33,8 @@ void basic3_render_system(iter* it) {
         if (!indicies->length) {
             continue;
         }
-        if (!mesh->value.x ||
+        if (zox_has(e, MeshDirty) ||
+            !mesh->value.x ||
             !mesh->value.y)
         {
             // zox_loge("(Basic3) Gpu links [mesh] broken [%s]", zox_getn(e));

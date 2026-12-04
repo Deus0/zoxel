@@ -22,6 +22,9 @@ there on its own.
 - **Build only what the function reads.** `dark_flood_light` takes octrees, queues, a solidity and a glow table: an
   octree set with `set_VoxelNode` / `set_LightOctree`, queues made with `i_LightQueue`, tables as plain arrays. Pass
   NULL for what it handles missing (neighbour chunks, actives).
+- **Use a geometry primitive for a platform material smoke.** `render_smoke` spawns one red cube, not terrain data:
+  it covers the mesh upload, material shader and camera output, then requires red pixels in the centre screenshot.
+  Terrain generation, block lighting and chunk meshes belong in their own tests.
 - **Put the case in directly**, the input that's rare in play: a distance of 0, a voxel at a chunk's edge, an empty
   queue, a value at its limit. Don't wait for the world to make it.
 - **Check what the function does**, not what the world shows later: here, the light it queues back. The world turning
@@ -33,6 +36,9 @@ there on its own.
 - The least it needs: a void, an air chunk, the menus' camera ([onboarding.md](../onboarding.md), Small and fast).
 - **Wait on what you check**, not everything settling: one voxel's light, not the whole chunk's. Waiting for a chunk's
   sunlight to settle was most of `glow_views`' and `door_glow`'s time.
+- **Wait for the whole state the assertions need.** `player_spawn` waits for `Grounded == ground_state_grounded`, air at
+  the character's origin and solid ground within four blocks below. Its old three-second settling delay could end on the
+  frame terrain or collision changed, sampling the origin inside its supporting block; none of those assertions is relaxed.
 - **No second edit on one voxel in a frame**: two edits queued for one voxel, the second one wins. A room's walls laid
   over its glow stone's spot left bricks there; its light at placement still lit the room once, so the test looked right
   and checked nothing.

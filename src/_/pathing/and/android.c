@@ -148,7 +148,7 @@ byte initialize_pathing_android() {
         return EXIT_FAILURE;
     }
     zox_logv("Android Base Path [%s]", base_path);
-    data_path = clone_str(base_path);
+    data_path = zox_copy_string(base_path);
     DIR* dir = opendir(base_path);
     if (dir) {
         resources_path = malloc(strlen(base_path) + strlen("/"resources_dir_name"/") + 1);

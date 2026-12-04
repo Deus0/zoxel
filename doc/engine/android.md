@@ -20,6 +20,7 @@ Building, installing and debugging the android apks (phone and xr). Release buil
 | `--run` | start it after installing |
 | `--logcat` / `--logs` | show the device's log after starting |
 | `--verbose` | more build output |
+| `--tests` | include the C test harness; `debug.zoxel.tst` selects a test through adb |
 | `--mixer` | build with SDL_mixer |
 
 Common runs:
@@ -31,6 +32,29 @@ bash bsh/android.sh zoxel --vulkan --debug --logs --install   # vulkan, android 
 ```
 
 The app id is `org.<game>`, with `.xr` and `.debug` added for those builds, so they install side by side.
+
+## Smoke tests
+
+`render_smoke` is the shared minimal material check (`src/geometry/tst/render_smoke.c`): one red geometry cube, no
+realm or terrain, its mesh uploaded and drawn by a camera. It fails if the centre screenshot has no red cube pixels.
+`terrain_smoke` adds the separate chunk-mesh antithesis: one textured block in the small chunk fixture, with real mesh
+publication and non-background centre pixels required. The adb runner also minimizes with Home, relaunches, and checks
+focus-loss/restore events, the same process id, and crash and graphics errors. Logs and captures go to `tst/android/`.
+
+```bash
+# a phone or Waydroid, arm64:
+bash bsh/android.sh zoxel --debug --tests --opengl
+bash bsh/android_tst.sh zip/zoxel_android_arm_<date>.apk
+
+# an x86_64 emulator, as GitHub's android_test job uses:
+zox_android_abi=x86_64 bash bsh/android.sh zoxel --debug --tests --opengl
+bash bsh/android_emulator_tst.sh zip/zoxel_android_x64_<date>.apk
+```
+
+Use `--no-install` with an installed test APK, `--render-only` for just the native checks, or `--lifecycle-only` for
+just Home and restore. `zox_android_tests="render_smoke terrain_smoke"` overrides the native set,
+`zox_android_tst_dir` changes the output folder and `zox_android_package` overrides the app id. Any adb device works;
+Waydroid must appear in `adb devices`. CI runs an x86_64 Android emulator, and the Android release builds wait for it.
 
 ## Local Waydroid testing
 

@@ -13,6 +13,9 @@ void gpu_dispose_rendering(ecs* world) {
         zox_gpu_dispose_buffer(mesh->value.x);
         zox_gpu_dispose_buffer(mesh->value.y);
         mesh->value = guint2_zero;
+        if (zox_has(e, MeshRenderCount)) {
+            zox_setv(e, MeshRenderCount, 0);
+        }
         zox_disposed_add(&disposed_meshes, e);
     zox_each_end();
     zox_each_begin(UvsGPULink);

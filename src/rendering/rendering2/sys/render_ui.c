@@ -91,7 +91,7 @@ void render_uis(ecs* world, ui_render_queue* uis, int2 viewport_position, int2 v
         for (int j = 0; j < queue->count; j++) {
             ui_render_data data = queue->data[j];
             // --nohud: only the game view (the canvas' render texture), for screenshots of the world
-            if (nohud && !zox_has(data.e, RenderTexture)) {
+            if ((nohud && !zox_has(data.e, RenderTexture)) || zox_has(data.e, RenderTextureDirty) || zox_has(data.e, MeshDirty)) {
                 continue;
             }
             entity new_material = data.material;

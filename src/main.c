@@ -1,5 +1,8 @@
 #include "defines.c"
 #include "includes.c"
+#if defined(zox_android) && defined(zox_tests)
+#include <sys/system_properties.h>
+#endif
 #include "_/_.c"
 #define zox_core_implementation_visible
 #include "modules.c"
@@ -19,6 +22,19 @@
  * Initialize Rendering
 */
 int main(int argc, char* argv[]) {
+#if defined(zox_android) && defined(zox_tests)
+    static char android_tst[PROP_VALUE_MAX];
+    if (__system_property_get("debug.zoxel.tst", android_tst) > 0) {
+        static char* android_argv[5];
+        android_argv[0] = argv[0];
+        android_argv[1] = "--tst";
+        android_argv[2] = android_tst;
+        android_argv[3] = "--autostart";
+        android_argv[4] = NULL;
+        argc = 4;
+        argv = android_argv;
+    }
+#endif
     byte launch_help = 0;
     // tests: every line out as it's logged, a crash while booting lost what was still buffered (only stderr was left)
     //  - windows' c runtime takes _IOLBF as full buffering, so unbuffered there

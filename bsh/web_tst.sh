@@ -31,7 +31,7 @@ for arg in "$@"; do
 done
 # cheapest first: pure logic, bare entities, the menus, then a player on the test level (stats, a respawn)
 [[ ${#tests[@]} -eq 0 ]] && tests=(colors_hsv maths_vectors maths_quaternions maths_matrices maths_bounds
-    transform_hierarchy mass_spawn music_timing gpu_restore player_spawn held_item player_respawn)
+    transform_hierarchy mass_spawn music_timing gpu_restore render_smoke terrain_smoke player_spawn held_item player_respawn)
 
 web_path="bin/zoxel_web_tst"
 if [[ "${build}" == "1" ]]; then

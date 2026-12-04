@@ -141,6 +141,62 @@ jobs:
           path: tst/
           retention-days: 14
 
+  # android's native render smoke and minimize/restore, on an x86_64 emulator (the release apks below are arm64)
+  android_test:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y $(bash bsh/deps.sh --android)
+      - name: cache sdk
+        uses: actions/cache@v5
+        with:
+          path: |
+            and/sdk
+            and/gradle
+            ext
+          key: android-${{ hashFiles('bsh/android_prepare.sh', 'bsh/libs-download.sh', 'bsh/xr.sh') }}
+      - name: cache gradle
+        uses: actions/cache@v5
+        with:
+          path: ~/.gradle/caches
+          key: gradle-${{ hashFiles('bsh/android_prepare.sh') }}
+      - name: cache flecs
+        uses: actions/cache@v5
+        with:
+          path: inc/flecs
+          key: flecs-${{ hashFiles('bsh/flecs.sh', 'bsh/flecs_fix.sh', 'bsh/flecs_patches/*') }}
+      - name: flecs
+        run: bash bsh/flecs.sh
+      - name: sdl3
+        run: bash bsh/libs-download.sh --sdl3
+      - name: sdk, ndk, gradle
+        run: bash bsh/android_prepare.sh
+      - name: build emulator tests
+        env:
+          zox_android_abi: x86_64
+        run: bash bsh/android.sh zoxel --debug --tests --opengl
+      - name: enable kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: tests
+        run: bash bsh/android_emulator_tst.sh zip/zoxel_android_x64_*.apk
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-tst-logs
+          path: tst/android/
+          if-no-files-found: ignore
+          retention-days: 14
+
   # the shards' results merged (bsh/tst_report.sh): a summary on the run's page, and on master the tests release's
   #  files, which the pages site (codeberg.org/deus/pages) serves for the readme's badges, red days included
   report:
@@ -259,7 +315,7 @@ jobs:
           retention-days: 14
 
   android:
-    needs: [check, test, web_test]
+    needs: [check, test, web_test, android_test]
     if: needs.check.outputs.changed == 'true'
     runs-on: ubuntu-latest
     container: ubuntu:24.04

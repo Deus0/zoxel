@@ -333,7 +333,8 @@ What a test starts with, cheapest first (times measured 2026-11-20, debug build)
   the skybox `Disabled` and a plain clear `Color` (tst eyelids, 0.2s; it waited for a player for 9s).
 - **Wait on a condition, not a time.** "Until the counter goes up" or "until the note moves on", not "3 seconds" or
   "60 frames", with a cap so a broken build still fails fast. A fixed few frames isn't a condition either: some things
-  draw a few frames late, and the test turns flaky (vox_instance_render failed 1 run in 3 that way).
+  draw a few frames late, and the test turns flaky (vox_instance_render failed 1 run in 3 that way). For a spawning
+  character, wait until it is grounded, its origin is outside solid terrain and ground is below it (`player_spawn`).
 - **Spawn many in one go** with `zox_bulk_spawn` (src/_/flecs/fun/system_times.c), straight into their table, unless
   spawning one at a time is what's tested (mass_spawn). Test ready functions are immediate, so they can.
 - **No cleanup at the end.** `zox_tst_end` exits straight after the check.

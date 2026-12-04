@@ -51,7 +51,7 @@ void textured_render_system(iter* it) {
         zox_sys_i(UvsGPULink, uvs);
         zox_sys_i(ColorsGPULink, colors);
         zox_sys_i(MaterialTextured3D, attributes);
-        if (disabled->value || !indicies->length) {
+        if (disabled->value || !indicies->length || (zox_has(e, MeshRenderCount) && !zox_getv(e, MeshRenderCount))) {
             if (dbg_log >= 2) {
                 zox_log("Invisible Mesh [%s]",
                     zox_getn(e));
