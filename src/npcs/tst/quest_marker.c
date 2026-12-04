@@ -23,6 +23,13 @@ static inline entity zox_tst_qm_spawn(ecs* world, entity character, uint seed, f
         zox_get_link(world, character, TerrainLink), seed, 1, 0, position, quaternion_identity, NULL);
 }
 
+static inline byte zox_tst_qm_is(ecs* world, entity npc, const char* text, color fill) {
+    const entity marker = zox_valid(npc) ? zox_get_link(world, npc, MarkerLink) : 0;
+    const entity label = zox_valid(marker) ? zox_get_child_by_id_recursive(world, marker, zox_id(Text)) : 0;
+    return zox_valid(label) && is_zext((TextData*) zox_get(label, TextData), text) &&
+        color_equal(zox_getv(label, FontFillColor), fill);
+}
+
 // checks the npc's marker shows text in fill
 static inline void zox_tst_qm_expect(ecs* world, entity npc, const char* text, color fill, const char* when) {
     const entity marker = zox_valid(npc) ? zox_get_link(world, npc, MarkerLink) : 0;
@@ -62,14 +69,22 @@ byte zox_tst_quest_marker_ready(ecs* world) {
             const float3 position = { at.x + 3 + (i % 6), at.y, at.z + 3 + i / 6 };
             zox_tst_qm_npcs[i] = zox_tst_qm_spawn(world, character, zox_tst_qm_seed_of(i), position);
         }
-    } else if (zox_tst_qm_frames < 60) {
-        zox_tst_waiting = "the villagers' markers";
-        return 0;
     } else if (zox_tst_qm_stage == 1) {
+        zox_tst_waiting = "a seeded quest giver's marker";
+        entity giver = 0;
+        for (int i = 0; i < zox_tst_qm_count && !giver; i++) {
+            const entity npc = zox_tst_qm_npcs[i];
+            if (zox_valid(npc) && zox_has(npc, QuestGiver) && zox_get_link(world, npc, MarkerLink)) {
+                giver = npc;
+            }
+        }
+        if (!giver) {
+            return 0;
+        }
         // the first quest giver with a marker, the rest go
         for (int i = 0; i < zox_tst_qm_count; i++) {
             const entity npc = zox_tst_qm_npcs[i];
-            if (!zox_tst_qm_npc && zox_valid(npc) && zox_has(npc, QuestGiver) && zox_get_link(world, npc, MarkerLink)) {
+            if (npc == giver) {
                 zox_tst_qm_npc = npc;
                 zox_tst_qm_seed = zox_tst_qm_seed_of(i);
                 zox_tst_qm_position = zox_getv(npc, Position3D);
@@ -77,9 +92,9 @@ byte zox_tst_quest_marker_ready(ecs* world) {
                 zox_delete(npc);
             }
         }
-        if (!zox_tst_qm_npc) {
-            zox_tst_check(0, "no villager is a quest giver with a marker");
-            return 1;
+        zox_tst_waiting = "the available quest marker";
+        if (!zox_tst_qm_is(world, zox_tst_qm_npc, quest_marker_available, quest_marker_fill)) {
+            return 0;
         }
         zox_tst_qm_expect(world, zox_tst_qm_npc, quest_marker_available, quest_marker_fill, "has a quest");
         // take its quest
@@ -89,9 +104,17 @@ byte zox_tst_quest_marker_ready(ecs* world) {
         link_quest_marker(world, zox_tst_qm_quest, marker);
         set_quest_marker(world, marker, zox_tst_qm_quest);
     } else if (zox_tst_qm_stage == 2) {
+        zox_tst_waiting = "the marker after taking the quest";
+        if (!zox_tst_qm_is(world, zox_tst_qm_npc, quest_marker_doing, quest_marker_doing_fill)) {
+            return 0;
+        }
         zox_tst_qm_expect(world, zox_tst_qm_npc, quest_marker_doing, quest_marker_doing_fill, "took the quest");
         zox_tst_qm_respawn(world, character);
     } else if (zox_tst_qm_stage == 3) {
+        zox_tst_waiting = "the respawned giver's doing marker";
+        if (!zox_tst_qm_is(world, zox_tst_qm_npc, quest_marker_doing, quest_marker_doing_fill)) {
+            return 0;
+        }
         zox_tst_qm_expect(world, zox_tst_qm_npc, quest_marker_doing, quest_marker_doing_fill, "respawned, doing");
         const entity marker = zox_get_link(world, zox_tst_qm_npc, MarkerLink);
         zox_tst_check(zox_get_link(world, zox_tst_qm_quest, MarkerLink) == marker,
@@ -100,9 +123,17 @@ byte zox_tst_quest_marker_ready(ecs* world) {
         zox_add(zox_tst_qm_quest, QuestDone);
         zox_add(zox_tst_qm_quest, Dirty);
     } else if (zox_tst_qm_stage == 4) {
+        zox_tst_waiting = "the completed quest marker";
+        if (!zox_tst_qm_is(world, zox_tst_qm_npc, quest_marker_done, quest_marker_fill)) {
+            return 0;
+        }
         zox_tst_qm_expect(world, zox_tst_qm_npc, quest_marker_done, quest_marker_fill, "can hand in");
         zox_tst_qm_respawn(world, character);
     } else {
+        zox_tst_waiting = "the respawned giver's completed marker";
+        if (!zox_tst_qm_is(world, zox_tst_qm_npc, quest_marker_done, quest_marker_fill)) {
+            return 0;
+        }
         zox_tst_qm_expect(world, zox_tst_qm_npc, quest_marker_done, quest_marker_fill, "respawned, can hand in");
         return 1;
     }

@@ -114,18 +114,26 @@ static byte zox_tst_poly_walk_ready(ecs* world) {
         const PolyHeights* heights = zox_get(zox_tst_capsule_island, PolyHeights);
         const float y = poly_height_at(heights->value, cells, size, 20, 64);
         zox_tst_capsule_body = zox_tst_capsule_spawn(world, zox_tst_capsule_island, (float3) { 20, y + 0.9f, 64 });
-        zox_tst_poly_walk_drive(world, 6);
-        return 0;
     }
-    zox_tst_clock_tick(&zox_tst_capsule_clock);
-    const float3 position = zox_getv(zox_tst_capsule_body, Position3D);
-    const PolyHeights* heights = zox_get(zox_tst_capsule_island, PolyHeights);
-    const float surface = poly_height_at(heights->value, cells, size, position.x, position.z);
-    zox_tst_check(position.y - 0.9f >= surface - 0.05f, "capsule under the island at frame %i", zox_tst_capsule_clock.frame);
-    zox_tst_check(position.x >= 0 && position.x <= size.x && position.z >= 0 && position.z <= size.y,
-        "capsule left the island grid at frame %i", zox_tst_capsule_clock.frame);
-    zox_tst_poly_walk_drive(world, zox_tst_physics_done(zox_tst_capsule_clock.time, 5) ? 30 : 6);
-    return zox_tst_physics_done(zox_tst_capsule_clock.time, 10);
+    const double previous_dt = zox_delta_time;
+    zox_delta_time = zox_tst_physics_dt;
+    while (!zox_tst_physics_done(zox_tst_capsule_clock.time, 10)) {
+        zox_tst_clock_tick(&zox_tst_capsule_clock);
+        zox_tst_poly_walk_drive(world, zox_tst_physics_done(zox_tst_capsule_clock.time, 5) ? 30 : 6);
+        zox_run(world, zox_id(gravity3_system));
+        zox_run(world, zox_id(friction3_system));
+        zox_run(world, zox_id(poly_capsule_collision_system));
+        const float3 position = zox_getv(zox_tst_capsule_body, Position3D);
+        const PolyHeights* heights = zox_get(zox_tst_capsule_island, PolyHeights);
+        const float surface = poly_height_at(heights->value, cells, size, position.x, position.z);
+        zox_tst_check(position.y - 0.9f >= surface - 0.05f, "capsule under the island at frame %i", zox_tst_capsule_clock.frame);
+        zox_tst_check(position.x >= 0 && position.x <= size.x && position.z >= 0 && position.z <= size.y,
+            "capsule left the island grid at frame %i", zox_tst_capsule_clock.frame);
+    }
+    zox_delta_time_override_count = 0;
+    zox_delta_time_override = 0;
+    zox_delta_time = previous_dt;
+    return 1;
 }
 
 static void zox_tst_poly_walk_check(ecs* world) {

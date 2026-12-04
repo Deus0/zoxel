@@ -93,23 +93,30 @@ static byte zox_tst_dialogue_resize_ready(ecs* world) {
             }
             break;
         case 4: {
-            zox_tst_waiting = "it laid out";
-            if (frames < 6) {
-                return 0;
-            }
+            zox_tst_waiting = "the resized text and body to finish laying out";
             const entity body = zox_get_child_by_id(world, window, zox_id(WindowBody));
             const int2 body_size = zox_getv(body, LayoutSize);
             const int2 box = zox_getv(text, LayoutSize);
             const int margin = dialogue_text_margin * ui_scale;     // as its spawn's, ui_scale a float
-            zox_tst_check(box.x == body_size.x - 2 * margin && box.y == body_size.y - 2 * margin,
-                "the text's box [%ix%i] doesn't fit the [%ix%i] body inside its margins", box.x, box.y, body_size.x,
-                body_size.y);
             const int columns = text_columns(world, text);
             const char* said = zox_getv(text, TargetText);
             const int overflows = zox_tst_dresize_overflows(said, columns);
+            CanvasViewport viewport;
+            byte inside = 0;
+            if (get_canvas_viewport(world, canvas, &viewport)) {
+                const int4 t = get_element_pointer_bounds(world, &viewport, text, zox_getv(text, Position2), box);
+                const int4 b = get_element_pointer_bounds(world, &viewport, body, zox_getv(body, Position2), body_size);
+                inside = t.x >= b.x && t.y <= b.y && t.z >= b.z && t.w <= b.w;
+            }
+            if (box.x != body_size.x - 2 * margin || box.y != body_size.y - 2 * margin || !said || !said[0] ||
+                overflows || !inside) {
+                return 0;
+            }
+            zox_tst_check(box.x == body_size.x - 2 * margin && box.y == body_size.y - 2 * margin,
+                "the text's box [%ix%i] doesn't fit the [%ix%i] body inside its margins", box.x, box.y, body_size.x,
+                body_size.y);
             zox_tst_check(said[0] && !overflows, "[%i] lines run past the [%i] characters its box fits: [%s]", overflows,
                 columns, said);
-            CanvasViewport viewport;
             if (get_canvas_viewport(world, canvas, &viewport)) {
                 const int4 t = get_element_pointer_bounds(world, &viewport, text, zox_getv(text, Position2), box);
                 const int4 b = get_element_pointer_bounds(world, &viewport, body, zox_getv(body, Position2), body_size);
