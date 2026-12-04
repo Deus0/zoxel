@@ -20,8 +20,8 @@
 //    read back, or cpu arrays once uploaded). Unless a chunk round it (its 26, not its own) drew differently since it
 //    was drawn: the world round it changed, its light with it (a coarser neighbour draws coarse solids at the border,
 //    its corners shaded by them, finer they're lit as it is; or light comes in where it opened), a frame or more after
-//    as its sides rebuild and relight. Lit with nothing round it changed since is a flash, as is one drawn while the
-//    lights round it settled (zox_chunk_lights_settling, as the frame before its chunk drew it ended).
+//    as its sides rebuild and relight. Lit with nothing round it changed since is a flash, as is one whose mesh was
+//    shown while the lights round it settled (TestMeshShownSettling, recorded by chunk_mesh_show at publication).
 //  - its cause too: no shown mesh baked while those lights settled, no settled chunk dark under sunlit air, and a direct
 //    chunk_mesh_ready check that a ready lod cannot swap while only its neighbour relights. Each action must change
 //    chunks, and faces must be read from all three final columns (no arbitrary total face count).
@@ -53,7 +53,7 @@ typedef struct {
     byte index;         // its chunk's in zox_tst_lsb_chunk
     int since;          // the frame its chunk drew it (read a frame or more on, once uploaded), or it was last lit by a
                         //  lod's change
-    byte early;         // drawn while the lights round it settled (as the frame before its chunk drew it ended)
+    byte early;         // its mesh was shown while the lights round it settled, recorded at publication
     byte flashed;       // 40 lighter than its darkest, no lod changing round it
     int3 chunk;
     float3 corner;
@@ -61,11 +61,9 @@ typedef struct {
 zox_tst_lsb_face* zox_tst_lsb_face_map = NULL;
 // the frame each chunk last drew differently (another mesh, or its mesh's geometry uploaded again), and which are
 //  round each (within 1 on each axis: a face's corners read them)
-int zox_tst_lsb_frame_count = 0, zox_tst_lsb_relods = 0, zox_tst_lsb_tracked = 0;
+int zox_tst_lsb_frame_count = 0, zox_tst_lsb_relods = 0, zox_tst_lsb_tracked = 0, zox_tst_lsb_flash_details = 0;
 int zox_tst_lsb_drawn_frame[zox_tst_lsb_chunks];
 uint zox_tst_lsb_drawn_count[zox_tst_lsb_chunks];
-#define zox_tst_lsb_history 16
-byte zox_tst_lsb_settling[zox_tst_lsb_chunks][zox_tst_lsb_history];    // the lights round each settling, by frame
 byte zox_tst_lsb_round[zox_tst_lsb_chunks][zox_tst_lsb_chunks];
 int zox_tst_lsb_step = 0, zox_tst_lsb_frames = 0, zox_tst_lsb_settled = 0;
 int zox_tst_lsb_holes = 0, zox_tst_lsb_dark = 0, zox_tst_lsb_swaps = 0;
@@ -190,10 +188,8 @@ static void zox_tst_lsb_face_seen(ecs* world, entity terrain, const zox_tst_mesh
             slot->chunk = zox_getv(face->chunk, ChunkPosition);
             slot->index = chunk;
             slot->since = zox_tst_lsb_drawn_frame[chunk];
-            // as the frame before its chunk drew it ended (drawn longer ago than kept: settled, as it's read since)
-            const int before = zox_tst_lsb_drawn_frame[chunk] - 1;
-            slot->early = zox_tst_lsb_frame_count - before < zox_tst_lsb_history &&
-                zox_tst_lsb_settling[chunk][before % zox_tst_lsb_history];
+            const entity mesh = zox_tst_ls_drawn(world, face->chunk);
+            slot->early = mesh && zox_has(mesh, TestMeshShownSettling) && zox_getv(mesh, TestMeshShownSettling);
             zox_tst_lsb_tracked++;
             if (slot->chunk.x >= 0 && slot->chunk.x <= 2) {
                 zox_tst_lsb_column_faces[slot->chunk.x]++;
@@ -209,6 +205,16 @@ static void zox_tst_lsb_face_seen(ecs* world, entity terrain, const zox_tst_mesh
                     relod |= j != chunk && zox_tst_lsb_round[chunk][j] && zox_tst_lsb_drawn_frame[j] >= slot->since;
                 }
                 slot->flashed = !relod;
+                if (slot->flashed && zox_tst_lsb_flash_details < 6) {
+                    const entity mesh = zox_tst_ls_drawn(world, face->chunk);
+                    zox_log("[tst] lod_light_flash: detail early [%i] since [%i] at [%i] lod [%i] drawn [%i] mesh d[%i] "
+                        "held [%i] build [%i] relight [%i] upload [%i] fence [%i]", slot->early, slot->since,
+                        zox_tst_lsb_frame_count, zox_getv(face->chunk, ChunkLodDirty), zox_tst_lsb_drawn_frame[chunk],
+                        mesh ? zox_getv(mesh, RenderDepth) : -1, mesh && zox_has(mesh, BuildDisabled),
+                        mesh && zox_has(mesh, BuildMesh), mesh && zox_has(mesh, BuildMeshColors),
+                        mesh && zox_has(mesh, MeshDirty), mesh && zox_getv(mesh, MeshFence));
+                    zox_tst_lsb_flash_details++;
+                }
                 // the lod's change: lit from here on, watched again from it
                 if (relod) {
                     slot->least = slot->last;
@@ -224,11 +230,6 @@ static void zox_tst_lsb_face_seen(ecs* world, entity terrain, const zox_tst_mesh
 
 // every chunk's drawn mesh's faces (mid swap the old lod's, its depth not the chunk's yet), as drawn
 static inline void zox_tst_lsb_faces_seen(ecs* world) {
-    for (int i = 0; i < zox_tst_lsb_chunks; i++) {
-        const entity chunk = zox_tst_lsb_chunk[i];
-        zox_tst_lsb_settling[i][zox_tst_lsb_frame_count % zox_tst_lsb_history] =
-            zox_valid(chunk) && zox_chunk_lights_settling(world, chunk);
-    }
     // which chunks are round which (a column unloaded, one spawned in its slots)
     for (int i = 0; i < zox_tst_lsb_chunks; i++) for (int j = 0; j < zox_tst_lsb_chunks; j++) {
         const entity a = zox_tst_lsb_chunk[i], b = zox_tst_lsb_chunk[j];

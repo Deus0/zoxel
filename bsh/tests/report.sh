@@ -11,7 +11,8 @@ total=$(wc -l < "${results}" | tr -d ' ')
 failed=$(awk -F'\t' '$3 != "PASSED"' "${results}" | wc -l | tr -d ' ')
 passed=$((total - failed))
 minutes=$(awk -F'\t' '{ s += $2 } END { printf "%.1f", s / 60 }' "${results}")
-sha=$(git rev-parse --short=10 HEAD)
+sha="${zox_tst_report_sha:-$(git rev-parse --short=10 HEAD)}"
+run_url="${zox_tst_report_url:-}"
 today=$(date +%F)
 
 {
@@ -19,7 +20,13 @@ today=$(date +%F)
     echo
     echo "## ${today}"
     echo
-    echo "Ran \`bash bsh/tst.sh all --times\` on Linux at commit \`${sha}\`, with the working tree's uncommitted changes."
+    if [[ -n "${run_url}" ]]; then
+        echo "Ran \`bash bsh/tst.sh all --times\` on Linux in [GitHub Actions run](${run_url}) at commit \`${sha}\`."
+    elif [[ -n "$(git status --porcelain)" ]]; then
+        echo "Ran \`bash bsh/tst.sh all --times\` on Linux at commit \`${sha}\`, with the working tree's uncommitted changes."
+    else
+        echo "Ran \`bash bsh/tst.sh all --times\` on Linux at commit \`${sha}\`."
+    fi
     echo "**${passed}/${total} passed and ${failed} failed.**"
     echo "Runner wall time adds up to **${minutes} minutes** over ${total} tests, including process startup and shutdown."
     echo

@@ -84,6 +84,9 @@ static inline void chunk_mesh_show(ecs* world, entity material, entity target) {
     if (changed) {
         const entity chunk = zox_get_parent(world, material);
         if (zox_valid(chunk)) {
+#ifdef zox_tests
+            zox_setv(target, TestMeshShownSettling, zox_chunk_lights_settling(world, chunk));
+#endif
             zox_setv(chunk, ActiveDepth, zox_getv(target, RenderDepth));
             zox_setv(chunk, ChunkDrawRevision, chunk_draw_revision(world, chunk) + 1);
             if (!zox_has(chunk, ChunkShownChanged)) {

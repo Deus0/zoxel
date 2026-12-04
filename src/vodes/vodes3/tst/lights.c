@@ -1,19 +1,14 @@
 // tst: block_vox_lights, minivoxes (block voxes) are lit like the terrain around them, and relit when it changes
-//  - waits for minivoxes in chunks whose lights have settled (no LightOctreeDirty on them or their neighbors)
+//  - a hand-built top chunk in the chunk3 parent fixture: eight minivoxes over a solid floor, no game or streaming
 //  - lit: every settled minivox's Brightness matches the light around it (get_block_vox_brightness),
 //    and some are bright (sunlit grass isn't left at darklight)
-//  - relit: a chunk's lights are set to darklight and marked dirty, then
-//      - its minivoxes match their new light, most of the inner ones dark (block_vox_lights_system)
-//        (the terrain's sunlight pass can refill the chunk, i.e. after a lod change, then it's darkened again)
-//      - its own terrain meshes rebuild darker colors (chunk_colors_trigger_system used to skip them)
+//  - relit: the chunk's lights are set to darklight and marked dirty, then its minivoxes and own terrain meshes
+//    darken (block_vox_lights_system, chunk_colors_trigger_system), waited on by their dirty and build states
 //  - run: bash bsh/tst.sh block_vox_lights
 
-#define zox_tst_bvl_settle_seconds 3.0
-#define zox_tst_bvl_relight_seconds 4.0
 #define zox_tst_bvl_min_voxes 8
 
 byte zox_tst_bvl_stage = 0;
-double zox_tst_bvl_time = 0;
 entity zox_tst_bvl_chunk = 0;
 float zox_tst_bvl_colors_before = 0;
 int zox_tst_bvl_voxes = 0;          // settled minivoxes checked
@@ -32,7 +27,6 @@ static inline void zox_tst_bvl_darken(ecs* world, entity chunk) {
     lights->value = darklight;
     zox_setv(chunk, LightOctreeDirty, zox_dirty_trigger);
     zox_tst_bvl_darkens++;
-    zox_tst_bvl_time = zox_current_time;
 }
 float zox_tst_bvl_colors_after = 0;
 
@@ -71,7 +65,7 @@ static inline void zox_tst_bvl_mesh_color(ecs* world, entity terrain, const zox_
 // average sky light of the chunk's drawn terrain faces, on the cpu or gpu
 static inline float zox_tst_bvl_mesh_colors(ecs* world, entity chunk) {
     zox_tst_bvl_mesh_light light = { 0 };
-    zox_tst_chunk_mesh_faces(world, local_terrain, chunk, zox_tst_bvl_mesh_color, &light);
+    zox_tst_chunk_mesh_faces(world, zox_tst_chunks_parent, chunk, zox_tst_bvl_mesh_color, &light);
     return light.count ? (float) (light.total / light.count) : 0;
 }
 
@@ -82,7 +76,7 @@ static inline void zox_tst_bvl_scan(ecs* world, entity* best_chunk) {
     zox_tst_bvl_bright = 0;
     int best_count = 0;
     const float dark = block_vox_light_to_brightness(darklight);
-    iter it2 = zox_children(world, local_terrain);
+    iter it2 = zox_children(world, zox_tst_chunks_parent);
     while (zox_children_next(it2)) {
         for (int j = 0; j < it2.count; j++) {
             const entity chunk = it2.entities[j];
@@ -140,57 +134,84 @@ static inline void zox_tst_bvl_count_relit(ecs* world, entity chunk) {
     }
 }
 
+static inline byte zox_tst_bvl_block(ecs* world) {
+    const BlockLinks* blocks = zox_get(zox_tst_chunks_realm, BlockLinks);
+    for (int i = 0; i < blocks->length; i++) {
+        const entity block = blocks->value[i];
+        if (!zox_valid(block) || !zox_has(block, BlockVox) || !zox_has(block, BlockPrefabLink)) {
+            continue;
+        }
+        const entity prefab = zox_getv(block, BlockPrefabLink);
+        if (zox_valid(prefab) && zox_valid(zox_get_link(world, block, ModelLink))) {
+            return zox_getv(block, BlockIndex);
+        }
+    }
+    return 0;
+}
+
 byte zox_tst_block_vox_lights_ready(ecs* world) {
-    if (!zox_valid(local_terrain)) {
-        zox_tst_waiting = "the terrain";
+    if (zox_tst_bvl_stage == 0) {
+        zox_tst_waiting = "the manual chunk fixture";
+        if (!zox_tst_chunk3_parent_ready(world)) {
+            return 0;
+        }
+        const byte solid = zox_tst_chunks_block(world, zox_block_material_solid, 0);
+        const byte vox = zox_tst_bvl_block(world);
+        zox_tst_check(solid, "the fixture realm has no solid block");
+        zox_tst_check(vox, "the fixture realm has no block vox");
+        if (!solid || !vox) {
+            return 1;
+        }
+        zox_tst_bvl_chunk = zox_tst_chunk_at(world, (int3) { 0, 1, 0 });
+        zox_add(zox_tst_bvl_chunk, TerrainChunk);
+        zox_add(zox_tst_bvl_chunk, CanVodes);
+        VoxelNodeQueue* queue = zox_getm(zox_tst_bvl_chunk, VoxelNodeQueue);
+        for (byte x = 2; x <= 8; x++) for (byte z = 2; z <= 8; z++) {
+            a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = solid, .position = { x, 3, z } });
+        }
+        for (byte x = 4; x <= 5; x++) for (byte y = 4; y <= 5; y++) for (byte z = 4; z <= 5; z++) {
+            a_VoxelNodeQueue(queue, (VoxelNodeUpdate) { .value = vox, .position = { x, y, z } });
+        }
+        zox_tst_bvl_stage = 1;
         return 0;
     }
-    if (zox_tst_bvl_stage == 0) {
-        // enough settled minivoxes, all up to date, for a few seconds
+    if (zox_tst_bvl_stage == 1) {
+        zox_tst_waiting = "the fixture's minivoxes and lit meshes";
+        if (!zox_tst_chunk3_parent_ready(world)) {
+            return 0;
+        }
         entity chunk = 0;
         zox_tst_bvl_scan(world, &chunk);
         zox_tst_progress(zox_tst_bvl_voxes);
-        static char waiting[160];
-        snprintf(waiting, sizeof(waiting), "settled minivoxes with up to date brightness: [%i] minivoxes, [%i] stale",
-            zox_tst_bvl_voxes, zox_tst_bvl_stale);
-        zox_tst_waiting = waiting;
         if (zox_tst_bvl_voxes < zox_tst_bvl_min_voxes || zox_tst_bvl_stale || !chunk) {
-            zox_tst_bvl_time = zox_current_time;
-            return 0;
-        }
-        if (zox_current_time - zox_tst_bvl_time < zox_tst_bvl_settle_seconds) {
             return 0;
         }
         zox_log("[tst] lit: [%i] settled minivoxes, [%i] stale, [%i] brighter than darklight",
             zox_tst_bvl_voxes, zox_tst_bvl_stale, zox_tst_bvl_bright);
-        // darken the chunk with the most minivoxes, like the light going out
         zox_tst_bvl_chunk = chunk;
         zox_tst_bvl_colors_before = zox_tst_bvl_mesh_colors(world, chunk);
         zox_tst_bvl_darken(world, chunk);
         zox_log("[tst] darkened [%s], its mesh colors average [%.1f]", zox_getn(chunk), zox_tst_bvl_colors_before);
-        zox_tst_bvl_stage = 1;
+        zox_tst_bvl_stage = 2;
         return 0;
     }
     zox_tst_waiting = "the darkened chunk's minivoxes and meshes to relight";
-    zox_tst_progress(zox_current_time - zox_tst_bvl_time);
+    zox_tst_progress(zox_tst_bvl_relit_dark * 100 + zox_tst_bvl_darkens);
     if (!zox_valid(zox_tst_bvl_chunk)) {
         return 1;
     }
+    const byte settled = zox_tst_chunk3_parent_ready(world) != 0;
     zox_tst_bvl_count_relit(world, zox_tst_bvl_chunk);
     zox_tst_bvl_colors_after = zox_tst_bvl_mesh_colors(world, zox_tst_bvl_chunk);
     const byte minivoxes_dark = !zox_tst_bvl_relit_stale && zox_tst_bvl_relit_dark * 2 > zox_tst_bvl_relit_total;
-    const byte meshes_darker = zox_tst_bvl_colors_after < zox_tst_bvl_colors_before * 0.75f;
-    // minivoxes follow their light (not stale) but it's bright again: the lights refilled the chunk, darken it again
-    //  - stale minivoxes mean the relight hasn't run yet
-    if (!zox_tst_bvl_relit_stale && !minivoxes_dark && zox_tst_bvl_relit_total &&
+    if (settled && !zox_tst_bvl_relit_stale && !minivoxes_dark && zox_tst_bvl_relit_total &&
         zox_tst_bvl_darkens < zox_tst_bvl_max_darkens)
     {
         zox_log("[tst] the lights refilled [%s], darkening it again", zox_getn(zox_tst_bvl_chunk));
         zox_tst_bvl_darken(world, zox_tst_bvl_chunk);
         return 0;
     }
-    return (minivoxes_dark && meshes_darker) ||
-        zox_current_time - zox_tst_bvl_time > zox_tst_bvl_relight_seconds;
+    return settled;
 }
 
 void zox_tst_block_vox_lights_check(ecs* world) {
@@ -286,5 +307,6 @@ void zox_tsts_vodes3() {
     zox_tst_set_game("block_crack_light");
     zox_tst_set_setup("block_crack_light", zox_tst_level_setup, 0);
     zox_tst_add("block_vox_light_sampling", zox_tst_bvl_sampling_ready, zox_tst_bvl_sampling_check, 30);
-    zox_tst_add("block_vox_lights", zox_tst_block_vox_lights_ready, zox_tst_block_vox_lights_check, 90);
+    zox_tst_add("block_vox_lights", zox_tst_block_vox_lights_ready, zox_tst_block_vox_lights_check, 30);
+    zox_tst_set_setup("block_vox_lights", NULL, 1);
 }

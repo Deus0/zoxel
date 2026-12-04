@@ -42,10 +42,12 @@ zoxc_array(MeshBuiltBorder, byte, chunk_neighbors_length);
 zox_tag(ChunkShownChanged);     // a chunk's shown meshes changed this frame (chunk_mesh_show): its neighbours checked
 #ifdef zox_tests
 // what a mesh's last cpu build read of its 6 neighbours: their draw revisions, whether a plan (MeshBorderDepths) gave
-//  them, the frame: tst seams logs them beside a stable hidden face
+//  them, the frame: tst seams logs them beside a stable hidden face; TestMeshShownSettling records its publication's
+//  surrounding-light state for lod_light_flash
 zoxc_array(TestMeshBuiltRevisions, uint, chunk_neighbors_length);
 zoxc_uint(TestMeshBuiltFrame);
 zoxc_byte(TestMeshBuiltPlanned);
+zoxc_byte(TestMeshShownSettling);
 #endif
 #define chunk_side_open 255
 #define chunk_side_mixed 254
@@ -148,6 +150,7 @@ void zox_components_chunks3(ecs* world) {
     zoxd(TestMeshBuiltRevisions);
     zoxd_uint(TestMeshBuiltFrame);
     zoxd_byte(TestMeshBuiltPlanned);
+    zoxd_byte(TestMeshShownSettling);
 #endif
     zoxd_byte(ActiveDepth);
     zoxd_arrayd(ChunkTransitionQueue);
