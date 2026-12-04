@@ -8,7 +8,6 @@
 //  - run: bash bsh/tst.sh castbar
 #define zox_tst_cast_seconds 2.0
 byte zox_tst_cast_stage = 0;
-double zox_tst_cast_at = 0;
 entity zox_tst_cast_skill = 0;
 entity zox_tst_cast_bar = 0;
 byte zox_tst_cast_hidden_before = 0;
@@ -41,7 +40,7 @@ byte zox_tst_castbar_ready(ecs* world) {
     }
     const entity player = zox_players[0];
     const entity character = zox_tst_player_character(world);
-    zox_tst_progress(zox_tst_cast_stage * 100 + (int) ((zox_current_time - zox_tst_cast_at) * 10));
+    zox_tst_progress(zox_tst_cast_stage * 100);
     if (zox_tst_cast_stage == 0) {
         zox_tst_waiting = "the actionbar's castbar";
         const entity canvas = zox_get_link(world, player, CanvasLink);
@@ -68,24 +67,19 @@ byte zox_tst_castbar_ready(ecs* world) {
         zox_set_link(world, slot, DataLink, zox_tst_cast_skill);
         zox_setv(character, ActionIndex, zox_getv(slot, ChildIndex));
         zox_tst_cast_stage = 1;
-        zox_tst_cast_at = zox_current_time;
         return 0;
-    }
-    if (zox_current_time - zox_tst_cast_at > 10) {
-        return 1;   // the checks say what didn't happen
     }
     const entity bar = zox_tst_cast_bar;
     const entity skill = zox_tst_cast_skill;
     if (zox_tst_cast_stage == 1) {
         zox_tst_waiting = "the shoot selected";
-        if (zox_getv(character, ActiveAction) != skill || zox_current_time - zox_tst_cast_at < 1) {
+        if (zox_getv(character, ActiveAction) != skill) {
             return 0;
         }
         zox_tst_cast_hidden_before = zox_has(bar, AutoHidden);
         zox_setv(skill, WarmupTime, zox_tst_cast_seconds);
         zox_setv(skill, ActivateBegin, zox_dirty_trigger);
         zox_tst_cast_stage = 2;
-        zox_tst_cast_at = zox_current_time;
         return 0;
     }
     const double cast_at = zox_getv(skill, WarmupAt);
@@ -100,7 +94,6 @@ byte zox_tst_castbar_ready(ecs* world) {
         zox_tst_waiting = "the cast to end";
         if (!cast_at) {
             zox_tst_cast_stage = 4;
-            zox_tst_cast_at = zox_current_time;
             return 0;
         }
         const double done = (zox_current_time - cast_at) / zox_tst_cast_seconds;
@@ -118,11 +111,8 @@ byte zox_tst_castbar_ready(ecs* world) {
         return 0;
     }
     zox_tst_waiting = "the castbar hidden after";
-    if (zox_current_time - zox_tst_cast_at < 1) {
-        return 0;
-    }
     zox_tst_cast_hidden_after = zox_has(bar, AutoHidden);
-    return 1;
+    return zox_tst_cast_hidden_after;
 }
 
 void zox_tst_castbar_check(ecs* world) {
@@ -145,4 +135,5 @@ void zox_tst_castbar_check(ecs* world) {
 
 void zox_tsts_castbar(ecs* world) {
     zox_tst_add("castbar", zox_tst_castbar_ready, zox_tst_castbar_check, 60);
+    zox_tst_set_setup("castbar", zox_tst_level_setup, 0);
 }

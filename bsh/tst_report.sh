@@ -66,7 +66,7 @@ printf '{"date":"%s","sha":"%s","run":"%s","total":%s,"passed":%s,"failed":%s,"s
     echo
     echo "| Test | Seconds | Result |"
     echo "|---|---:|---|"
-    sort -t$'\t' -k2,2rn "${out}/results.tsv" | head -n 15 | awk -F'\t' '{ printf "| `%s` | %s | %s |\n", $1, $2, $3 }'
+    sort -t$'\t' -k2,2rn "${out}/results.tsv" | awk -F'\t' 'NR <= 15 { printf "| `%s` | %s | %s |\n", $1, $2, $3 }'
 } > "${out}/summary.md"
 
 cat "${out}/summary.md"

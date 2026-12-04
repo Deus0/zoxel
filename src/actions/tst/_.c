@@ -20,4 +20,5 @@ void zox_tsts_actions(ecs* world) {
     zox_tsts_castbar(world);
     zox_tsts_bone_rebuild(world);
     zox_tst_add("mirror_hat", zox_tst_mirror_hat_ready, zox_tst_mirror_hat_check, 60);
+    zox_tst_set_setup("mirror_hat", zox_tst_void_setup, 1);
 }

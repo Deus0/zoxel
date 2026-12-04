@@ -35,7 +35,7 @@ byte zox_tst_mirror_hat_ready(ecs* world) {
     zox_tst_progress(zox_tst_mhat_stage * 1000 + zox_tst_mhat_frames);
     if (zox_tst_mhat_stage == 0) {
         zox_tst_waiting = "the player's skeleton mesh";
-        if (!zox_valid(active) || !mesh_index_count(world, active) || zox_tst_mhat_frames < 30) {
+        if (!zox_valid(active) || !mesh_index_count(world, active)) {
             return 0;
         }
         zox_tst_render_texture_character(world, dbg_player);
@@ -47,7 +47,7 @@ byte zox_tst_mirror_hat_ready(ecs* world) {
         zox_tst_waiting = "the mirror's copy, then the hat off";
         zox_tst_mhat_clone = zox_tst_mhat_find_clone(world);
         if (!zox_tst_mhat_clone) {
-            return zox_tst_mhat_frames > 300;
+            return 0;
         }
         const entity body = zox_get_child_by_id(world, character, zox_id(Body));
         entity slots[8];
@@ -65,10 +65,11 @@ byte zox_tst_mirror_hat_ready(ecs* world) {
         return 0;
     }
     zox_tst_waiting = "the rebuilt mesh swapped in, the mirror's copy following it";
-    if (active == zox_tst_mhat_old || zox_tst_mhat_frames < 30) {
-        return zox_tst_mhat_frames > 600;
-    }
     const entity clone = zox_tst_mhat_clone;
+    if (active == zox_tst_mhat_old || !mesh_index_count(world, active) || !zox_valid(clone) || !mesh_index_count(world, clone))
+    {
+        return 0;
+    }
     zox_tst_mhat_linked = zox_valid(clone) && zox_is_linked(world, clone, MeshCloneLink, active);
     // as many indices (a gpu mesh's are its count, chunks3/sys/vox_gpu.c)
     zox_tst_mhat_same = zox_valid(clone) && mesh_index_count(world, clone) == mesh_index_count(world, active);
