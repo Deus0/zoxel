@@ -14,36 +14,9 @@ Failing and flaky tests. Each: what fails, solo or only under load, what's known
 ### Flaky broken tests
 Current nightly/release blockers; keep here until a full github run passes. Run 111's two failures are first; older
 intermittent failures remain below.
-- canvas_resize_input: [1.58s], at [440x300] the button did not draw at its expected anchor [260,110]
-  (GitHub run 47407985336, 3 of 14 checks failed); capture now waits for the button's hit bounds and a rendered frame
-  with red at the new anchor and none at the old one, 3 repeats locally, awaiting a full GitHub run
-- map_pixel: one of [11520] texels differed after the one-block shift (ci run 111); fixed locally by retaking the before
-  picture if TunkMapsVersion changed during the comparison, awaiting a full github run
-- xr_sim_eyes: the coloured skybox initializing was counted as ground, and an old roam rotation could outlast a camera
-  turn; fixed locally with a grey-sky fixture, consecutive screenshot state and roam reset, awaiting a full GitHub run
-- glow_views: screenshots could precede the lit room mesh's upload; the fixture now waits for that mesh, awaiting a full
-  GitHub run
-- lod_light_flash: reused chunk slots kept their old draw timestamps, hiding neighbour changes from the flash oracle;
-  reset on unload and respawn, awaiting a full GitHub run
-- terrain_meshing_depth5: streamed terrain could stall before its view; the manual 27-chunk fixture now covers depth 5
-  in a few seconds with the same nonblank-view assertion, awaiting a full GitHub run
-- block_vox_lights: the darkened chunk's meshes didn't rebuild their light colors, [107.3] to [107.3] (ci run 101);
-  run 100 instead had only [0] of [7] inner minivoxes go dark after their chunk's lights did
-- guard_pitch: looking [60] degrees up, the palm faces [-0.76 0.65 0.06], the thumb [0.65 0.76 0.01], not in and up
-  (ci run 101)
-- grass_overlap: segfault in zox_tst_overlap_log < zox_tst_overlap_count_copies < zox_tst_grass_overlap_ready (ci run 100)
-- punch_wind_up: nearby NPC melee hits counted as the player's, and 0.1 seconds could be less than two CI frames;
-  hits now use PlayerLink and a two-frame bound, 5/5 repeats plus the initial run, awaiting a full GitHub run
-- block_health: unrelated mesh revisions broke the global index-total assertion; the test now compares the affected
-  block's drawn faces before and after healing and checks gaps by that voxel, 16 checks in both crack modes, awaiting a
-  full GitHub run
-- tables_stream: ordinary dialogue targets made [221] tables over [200]; the guard now allows 250 and two chunk steps,
-  locally 148 at most, awaiting a full GitHub run
 - terrain face regression: shared voxel_border tiles now subdivide partial mixed-LOD faces on CPU and GPU; focused exact
   tests cover all six directions and depth 5. Moving tests assert missing and stable excess faces separately; the current
   source still needs a fresh PC playtest because the user saw extra faces during earlier iterations
-- gravity_cube_vode: stalled with no progress for [40s] waiting for the cube's block vox to spawn and play its frames
-  (ci run 102)
 
 ### Test fixes
 Failing tests from full runs, worked through slowly; making tests smaller and faster is ongoing too (onboarding

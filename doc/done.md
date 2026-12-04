@@ -1,7 +1,17 @@
 # Done
 Finished work, newest first: what was done, the cause and the fix. Finished plans are in [done/](done/_.md).
 
-**Contents:** [12-04](#2026-12-04) · [12-01](#2026-12-01) · [11-30](#2026-11-30) · [11-29](#2026-11-29) · [11-28](#2026-11-28) · [11-27](#2026-11-27) · [11-26](#2026-11-26) · [11-25](#2026-11-25) · [11-24](#2026-11-24) · [11-23](#2026-11-23) · [11-22](#2026-11-22) · [11-21](#2026-11-21) · [11-20](#2026-11-20) · [11-19](#2026-11-19) · [11-18](#2026-11-18) · [11-17](#2026-11-17) · [11-16](#2026-11-16) · [11-15](#2026-11-15) · [Older](#moved-from-todo-2026-11-14)
+**Contents:** [12-05](#2026-12-05) · [12-04](#2026-12-04) · [12-01](#2026-12-01) · [11-30](#2026-11-30) · [11-29](#2026-11-29) · [11-28](#2026-11-28) · [11-27](#2026-11-27) · [11-26](#2026-11-26) · [11-25](#2026-11-25) · [11-24](#2026-11-24) · [11-23](#2026-11-23) · [11-22](#2026-11-22) · [11-21](#2026-11-21) · [11-20](#2026-11-20) · [11-19](#2026-11-19) · [11-18](#2026-11-18) · [11-17](#2026-11-17) · [11-16](#2026-11-16) · [11-15](#2026-11-15) · [Older](#moved-from-todo-2026-11-14)
+
+## 2026-12-05
+- Android smoke tests: a red geometry cube and one chunk-mesh block, each checked by actual centre pixels on an x86_64
+  emulator, then Home/minimize and relaunch with the same pid. Scripts live in bsh/android, shared package installation
+  in bsh/shared/install_lib.sh, and phone/XR release builds run in parallel. Platform smokes gate only their own
+  artifacts; the shared eight shards still gate all builds. Emulator provisioning and shutdown are bounded. GitHub run
+  47426602328: all desktop shards, web and android_test passed, 544/544 desktop tests
+- canvas_resize_input: stale or black frames failed the anchor checks even after layout caught up. Capture now waits for
+  the button's hit bounds, the next UI render and a frame with red at the new anchor and none at the old one. Three
+  repeats passed locally; GitHub's full run passed it too
 
 ## 2026-12-04
 - Fewer streaming dips: a chunk's lod change no longer rebuilds every mesh of its six neighbours (stream.c, with
