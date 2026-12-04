@@ -55,8 +55,8 @@ fi
 package="${package:-org.zoxel.debug}"
 
 cleanup() {
-    adb shell 'setprop debug.zoxel.tst ""' > /dev/null 2>&1 || true
-    adb shell am force-stop "${package}" > /dev/null 2>&1 || true
+    timeout 10 adb shell 'setprop debug.zoxel.tst ""' > /dev/null 2>&1 || true
+    timeout 10 adb shell am force-stop "${package}" > /dev/null 2>&1 || true
 }
 on_exit() {
     local code=$?

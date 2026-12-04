@@ -42,8 +42,15 @@ fi
     -gpu swiftshader_indirect -memory 2048 -cores 2 > "${out}/emulator.log" 2>&1 &
 emulator_pid=$!
 cleanup() {
-    adb emu kill > /dev/null 2>&1 || true
-    kill "${emulator_pid}" > /dev/null 2>&1 || true
+    timeout 10 adb emu kill > /dev/null 2>&1 || true
+    if kill -0 "${emulator_pid}" 2>/dev/null; then
+        kill "${emulator_pid}" > /dev/null 2>&1 || true
+        for ((i = 0; i < 40; i++)); do
+            kill -0 "${emulator_pid}" 2>/dev/null || break
+            sleep 0.25
+        done
+        kill -KILL "${emulator_pid}" > /dev/null 2>&1 || true
+    fi
     wait "${emulator_pid}" > /dev/null 2>&1 || true
 }
 trap cleanup EXIT
