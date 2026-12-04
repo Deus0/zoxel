@@ -58,4 +58,6 @@ there on its own.
 
 A test playing the whole game (towns, homes, a player walking) is slow and depends on what the world made. Keep it as
 a tool to check by hand, out of `bash bsh/tst.sh all` (`zox_tst_set_game("test_name")`), with a minimal test for the
-case it found: `home_door_glow` is the tool, `dark_last_step` the test.
+case it found: `home_door_glow` is the tool, `dark_last_step` the test. `bash bsh/tst.sh screenshot` is also a tool:
+it captures the player's view to `tst/screenshot.ppm` (add `--xr-sim` for two eyes), but has no visual regression check,
+so it stays out of the full suite.

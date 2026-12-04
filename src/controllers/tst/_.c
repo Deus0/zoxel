@@ -12,12 +12,11 @@ extern char zox_screenshot_request[256];
 #include "auto_jump.c"
 #include "physics_turn.c"
 // tst: player_spawn, a new realm spawns the player's character standing in the terrain
-//  - waits for the player's character, then lets it settle for a few seconds
+//  - waits for the player's character to be grounded, outside solid blocks and above ground
 //  - the character's block is air (not stuck in the ground) and it hasn't fallen out of the world
 //  - it stands on ground: a solid block a few blocks under it
 //  - run: bash bsh/tst.sh player_spawn (intermittent bugs: --repeat 5)
-const double zox_tst_spawn_settle = 3.0;
-double zox_tst_spawn_seen = 0;
+byte zox_tst_spawn_seen = 0;
 double zox_tst_spawn_start = 0;
 uint zox_tst_spawn_mesh_work = 0;
 
@@ -110,6 +109,38 @@ entity zox_tst_player_character(ecs* world) {
     return zox_tst_spawn_character(world);
 }
 
+byte zox_tst_player_spawn_standing(ecs* world, entity character) {
+    if (!zox_valid(local_terrain) || !zox_has(character, Grounded) || zox_getv(character, Grounded) != ground_state_grounded) {
+        return 0;
+    }
+    const float scale = zox_getv(local_terrain, BlockScale);
+    const byte depth = zox_getv(local_terrain, NodeDepth);
+    const float3 position = zox_getv(character, Position3D);
+    const float epsilon = scale * 0.0001f + 0.000001f;
+    const int3 block = real_position_to_block_position((float3) { position.x, position.y + epsilon, position.z }, scale);
+    const int3 chunk_position = block_position_to_chunk_position(block, depth);
+    const ChunkLinks* chunks = zox_get(local_terrain, ChunkLinks);
+    const entity chunk = int3_hashmap_get(chunks->value, chunk_position);
+    if (!zox_valid(chunk) || !zox_has(chunk, VoxelNode)) {
+        return 0;
+    }
+    const int length = octree_size(depth);
+    const byte3 local = {
+        block.x - chunk_position.x * length,
+        block.y - chunk_position.y * length,
+        block.z - chunk_position.z * length
+    };
+    if (getv_VoxelNode(zox_get(chunk, VoxelNode), depth, local)) {
+        return 0;
+    }
+    for (int i = 1; i <= 4; i++) {
+        if (zox_tst_terrain_voxel(world, local_terrain, (int3) { block.x, block.y - i, block.z }) > 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 byte zox_tst_player_spawn_ready(ecs* world) {
     if (zox_tst_void) {
         return zox_tst_void_player_ready(world);
@@ -161,11 +192,11 @@ byte zox_tst_player_spawn_ready(ecs* world) {
         return 0;
     }
     if (!zox_tst_spawn_seen) {
-        zox_tst_spawn_seen = zox_current_time;
-        zox_log("[tst] player character spawned after [%.1fs]", zox_tst_spawn_seen - zox_tst_spawn_start);
+        zox_tst_spawn_seen = 1;
+        zox_log("[tst] player character spawned after [%.1fs]", zox_current_time - zox_tst_spawn_start);
     }
-    zox_tst_waiting = "the player's character to settle";
-    return zox_current_time - zox_tst_spawn_seen >= zox_tst_spawn_settle;
+    zox_tst_waiting = "the player's character to be grounded, outside solid blocks and above ground";
+    return zox_tst_player_spawn_standing(world, zox_tst_spawn_character(world));
 }
 
 void zox_tst_player_spawn_check(ecs* world) {
@@ -256,12 +287,10 @@ byte zox_tst_continue_game_ready(ecs* world) {
 // tst: screenshot, saves what the player sees after spawning to tst/screenshot.ppm
 //  - for looking at the rendering (i.e. lighting), bash bsh/tst.sh screenshot, then convert to png
 //  - the XR simulator's two eyes side by side: bash bsh/tst.sh screenshot --xr-sim
-//  - waits zox_tst_screenshot_wait after the player settles, so lights and meshes finish
+//  - waits for the player's character to stand in the terrain before the screenshot
 //  - zox_tst_save=<realm folder> loads a copy of a real save instead (same place every run, for before / after)
 extern char zox_screenshot_request[256];
-const double zox_tst_screenshot_wait = 6.0;
 byte zox_tst_screenshot_stage = 0;
-double zox_tst_screenshot_time = 0;
 
 byte zox_tst_screenshot_ready(ecs* world) {
     if (zox_tst_screenshot_stage == 0) {
@@ -273,14 +302,10 @@ byte zox_tst_screenshot_ready(ecs* world) {
             return 0;
         }
         zox_tst_screenshot_stage = 1;
-        zox_tst_screenshot_time = zox_current_time;
     }
-    zox_tst_waiting = "lights and meshes to finish before the screenshot";
-    zox_tst_progress(zox_current_time - zox_tst_screenshot_time);
+    zox_tst_waiting = "the screenshot to be written";
+    zox_tst_progress(zox_tst_screenshot_stage);
     if (zox_tst_screenshot_stage == 1) {
-        if (zox_current_time - zox_tst_screenshot_time < zox_tst_screenshot_wait) {
-            return 0;
-        }
         snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("screenshot.ppm"));
         zox_tst_screenshot_stage = 2;
         return 0;

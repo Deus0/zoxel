@@ -513,13 +513,13 @@ if [[ "${name}" != "all" ]]; then
     tsts=("${name}")
 else
     # README captures are run on demand through bsh/tools/view_town.sh and view_particles.sh; home_door_glow is a
-    #   tool, a whole game to check by hand (tst dark_last_step is its minimal case)
+    #   tool, a whole game to check by hand (tst dark_last_step is its minimal case); screenshot only captures a view
     # a paired test's client runs beside it, not alone
     partners=()
     for paired in "${paired_tests[@]}"; do
         partners+=(-e "${paired}_client")
     done
-    tsts=("${lints[@]}" $(list_tsts | grep -vxF -e aesthetic_town -e aesthetic_particles -e home_door_glow "${partners[@]}"))
+    tsts=("${lints[@]}" $(list_tsts | grep -vxF -e aesthetic_town -e aesthetic_particles -e home_door_glow -e screenshot "${partners[@]}"))
     if [[ ${#skips[@]} != 0 ]]; then
         skip_args=()
         for skip in "${skips[@]}"; do
