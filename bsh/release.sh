@@ -21,8 +21,8 @@ for gfx in --vulkan --opengl; do
     PATH="${root}" bash bsh/docker.sh "${game}" --release --package --arm "${gfx}"
 
     # Android, the phone then XR
-    PATH="${root}" bash bsh/android.sh "${game}" --release --signed "${gfx}"
-    PATH="${root}" bash bsh/android.sh "${game}" --release --signed --xr "${gfx}"
+    PATH="${root}" bash bsh/android/build.sh "${game}" --release --signed "${gfx}"
+    PATH="${root}" bash bsh/android/build.sh "${game}" --release --signed --xr "${gfx}"
 done
 
 # Web

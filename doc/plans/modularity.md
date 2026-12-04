@@ -193,7 +193,7 @@ Check every macro in src/_ that writes a variable or a non static function at fi
 4. `src/main.c` stays the unity file for everything else for now: `#include "_/_.h"` at the top, `_.c` no longer
    included.
 5. build.sh: `sources="src/_/_.c src/main.c inc/flecs/flecs.c"`. Build every platform (also check bsh/web.sh and
-   bsh/android.sh, they name `main.c` themselves), run the tests. Commit.
+   bsh/android/build.sh, they name `main.c` themselves), run the tests. Commit.
 
 From here the build is: split modules as separate objects, plus `main.c` holding all unsplit modules as one.
 

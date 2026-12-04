@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Prepare Waydroid and its Android container without starting a session.
-#   bash bsh/waydroid_prepare.sh          # initialize if needed, then exit
-#   bash bsh/waydroid_prepare.sh --check
-#   sudo bash bsh/waydroid_prepare.sh --init
+#   bash bsh/android/waydroid_prepare.sh          # initialize if needed, then exit
+#   bash bsh/android/waydroid_prepare.sh --check
+#   sudo bash bsh/android/waydroid_prepare.sh --init
 set -euo pipefail
 
 action="${1:---setup}"
@@ -33,7 +33,7 @@ case "${action}" in
         waydroid init
         ;;
     *)
-        echo "Usage: bash bsh/waydroid_prepare.sh [--setup|--check|--init]"
+        echo "Usage: bash bsh/android/waydroid_prepare.sh [--setup|--check|--init]"
         exit 2
         ;;
 esac

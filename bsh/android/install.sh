@@ -2,7 +2,7 @@
 set -euo pipefail
 
 game_name="${1:-zoxel}"
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 apk_dir="${root}/zip"
 
 if ! command -v adb >/dev/null 2>&1; then

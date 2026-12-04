@@ -13,14 +13,14 @@
 |---|---|---|
 | linux x64, vulkan, dev | bash bsh/build.sh (vulkan and dev are build.sh's defaults, --release for an optimised one) | bin/zoxel_linux_x64_vulkan_sdl_dev/ ([plans/vulkan.md](../plans/vulkan.md)) |
 | linux x64 / arm, vulkan | bash bsh/docker.sh --release --x64 --vulkan (CI: build.sh --release --package --docker --vulkan) | zip/zoxel_linux_x64_vulkan_sdl_<date>.zip (shaderc in it) |
-| android arm, vulkan | bash bsh/android.sh zoxel --release --signed --vulkan | zip/zoxel_android_arm_vulkan_<date>.apk |
-| android xr, vulkan | bash bsh/android.sh zoxel --release --signed --xr --vulkan (OpenXR's XR_KHR_vulkan_enable2) | zip/zoxel_android_arm_xr_vulkan_<date>.apk |
+| android arm, vulkan | bash bsh/android/build.sh zoxel --release --signed --vulkan | zip/zoxel_android_arm_vulkan_<date>.apk |
+| android xr, vulkan | bash bsh/android/build.sh zoxel --release --signed --xr --vulkan (OpenXR's XR_KHR_vulkan_enable2) | zip/zoxel_android_arm_xr_vulkan_<date>.apk |
 | windows x64, vulkan | bash bsh/windows.sh --release --vulkan | zip/zoxel_windows_x64_vulkan_sdl_<date>.zip |
 | windows x64, opengl | bash bsh/windows.sh --release --opengl | zip/zoxel_windows_x64_opengl_sdl_<date>.zip |
 | linux x64, opengl, dev | bash bsh/build.sh --opengl | bin/zoxel_linux_x64_opengl_sdl_dev/ |
 | linux x64, opengl | bash bsh/docker.sh --release --x64 --opengl | zip/zoxel_linux_x64_opengl_sdl_<date>.zip |
-| android arm, opengl es | bash bsh/android_prepare.sh, then bash bsh/android.sh zoxel --release --signed | zip/zoxel_android_arm_<date>.apk |
-| android arm, unsigned | bash bsh/android.sh zoxel --release --unsigned | zip/zoxel_android_arm_unsigned_<date>.apk |
+| android arm, opengl es | bash bsh/android/prepare.sh, then bash bsh/android/build.sh zoxel --release --signed | zip/zoxel_android_arm_<date>.apk |
+| android arm, unsigned | bash bsh/android/build.sh zoxel --release --unsigned | zip/zoxel_android_arm_unsigned_<date>.apk |
 | web (webgl 2, emscripten) | bash bsh/web.sh zoxel --release (--logs: logs to the page's console, --package: a zip) | bin/zoxel_web/ (index.html), zip/zoxel_web_<date>.zip |
 | all platforms + itch.io | bash bsh/release.sh | zip/, vulkan then opengl, then bsh/itch.sh pushes every channel |
 
@@ -89,7 +89,7 @@ page shows each key, so the one to revoke is the one ending in those characters.
 	  packages from `bash bsh/deps.sh --tests`); failed logs are the shard's tst-logs artifact
 	- `web_test`: bsh/web_tst.sh's default set in chromium, including the geometry and chunk render smokes
 	- `android_test`: an x86_64 test apk on a headless Android emulator, provisioned by the SDK and shell
-	  (bsh/android_emulator_tst.sh); bsh/android_tst.sh checks native rendering, then Home/minimize and
+	  (bsh/android/emulator_tst.sh); bsh/android/tst.sh checks native rendering, then Home/minimize and
 	  relaunch/restore. The Android release builds wait for it
 	- shards stay as the tests get faster ([plans/tests.md](../plans/tests.md)): more tests keep coming
 - `report` (also when tests failed): the shards' results (tst/results_<i>.tsv) merged by bsh/tst_report.sh, a
@@ -111,7 +111,7 @@ page shows each key, so the one to revoke is the one ending in those characters.
 	  (skipped without it)
 - caches ext/ + lib/ and inc/flecs, a lib or flecs script change rebuilds them
 - android: android_prepare.sh downloads the sdk, ndk and gradle into and/ (cached), android.sh signs the apk
-	- with your key once it's saved as github secrets: bash bsh/android_keys.sh --github (needs gh, github-cli)
+	- with your key once it's saved as github secrets: bash bsh/android/keys.sh --github (needs gh, github-cli)
 		- android_keys.sh makes the key once in ~/.config/zox_keys (android.sh calls it too), back those files up:
 		  a lost key means installed apks can't be updated, only reinstalled
 	- without the secrets each run makes a new key: the apk installs, but uninstall the old one before updating
@@ -119,7 +119,7 @@ page shows each key, so the one to revoke is the one ending in those characters.
 	- app id org.<game> (org.zoxel), xr builds org.zoxel.xr, debug builds .debug on the end, the java namespace stays org.libsdl.app
 	- versionCode is the build date (20261118), versionName 2026.11.18, so a newer apk updates an older one
 	- launcher icons: gam/<game>/android/res/mipmap-*/ic_launcher.png replace sdl's, made from res/textures/game.bmp
-	  (the window icon) with a clear background, after changing it: bash bsh/android_icons.sh (needs imagemagick)
+	  (the window icon) with a clear background, after changing it: bash bsh/android/icons.sh (needs imagemagick)
 - codeberg: forgejo actions, .forgejo/workflows/build.yml, daily at 06:17 utc (after github's), skipped if master
   didn't change, or start it by hand (actions, build, run workflow)
 	- builds windows x64 vulkan, linux x64 vulkan and windows x64 opengl there, copies the rest from github's nightly release, then swaps
@@ -160,7 +160,7 @@ page shows each key, so the one to revoke is the one ending in those characters.
 	- link lib/mesa to linux-x64 in build.sh
     	- don't package Mesa runtime libraries
 - Fix android on arm builds
-- Remove the mandatory arguments on ./bsh/android.sh
+- Remove the mandatory arguments on ./bsh/android/build.sh
 - Make sure to tag docker libs properly as release
 
 ## Android

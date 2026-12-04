@@ -4,19 +4,19 @@ set -euo pipefail
 # NOTE: --signed automatically creates new keys
 
 # Test
-#    bash bsh/android.sh zoxel --opengl --sdl --debug --install
+#    bash bsh/android/build.sh zoxel --opengl --sdl --debug --install
 # Debug
-#    bash bsh/android.sh zoxel opengl sdl --debug --install --logs --verbose
+#    bash bsh/android/build.sh zoxel opengl sdl --debug --install --logs --verbose
 # Debug
-# bash bsh/android.sh zoxel --debug --install
+# bash bsh/android/build.sh zoxel --debug --install
 # Optimized release, unsigned (zip/zoxel_android_arm_unsigned_<date>.apk)
-# bash bsh/android.sh zoxel --release --unsigned
+# bash bsh/android/build.sh zoxel --release --unsigned
 # Optimized release, signed
-# bash bsh/android.sh zoxel --release --signed
+# bash bsh/android/build.sh zoxel --release --signed
 # Optimized release, signed, install
-# bash bsh/android.sh zoxel --release --signed --install
+# bash bsh/android/build.sh zoxel --release --signed --install
 # XR release, signed, install
-# bash bsh/android.sh zoxel --release --signed --xr --install
+# bash bsh/android/build.sh zoxel --release --signed --xr --install
 
 # ============================================================
 # Zoxel Android Build
@@ -31,7 +31,7 @@ set -euo pipefail
 #
 # Environment is prepared by:
 #
-#   bash bsh/android_prepare.sh
+#   bash bsh/android/prepare.sh
 #
 # Output:
 #
@@ -48,7 +48,7 @@ set -euo pipefail
 # Script Settings
 # ============================================================
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 host_arch="$(uname -m)"
 apk_dir="${root}/zip"           # Output Directory
 game_name="${1:-zoxel}"
@@ -181,42 +181,15 @@ sdl_mixer_flags=(
 # JDK 17
 # ============================================================
 
-java17_path=""
-
-# Prefer the currently installed Java if it is JDK 17.
-
-if command -v java >/dev/null 2>&1; then
-    java_bin="$(readlink -f "$(command -v java)")"
-
-    java_major="$("${java_bin}" -version 2>&1 | \
-        sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1)"
-
-    if [[ "${java_major}" == "17" ]]; then
-        java17_path="$(dirname "$(dirname "${java_bin}")")"
-    fi
-fi
-
-# Fallback to known JDK 17 locations.
-
-if [[ -z "${java17_path}" ]]; then
-    for candidate in \
-        "/usr/lib/jvm/java-17-openjdk" \
-        "/usr/lib/jvm/java-17-openjdk-arm64"
-    do
-        if [[ -x "${candidate}/bin/java" ]] && \
-           [[ -x "${candidate}/bin/javac" ]]; then
-            java17_path="${candidate}"
-            break
-        fi
-    done
-fi
+source "${root}/bsh/android/java.sh"
+java17_path="$(zox_java17_find || true)"
 
 if [[ -z "${java17_path}" ]]; then
     echo ""
     echo "ERROR: JDK 17 not found."
     echo ""
     echo "Run:"
-    echo "  bash bsh/android_prepare.sh"
+    echo "  bash bsh/android/prepare.sh"
     echo ""
     exit 1
 fi
@@ -268,7 +241,7 @@ if [[ ! -d "${sdk_path}" ]]; then
     echo "  ${sdk_path}"
     echo ""
     echo "Run:"
-    echo "  bash bsh/android_prepare.sh"
+    echo "  bash bsh/android/prepare.sh"
     exit 1
 fi
 
@@ -278,7 +251,7 @@ if [[ ! -d "${ndk_path}" ]]; then
     echo "  ${ndk_path}"
     echo ""
     echo "Run:"
-    echo "  bash bsh/android_prepare.sh"
+    echo "  bash bsh/android/prepare.sh"
     exit 1
 fi
 
@@ -290,7 +263,7 @@ if [[ ! -x "${gradle_bin}" ]]; then
     echo "  ${gradle_bin}"
     echo ""
     echo "Run:"
-    echo "  bash bsh/android_prepare.sh"
+    echo "  bash bsh/android/prepare.sh"
     exit 1
 fi
 
@@ -301,7 +274,7 @@ if [[ ! -x "${sdkmanager_path}" ]]; then
     echo "ERROR: Android SDK command-line tools not found."
     echo ""
     echo "Run:"
-    echo "  bash bsh/android_prepare.sh"
+    echo "  bash bsh/android/prepare.sh"
     exit 1
 fi
 
@@ -530,7 +503,7 @@ cp -a "${sdl_android}/." "${staging_path}/"
 echo "- SDL Android project copied"
 
 # the game's launcher icons (gam/<game>/android/res/mipmap-*/ic_launcher.png) over sdl's,
-#  made from res/textures/game.bmp (the window icon) by bsh/android_icons.sh
+#  made from res/textures/game.bmp (the window icon) by bsh/android/icons.sh
 if [[ -d "${gam_path}/android/res" ]]; then
     cp -a "${gam_path}/android/res/." "${staging_path}/app/src/main/res/"
     echo "- Game icons copied"
@@ -874,7 +847,7 @@ if [[ "${host_arch}" == "aarch64" ]]; then
         echo "  ${aapt2_path}"
         echo ""
         echo "Run:"
-        echo "  bash bsh/android_prepare.sh"
+        echo "  bash bsh/android/prepare.sh"
         exit 1
     fi
     if grep -q '^android.aapt2FromMavenOverride=' "${gradle_properties}"; then
@@ -927,8 +900,8 @@ keystore_alias="${game_name}"
 
 if [[ "${profile}" == "release" && "${signed}" == "1" ]]; then
 
-    # makes the keystore and password once (bsh/android_keys.sh), then reuses them
-    bash "${root}/bsh/android_keys.sh" "${game_name}"
+    # makes the keystore and password once (bsh/android/keys.sh), then reuses them
+    bash "${root}/bsh/android/keys.sh" "${game_name}"
     keystore_password="$(head -n 1 "${keystore_password_file}")"
 
     # --------------------------------------------------------
@@ -1068,7 +1041,7 @@ if ! command -v adb >/dev/null 2>&1; then
     echo "ERROR: adb not found."
     echo ""
     echo "Install Android platform-tools or run:"
-    echo "  bash bsh/android_prepare.sh"
+    echo "  bash bsh/android/prepare.sh"
     exit 1
     fi
 

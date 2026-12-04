@@ -11,7 +11,7 @@ if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
     exit 1
 fi
 if [[ "$(waydroid status || true)" == *"not initialized"* ]]; then
-    echo "ERROR: Waydroid is not initialized. Run: bash bsh/waydroid_prepare.sh"
+    echo "ERROR: Waydroid is not initialized. Run: bash bsh/android/waydroid_prepare.sh"
     exit 1
 fi
 if [[ "$(waydroid status || true)" == *"FROZEN"* ]]; then

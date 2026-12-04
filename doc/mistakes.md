@@ -2,7 +2,7 @@
 
 ## Restored GPU buffers are not ready to draw, 2026-12-05
 
-Disposing and recreating mesh buffers leaves an interval before their contents are reuploaded. Android's renderer crashed in `glDrawElements` during this interval; progressing through basic, colored and UI meshes showed it was a shared restore invariant, not a driver workaround. Reset `MeshRenderCount` on disposal so existing renderers skip empty buffers, skip dirty render textures and mesh data in UI, and keep the desktop `gpu_restore` and `gpu_restore_game` image/count antitheses alongside the Android lifecycle test.
+A valid GPU link is not proof that its resource is initialized. Android intermittently crashed in `glDrawElements` after restoration, while lifecycle tracing showed the same render texture later initialize correctly and draw. Dirty-skip guards only hid the ordering problem and broke ordinary canvas buttons. Trace the complete render-texture lifecycle and preserve the existing initialization pipeline rather than adding speculative draw guards. Keep the desktop `gpu_restore` and `gpu_restore_game` image/count antitheses alongside the Android lifecycle test.
 
 ## Android paths need core pathing and terminated strings, 2026-12-05
 

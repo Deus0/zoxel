@@ -22,7 +22,7 @@ set -euo pipefail
 # version used by this Android build.
 # ============================================================
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 host_arch="$(uname -m)"
 
@@ -86,55 +86,13 @@ fi
 # We specifically want JDK 17 for Gradle.
 # ============================================================
 
-java17_path=""
-
-# First look for an already installed Java 17.
-#
-# Prefer the system java and resolve its real path. This works
-# across Ubuntu, Debian, Arch, ARM64, etc.
-
-if command -v java >/dev/null 2>&1; then
-    java_bin="$(readlink -f "$(command -v java)")"
-
-    java_major="$("${java_bin}" -version 2>&1 | \
-        sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1)"
-
-    if [[ "${java_major}" == "${java_major_required}" ]]; then
-        java17_path="$(dirname "$(dirname "${java_bin}")")"
-    fi
-fi
-
-# Also check common JDK 17 locations explicitly.
-
-if [[ -z "${java17_path}" ]]; then
-    for candidate in \
-        "/usr/lib/jvm/java-17-openjdk" \
-        "/usr/lib/jvm/java-17-openjdk-arm64"
-    do
-        if [[ -x "${candidate}/bin/java" ]] && \
-           [[ -x "${candidate}/bin/javac" ]]; then
-            java17_path="${candidate}"
-            break
-        fi
-    done
-fi
-
-# If Java 17 was not found, install it.
+source "${root}/bsh/android/java.sh"
+java17_path="$(zox_java17_find || true)"
 
 if [[ -z "${java17_path}" ]]; then
     echo "> Java 17 not found"
     echo "> Installing JDK 17"
-
-    if command -v pacman >/dev/null 2>&1; then
-        sudo pacman -S --needed jdk17-openjdk
-    else
-        echo ""
-        echo "ERROR: pacman is not available."
-        echo "Please install a JDK 17 manually."
-        exit 1
-    fi
-
-    java17_path="/usr/lib/jvm/java-17-openjdk"
+    java17_path="$(zox_java17_install || true)"
 fi
 
 if [[ ! -x "${java17_path}/bin/java" ]]; then
@@ -449,5 +407,5 @@ echo "  Gradle: ${gradle_bin}"
 echo ""
 echo "Run:"
 echo ""
-echo "  bash bsh/android.sh"
+echo "  bash bsh/android/build.sh"
 echo ""

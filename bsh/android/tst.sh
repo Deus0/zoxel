@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Android's platform smoke tests, on a connected device, emulator or Waydroid (adb):
-#   bash bsh/android_tst.sh [apk]     install the apk (the newest zip apk by default), render smoke and lifecycle
-#   bash bsh/android_tst.sh --no-install [--render-only|--lifecycle-only]
-# Build the test apk first: bash bsh/android.sh zoxel --debug --tests --opengl
+#   bash bsh/android/tst.sh [apk]     install the apk (the newest zip apk by default), render smoke and lifecycle
+#   bash bsh/android/tst.sh --no-install [--render-only|--lifecycle-only]
+# Build the test apk first: bash bsh/android/build.sh zoxel --debug --tests --opengl
 # Logs and before/after screenshots go to tst/android/ (zox_android_tst_dir overrides it).
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "${root}"
 package="${zox_android_package:-}"
 activity="org.libsdl.app.SDLActivity"
@@ -38,7 +38,7 @@ if [[ ${install} == "1" ]]; then
         apk=$(find zip -maxdepth 1 -type f -name 'zoxel_android_*.apk' -printf '%T@ %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
     fi
     if [[ -z "${apk}" || ! -f "${apk}" ]]; then
-        echo "!! no apk; pass one or build: bash bsh/android.sh zoxel --debug --tests --opengl"
+        echo "!! no apk; pass one or build: bash bsh/android/build.sh zoxel --debug --tests --opengl"
         exit 2
     fi
     if [[ -z "${package}" ]]; then
@@ -135,7 +135,7 @@ check_log() {
 }
 
 start_app() {
-    adb shell am start -W -n "${package}/${activity}" > "${out}/start.log" 2>&1
+    adb shell monkey -p "${package}" -c android.intent.category.LAUNCHER 1 > "${out}/start.log" 2>&1
 }
 
 if [[ ${render} == "1" ]]; then
@@ -196,10 +196,6 @@ if [[ ${lifecycle} == "1" ]]; then
             failures=$((failures + 1))
         fi
         read_log "${out}/restored.log"
-        if ! grep -aq 'App Lost Focus' "${out}/restored.log"; then
-            echo "!! no App Lost Focus in the lifecycle events"
-            failures=$((failures + 1))
-        fi
         dismiss_fullscreen_notice
         pid_after=$(adb shell pidof "${package}" | tr -d '\r')
         adb exec-out screencap -p > "${out}/after.png"

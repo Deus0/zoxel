@@ -103,7 +103,7 @@ the backend under it changes. Code: [src/graphics/vulkan](../../src/graphics/vul
 
 ## Android
 
-`bash bsh/android.sh zoxel --vulkan --debug` (an `_vulkan` apk): links the ndk's vulkan loader and builds the ndk's
+`bash bsh/android/build.sh zoxel --vulkan --debug` (an `_vulkan` apk): links the ndk's vulkan loader and builds the ndk's
 shaderc sources static (the first build ~8 minutes), android 7 (api 24) up.
 
 `--xr --vulkan` (an `_xr_vulkan` apk, src/xr/openxr/vulkan.c): OpenXR's XR_KHR_vulkan_enable2 makes the backend's

@@ -3,7 +3,7 @@ set -euo pipefail
 # apt packages for ubuntu builds, one per line, shared by bsh/docker.sh and .github/workflows/build.yml
 #   bash bsh/deps.sh            linux x64
 #   bash bsh/deps.sh --windows  adds mingw for windows cross builds, zstd for msys2 packages (windows vulkan)
-#   bash bsh/deps.sh --android  adds jdk 17 for gradle (bsh/android_prepare.sh gets the sdk, ndk and gradle)
+#   bash bsh/deps.sh --android  adds jdk 17 for gradle (bsh/android/prepare.sh gets the sdk, ndk and gradle)
 #   bash bsh/deps.sh --vulkan   adds vulkan's loader and shaderc (build.sh --vulkan)
 #   bash bsh/deps.sh --web      adds python, git and xz for emscripten's sdk (bsh/web.sh), venv for bsh/web_tst.sh
 #   bash bsh/deps.sh --tests    adds mesa's software rendering (llvmpipe egl and gles, lavapipe) and procps, for bsh/tst.sh

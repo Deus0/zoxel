@@ -234,12 +234,12 @@ gdbp:
 xr:
 	@ echo "> Building XR [$(GAME)]"
 	@ sleep 1
-	bash bsh/android.sh $(GAME) --xr --debug --logs --unsigned --install --run --log
+	bash bsh/android/build.sh $(GAME) --xr --debug --logs --unsigned --install --run --log
 
 runxr:
 	@ echo "> Running XR [$(GAME)]"
 	@ sleep 1
-	bash bsh/android_rund.sh $(GAME)
+	bash bsh/android/run.sh $(GAME)
 
 
 # Dep

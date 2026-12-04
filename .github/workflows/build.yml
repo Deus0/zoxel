@@ -161,12 +161,12 @@ jobs:
             and/sdk
             and/gradle
             ext
-          key: android-${{ hashFiles('bsh/android_prepare.sh', 'bsh/libs-download.sh', 'bsh/xr.sh') }}
+          key: android-${{ hashFiles('bsh/android/prepare.sh', 'bsh/libs-download.sh', 'bsh/xr.sh') }}
       - name: cache gradle
         uses: actions/cache@v5
         with:
           path: ~/.gradle/caches
-          key: gradle-${{ hashFiles('bsh/android_prepare.sh') }}
+          key: gradle-${{ hashFiles('bsh/android/prepare.sh') }}
       - name: cache flecs
         uses: actions/cache@v5
         with:
@@ -177,18 +177,18 @@ jobs:
       - name: sdl3
         run: bash bsh/libs-download.sh --sdl3
       - name: sdk, ndk, gradle
-        run: bash bsh/android_prepare.sh
+        run: bash bsh/android/prepare.sh
       - name: build emulator tests
         env:
           zox_android_abi: x86_64
-        run: bash bsh/android.sh zoxel --debug --tests --opengl
+        run: bash bsh/android/build.sh zoxel --debug --tests --opengl
       - name: enable kvm
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: tests
-        run: bash bsh/android_emulator_tst.sh zip/zoxel_android_x64_*.apk
+        run: bash bsh/android/emulator_tst.sh zip/zoxel_android_x64_*.apk
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
@@ -335,12 +335,12 @@ jobs:
             and/sdk
             and/gradle
             ext
-          key: android-${{ hashFiles('bsh/android_prepare.sh', 'bsh/libs-download.sh', 'bsh/xr.sh') }}
+          key: android-${{ hashFiles('bsh/android/prepare.sh', 'bsh/libs-download.sh', 'bsh/xr.sh') }}
       - name: cache gradle
         uses: actions/cache@v5
         with:
           path: ~/.gradle/caches
-          key: gradle-${{ hashFiles('bsh/android_prepare.sh') }}
+          key: gradle-${{ hashFiles('bsh/android/prepare.sh') }}
       - name: cache flecs
         uses: actions/cache@v5
         with:
@@ -351,7 +351,7 @@ jobs:
       - name: sdl3
         run: bash bsh/libs-download.sh --sdl3
       - name: sdk, ndk, gradle
-        run: bash bsh/android_prepare.sh
+        run: bash bsh/android/prepare.sh
       # signs with the repo's keystore if its secrets are set (doc/devops.md), else android.sh makes a new key
       - name: keystore
         env:
@@ -364,14 +364,14 @@ jobs:
           printf '%s\n' "${KEYSTORE_PASSWORD}" > ~/.config/zox_keys/zoxel.password
       # vulkan first: builds the ndk's shaderc too (~10 minutes), the phone and xr (XR_KHR_vulkan_enable2)
       - name: build vulkan
-        run: bash bsh/android.sh zoxel --release --signed --vulkan
+        run: bash bsh/android/build.sh zoxel --release --signed --vulkan
       - name: build xr vulkan
-        run: bash bsh/android.sh zoxel --release --signed --xr --vulkan
+        run: bash bsh/android/build.sh zoxel --release --signed --xr --vulkan
       # then opengl es, the phone and xr
       - name: build
-        run: bash bsh/android.sh zoxel --release --signed
+        run: bash bsh/android/build.sh zoxel --release --signed
       - name: build xr
-        run: bash bsh/android.sh zoxel --release --signed --xr
+        run: bash bsh/android/build.sh zoxel --release --signed --xr
       # each apk as it is (archive: false uploads one file)
       - uses: actions/upload-artifact@v7
         with:

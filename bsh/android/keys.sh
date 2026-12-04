@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# android signing key, made once in ~/.config/zox_keys, reused by every signed build (bsh/android.sh)
-#   bash bsh/android_keys.sh [game]            makes the keystore and password if they don't exist
-#   bash bsh/android_keys.sh [game] --github   and saves them as github secrets, so ci signs with the same key
+# android signing key, made once in ~/.config/zox_keys, reused by every signed build (bsh/android/build.sh)
+#   bash bsh/android/keys.sh [game]            makes the keystore and password if they don't exist
+#   bash bsh/android/keys.sh [game] --github   and saves them as github secrets, so ci signs with the same key
 #                                              (needs gh: sudo pacman -S github-cli, then gh auth login)
 # back up both files: a lost key means installed apks can't be updated, only reinstalled
 

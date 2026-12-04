@@ -65,8 +65,8 @@ The engine builds for these, all from the same code:
 |---|---|---|---|
 | Linux (and SteamOS) | x64, arm | OpenGL, Vulkan | `bash bsh/build.sh` (dev, `--release`, `--opengl`), release zips with `bash bsh/docker.sh --release` |
 | Windows | x64 | OpenGL, Vulkan | `bash bsh/windows.sh` (`--release`) in git bash (installs gcc with winget if it's missing) |
-| Android | arm | OpenGL ES, Vulkan | `bash bsh/android.sh zoxel --release --signed` (`--vulkan`), see [Android](engine/android.md) |
-| Android XR (OpenXR) | arm | OpenGL ES, Vulkan | `bash bsh/android.sh zoxel --release --signed --xr` |
+| Android | arm | OpenGL ES, Vulkan | `bash bsh/android/build.sh zoxel --release --signed` (`--vulkan`), see [Android](engine/android.md) |
+| Android XR (OpenXR) | arm | OpenGL ES, Vulkan | `bash bsh/android/build.sh zoxel --release --signed --xr` |
 | Web (emscripten) | wasm | WebGL 2 | `bash bsh/web.sh zoxel --release` |
 
 - Windows headers define macros with common names (`far`, `near`, `min`, `max`): don't use them as identifiers,

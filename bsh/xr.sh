@@ -6,7 +6,7 @@ set -euo pipefail
 #
 # Usage:
 #
-#   bash bsh/android.sh zoxel opengl sdl --debug --xr
+#   bash bsh/android/build.sh zoxel opengl sdl --debug --xr
 #
 # Downloads OpenXR headers and the Android OpenXR loader.
 #

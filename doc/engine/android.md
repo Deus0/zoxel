@@ -4,11 +4,11 @@ Building, installing and debugging the android apks (phone and xr). Release buil
 [devops.md](devops.md), the vulkan backend in [../tech/vulkan.md](../tech/vulkan.md).
 
 ## Setup
-- `bash bsh/android_prepare.sh` downloads the sdk, ndk and gradle into `and/` (cached), needs jdk 17
-- `--signed` makes a key once in `~/.config/zox_keys` (bsh/android_keys.sh), back it up
+- `bash bsh/android/prepare.sh` downloads the sdk, ndk and gradle into `and/` (cached), needs jdk 17
+- `--signed` makes a key once in `~/.config/zox_keys` (bsh/android/keys.sh), back it up
 
 ## Building
-`bash bsh/android.sh <game> [flags]`, the apk goes in `zip/`.
+`bash bsh/android/build.sh <game> [flags]`, the apk goes in `zip/`.
 
 | Flag | Does |
 |---|---|
@@ -25,10 +25,10 @@ Building, installing and debugging the android apks (phone and xr). Release buil
 
 Common runs:
 ```bash
-bash bsh/android.sh zoxel --debug --install --logs            # debug on a phone
-bash bsh/android.sh zoxel --release --signed --install        # release on a phone
-bash bsh/android.sh zoxel --release --signed --xr --install   # release on a headset
-bash bsh/android.sh zoxel --vulkan --debug --logs --install   # vulkan, android 7 (api 24) up
+bash bsh/android/build.sh zoxel --debug --install --logs            # debug on a phone
+bash bsh/android/build.sh zoxel --release --signed --install        # release on a phone
+bash bsh/android/build.sh zoxel --release --signed --xr --install   # release on a headset
+bash bsh/android/build.sh zoxel --vulkan --debug --logs --install   # vulkan, android 7 (api 24) up
 ```
 
 The app id is `org.<game>`, with `.xr` and `.debug` added for those builds, so they install side by side.
@@ -43,12 +43,12 @@ focus-loss/restore events, the same process id, and crash and graphics errors. L
 
 ```bash
 # a phone or Waydroid, arm64:
-bash bsh/android.sh zoxel --debug --tests --opengl
-bash bsh/android_tst.sh zip/zoxel_android_arm_<date>.apk
+bash bsh/android/build.sh zoxel --debug --tests --opengl
+bash bsh/android/tst.sh zip/zoxel_android_arm_<date>.apk
 
 # an x86_64 emulator, as GitHub's android_test job uses:
-zox_android_abi=x86_64 bash bsh/android.sh zoxel --debug --tests --opengl
-bash bsh/android_emulator_tst.sh zip/zoxel_android_x64_<date>.apk
+zox_android_abi=x86_64 bash bsh/android/build.sh zoxel --debug --tests --opengl
+bash bsh/android/emulator_tst.sh zip/zoxel_android_x64_<date>.apk
 ```
 
 Use `--no-install` with an installed test APK, `--render-only` for just the native checks, or `--lifecycle-only` for
@@ -58,22 +58,22 @@ Waydroid must appear in `adb devices`. CI runs an x86_64 Android emulator, and t
 
 ## Local Waydroid testing
 
-`bash bsh/waydroid_prepare.sh` installs and initializes Waydroid and its Android container, then exits. Initialization
-invokes sudo, so you can enter your password when prompted. `bash bsh/waydroid_run.sh` starts the prepared session and
+`bash bsh/android/waydroid_prepare.sh` installs and initializes Waydroid and its Android container, then exits. Initialization
+invokes sudo, so you can enter your password when prompted. `bash bsh/android/waydroid_run.sh` starts the prepared session and
 returns; it does not wait for adb. If the container is frozen, the run script invokes `sudo waydroid container unfreeze`
 before starting it. adb installation and log capture remain separate steps.
 
 ```bash
-bash bsh/waydroid_prepare.sh
+bash bsh/android/waydroid_prepare.sh
 ```
 
-Then use `bash bsh/android.sh zoxel --release --vulkan` to build, `bash bsh/android_install.sh` to install the newest
-APK, and `bash bsh/android_rund.sh` to launch and follow logs. Waydroid must expose a usable Android Vulkan driver;
+Then use `bash bsh/android/build.sh zoxel --release --vulkan` to build, `bash bsh/android/install.sh` to install the newest
+APK, and `bash bsh/android/run.sh` to launch and follow logs. Waydroid must expose a usable Android Vulkan driver;
 software GLES is not verification of the affected Vulkan path. Check the actual capture before treating a run as proof.
 
 ## Installing and logs
-- `bash bsh/android_install.sh [game]` installs the newest `zip/<game>_android_arm*.apk`
-- `bash bsh/android_rund.sh` starts the app and follows its log (SDL, OpenXR, Zoxel, crashes)
+- `bash bsh/android/install.sh [game]` installs the newest `zip/<game>_android_arm*.apk`
+- `bash bsh/android/run.sh` starts the app and follows its log (SDL, OpenXR, Zoxel, crashes)
 
 By hand with adb:
 ```bash

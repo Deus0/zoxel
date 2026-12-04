@@ -40,7 +40,7 @@ bash bsh/tst.sh vulkan_clear --vulkan    # the vulkan build (bin/tst_vulkan), on
   `--tst-timescale 2`. `zox_web_tst_cpu=<n>` slows the page's cpu n times, as ci or a slow machine:
   `zox_web_tst_cpu=8 bash bsh/web_tst.sh --nobuild player_spawn` (8 is slower than ci). `zox_web_tst_args` and
   `zox_web_tst_timeout` (180s) change the game's args and the browser's limit.
-- Android tests (`bash bsh/android_tst.sh`, [Android](android.md#smoke-tests)) run the native `render_smoke` and
+- Android tests (`bash bsh/android/tst.sh`, [Android](android.md#smoke-tests)) run the native `render_smoke` and
   `terrain_smoke` on an adb device, then minimize and restore the app. CI uses an x86_64 emulator; Waydroid and phones
   work locally.
 - `make run` is the release build, tests the dev one: a release-only bug needs the release binary (`make prerelease`).

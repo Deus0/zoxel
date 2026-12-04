@@ -139,7 +139,7 @@ bash bsh/build.sh <game> --logs --run      # dev, the default
 ```
 
 The other targets (windows, android, web) take the game's name the same way (doc/engine/devops.md); android also
-wants `gam/<game>/android/res` icons (bsh/android_icons.sh).
+wants `gam/<game>/android/res` icons (bsh/android/icons.sh).
 
 ## Today's limits
 
