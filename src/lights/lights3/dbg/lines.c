@@ -6,7 +6,7 @@ void light_octree_debug_system(iter* it) {
     /*if (!zox_debug_lights) {
         return;
     }*/
-    byte debug_depth = zox_debug_lights - 1;
+    byte debug_depth = int_min(zox_debug_lights - 1, terrain_depth);
     zox_sys_world();
     zox_sys_begin();
     zox_sys_in(Position3D);

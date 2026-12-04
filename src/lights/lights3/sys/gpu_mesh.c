@@ -8,7 +8,7 @@
 //      then: it never draws a mesh that overflowed (the faces that fit, then nothing till it was meshed again bigger)
 //  - its count comes back without waiting (MeshFence): then it's MeshBuilt (a lod swap waits for that); over its
 //      room (never, the cpu's count is the shader's rule) it grows and meshes again
-//  - its borders: a cell is air where a finer neighbour draws air along it, or one unsettled (smooth_grid_borders)
+//  - its borders share the CPU mesher's reduced-node and partial-face side tiles (smooth_grid_borders, fun/border.c)
 //  - its terrain holds the compute program and the grid upload buffers (ComputeGPULink, GridGPULink), made on its first
 //      mesh, on the main thread with the other gpu uploads; no compute (ES 3.0): its meshes go back to the cpu
 //  - chunk_gpu_render_system draws them (texture, light, fog), its terrain's draw program in MaterialGPULink
@@ -18,10 +18,43 @@ uint zox_chunk_gpu_meshes_grown = 0;   // meshes that didn't fit their room, mes
 // shown meshes, already lit, whose lights were baked while the lights round them settled (cleared for a finer lod,
 //  flooding): drawn dark, then lit (a dark flash as lods got finer); none while they wait (tst lod_light_flash)
 uint zox_chunk_gpu_meshes_baked_dark = 0;
-#define zox_chunk_gpu_mesh_budget_ms 2.0     // main thread, uploads and dispatches
+#define zox_chunk_gpu_mesh_budget_ms 1.5     // main thread, uploads and dispatches
 #define zox_chunk_gpu_grid_budget_ms 3.0     // a worker thread's, filling grids (as chunk sides)
 #define zox_chunk_gpu_grid_bytes ((octree_size(smooth_grid_depth_max) + 2) * (octree_size(smooth_grid_depth_max) + 2) * \
     (octree_size(smooth_grid_depth_max) + 2))
+
+#ifdef zox_tests
+struct {
+    spinlock lock;
+    double setup_ms, fill_ms, borders_ms, pack_ms;
+    double setup_max, fill_max, borders_max, pack_max;
+    double fetch_ms, settle_ms, blocks_ms, depths_ms;
+    double fetch_max, settle_max, blocks_max, depths_max;
+} zox_tst_gpu_grid_stats;
+
+static void zox_tst_gpu_grid_record(double setup, double fill, double borders, double pack, double fetch, double settle,
+    double blocks, double depths)
+{
+    spin_lock(&zox_tst_gpu_grid_stats.lock);
+    zox_tst_gpu_grid_stats.setup_ms += setup;
+    zox_tst_gpu_grid_stats.fill_ms += fill;
+    zox_tst_gpu_grid_stats.borders_ms += borders;
+    zox_tst_gpu_grid_stats.pack_ms += pack;
+    zox_tst_gpu_grid_stats.setup_max = float_max(zox_tst_gpu_grid_stats.setup_max, setup);
+    zox_tst_gpu_grid_stats.fill_max = float_max(zox_tst_gpu_grid_stats.fill_max, fill);
+    zox_tst_gpu_grid_stats.borders_max = float_max(zox_tst_gpu_grid_stats.borders_max, borders);
+    zox_tst_gpu_grid_stats.pack_max = float_max(zox_tst_gpu_grid_stats.pack_max, pack);
+    zox_tst_gpu_grid_stats.fetch_ms += fetch;
+    zox_tst_gpu_grid_stats.settle_ms += settle;
+    zox_tst_gpu_grid_stats.blocks_ms += blocks;
+    zox_tst_gpu_grid_stats.depths_ms += depths;
+    zox_tst_gpu_grid_stats.fetch_max = float_max(zox_tst_gpu_grid_stats.fetch_max, fetch);
+    zox_tst_gpu_grid_stats.settle_max = float_max(zox_tst_gpu_grid_stats.settle_max, settle);
+    zox_tst_gpu_grid_stats.blocks_max = float_max(zox_tst_gpu_grid_stats.blocks_max, blocks);
+    zox_tst_gpu_grid_stats.depths_max = float_max(zox_tst_gpu_grid_stats.depths_max, depths);
+    spin_unlock(&zox_tst_gpu_grid_stats.lock);
+}
+#endif
 
 // a mesher for one mesh: its terrain's program and grid buffers (ComputeGPULink, GridGPULink), the mesh's outputs
 static inline GpuMesher chunk_gpu_mesher(guint program, guint2 grid, guint2 mesh, guint lights, guint uvs, guint2 command, uint room, ulong fence) {
@@ -88,9 +121,11 @@ static inline guint chunk_gpu_terrain(ecs* world, entity terrain, guint2* grid) 
 
 // its neighbours' voxels at the depth they draw (chunk_drawn_depth): a face against voxels a coarser lod doesn't
 //  show was a hole where lods met (tst stream_seams); the 6 beside it its faces meet as cpu sides do
-//  (chunk_side_depth: open while unsettled, smooth_grid_borders)
-static inline void smooth_grid_drawn_depths(ecs* world, smooth_grid* grid, const entity* nearby_chunks) {
+//  (chunk_side_depth: open while unsettled, smooth_grid_borders); a prepared mesh's six MeshBorderDepths override the
+//  face neighbours' states, while edge and corner neighbours keep their drawn depths for lighting
+static inline void smooth_grid_drawn_depths(ecs* world, smooth_grid* grid, const entity* nearby_chunks, entity mesh) {
     grid->use_neighbor_depths = 1;
+    const MeshBorderDepths* planned = zox_valid(mesh) && zox_has(mesh, MeshBorderDepths) ? zox_get(mesh, MeshBorderDepths) : NULL;
     for (byte j = 0; j < 27; j++) {
         const entity chunk = nearby_chunks[j];
         if (j == OCTREE_INDEX(0, 0, 0) || !zox_valid(chunk)) {
@@ -99,7 +134,10 @@ static inline void smooth_grid_drawn_depths(ecs* world, smooth_grid* grid, const
         }
         const byte3 o = { j % 3, (j / 3) % 3, j / 9 };
         const byte beside = (o.x != 1) + (o.y != 1) + (o.z != 1) == 1;
-        grid->voxel_depths[j] = beside ? chunk_side_depth(world, chunk) : chunk_drawn_depth(world, chunk);
+        const byte d = o.x != 1 ? direction_left + (o.x == 2) : o.y != 1 ? direction_down + (o.y == 2) :
+            direction_back + (o.z == 2);
+        grid->voxel_depths[j] = beside ? (planned ? planned->value[d] : chunk_side_depth(world, chunk)) :
+            chunk_drawn_depth(world, chunk);
     }
 }
 
@@ -138,27 +176,44 @@ static inline void chunk_gpu_grid_fill(iter* it, entity tag) {
         }
         entity nearby_chunks[27];
         fetch_nearby_chunks(world, chunk, zox_get(chunk, ChunkNeighbors)->value, nearby_chunks);
-        // A hidden replacement and a first mesh sample the same light grid as a relight.
-        if (chunk_grid_lights_settling(world, nearby_chunks)) {
-            continue;
-        }
         zox_sys_budget_start(chunk_gpu_grid);
+#ifdef zox_tests
+        const double setup_start = get_time_ms();
+#endif
         const LightOctree* nearby_lights[27];
         const VoxelNode* nearby_voxels[27];
         spinlock* lights_locks[27];
         spinlock* voxels_locks[27];
         fetch_nearby_lights(world, nearby_chunks, nearby_lights, lights_locks);
         fetch_nearby_voxels(world, nearby_chunks, nearby_voxels, voxels_locks);
+#ifdef zox_tests
+        const double fetch_end = get_time_ms();
+#endif
+        // A hidden replacement and a first mesh sample only settled neighbour lights.
         if (chunk_grid_lights_settling(world, nearby_chunks)) {
-            __atomic_add_fetch(&zox_chunk_gpu_meshes_baked_dark, 1, __ATOMIC_RELAXED);
+            zox_sys_budget_end(chunk_gpu_grid);
+            continue;
         }
+#ifdef zox_tests
+        const double blocks_start = get_time_ms();
+#endif
         smooth_grid grid = { 0 };
         const LightOctree* block_lights[27];
         fetch_nearby_block_lights(world, nearby_chunks, block_lights);
+#ifdef zox_tests
+        const double depths_start = get_time_ms();
+#endif
         grid.block_lights = block_lights;
         grid.block_apart = 1;   // blocks' light after the sky's in its GridLights (gpu_mesh_grid's blocks)
-        smooth_grid_drawn_depths(world, &grid, nearby_chunks);
-        if (smooth_grid_fill(&grid, nearby_lights, lights_locks, nearby_voxels, voxels_locks, depth->value)) {
+        smooth_grid_drawn_depths(world, &grid, nearby_chunks, e);
+#ifdef zox_tests
+        const double fill_start = get_time_ms();
+#endif
+        const byte filled = smooth_grid_fill(&grid, nearby_lights, lights_locks, nearby_voxels, voxels_locks, depth->value);
+#ifdef zox_tests
+        const double borders_start = get_time_ms();
+#endif
+        if (filled) {
             // voxels drawn by entities of their own (chunks3 fun/drawn.c), the 27's
             const int size = octree_size(depth->value);
             for (sbyte z = -1; z <= 1; z++)
@@ -182,11 +237,14 @@ static inline void chunk_gpu_grid_fill(iter* it, entity tag) {
             }
             smooth_grid_borders(&grid, nearby_voxels, voxels_locks, depth->value, hides);
             smooth_grid_keep_border(&grid, border_samples, lights_present->value);
+#ifdef zox_tests
+            const double pack_start = get_time_ms();
+#endif
             const int cells = gpu_mesh_grid_bytes(depth->value);
-            resize_GridVoxels(voxels, cells);
+            resize_GridVoxels(voxels, voxel_border_grid_bytes(cells, &grid.borders));
             resize_GridLights(lights, grid.block ? cells * 2 : cells);
             if (voxels->value && lights->value) {
-                memcpy(voxels->value, grid.voxels, cells);
+                voxel_border_pack(voxels->value, grid.voxels, cells, &grid.borders);
                 memcpy(lights->value, grid.lights, cells);
                 if (grid.block) {
                     memcpy(lights->value + cells, grid.block, cells);
@@ -197,6 +255,14 @@ static inline void chunk_gpu_grid_fill(iter* it, entity tag) {
                 present->value |= (uint) grid.voxels_present[j] << j;
                 lights_present->value |= (uint) grid.present[j] << j;
             }
+            if (grid.borders.length) present->value |= voxel_border_present;
+            free(grid.borders.samples);
+#ifdef zox_tests
+            const double pack_end = get_time_ms();
+            zox_tst_gpu_grid_record(fill_start - setup_start, borders_start - fill_start, pack_start - borders_start,
+                pack_end - pack_start, fetch_end - setup_start, blocks_start - fetch_end, depths_start - blocks_start,
+                fill_start - depths_start);
+#endif
             zox_remove_id(e, tag);
             if (tag == zox_id(BuildMesh) && zox_has(e, BuildMeshColors)) {
                 zox_remove(e, BuildMeshColors);
@@ -225,6 +291,29 @@ void chunk_gpu_relight_system(iter* it) {
 
 #ifdef zox_tests
 static void (*test_gpu_chunk_dispatched)(ecs*, entity, entity, byte, const byte*);
+
+// Snapshot the grid generation behind the command dispatched now; visible gpu meshes read that command this frame.
+static void capture_test_gpu_mesh_border(ecs* world, entity e, byte depth, const byte* grid) {
+    if (!zox_test_capture_mesh_border || !zox_has(e, TestMeshBorder)) {
+        return;
+    }
+    const int size = octree_size(depth);
+    TestMeshBorder* border = zox_get_mut(e, TestMeshBorder);
+    resize_TestMeshBorder(border, 6 * size * size);
+    if (border->length != 6 * size * size) {
+        return;
+    }
+    for (byte d = 0; d < 6; d++) {
+        const int axis = d / 2, a = axis == 0 ? 1 : 0, b = axis == 2 ? 1 : 2;
+        int p[3] = { 0, 0, 0 };
+        p[axis] = d % 2 ? size - 1 : 0;
+        for (int u = 0; u < size; u++) for (int v = 0; v < size; v++) {
+            p[a] = u;
+            p[b] = v;
+            border->value[(d * size + u) * size + v] = grid[voxel_grid_index(size + 2, p[0], p[1], p[2])];
+        }
+    }
+}
 #if defined(zox_opengl) && defined(zox_windows)
 static void (*test_chunk_draw)(entity, entity, entity, byte, float);
 #endif
@@ -281,7 +370,13 @@ void chunk_gpu_mesh_system(iter* it) {
         const entity material = zox_get_parent(world, e);
         const entity chunk = zox_valid(material) ? zox_get_parent(world, material) : 0;
         const entity terrain = zox_valid(chunk) ? zox_get_parent(world, chunk) : 0;
-        if (!zox_valid(terrain) || grid_voxels->length != (int) gpu_mesh_grid_bytes(depth->value)) {
+        const uint cells = gpu_mesh_grid_bytes(depth->value);
+        uint expected_bytes = cells;
+        if (present->value & voxel_border_present) {
+            if (grid_voxels->length < (int)(cells + 7 * sizeof(uint))) continue;
+            memcpy(&expected_bytes, grid_voxels->value + cells, sizeof(uint));
+        }
+        if (!zox_valid(terrain) || grid_voxels->length != (int)expected_bytes) {
             continue;
         }
         if (terrain != terrain_cached) {
@@ -324,9 +419,15 @@ void chunk_gpu_mesh_system(iter* it) {
         update_light_solidity(world, manager, &solidity_manager, solidity);
         gpu_mesher_set_material(&mesher, materials, zox_getv(material, BlockMaterial));
         mesher.edge_faces = 0;
-        // room for its faces, counted first (it never overflows: the draws see the whole new mesh the frame it's
-        //  dispatched, a grown buffer's new memory with it), at least a voxel's 6 (vulkan can't bind empty buffers)
-        const uint faces = gpu_mesh_grid_faces(&mesher, grid_voxels->value, depth->value, present->value);
+        // Visible meshes pre-count exactly. Hidden prepared meshes use their existing room; the GPU count grows and
+        // redispatches them before publication if their new faces don't fit. Vulkan needs room for at least one voxel.
+        const entity active = zox_get_link(world, material, ActiveMesh);
+        const byte hidden = zox_valid(active) && active != e &&
+            (zox_has(e, Disabled) || zox_get_link(world, material, PreparingMesh) == e);
+        uint faces = 0;
+        if (!hidden || room->value < 6) {
+            faces = gpu_mesh_grid_faces(&mesher, grid_voxels->value, depth->value, present->value);
+        }
         if (faces > room->value || room->value < 6) {
             gpu_mesher_grow(&mesher, faces > 6 ? faces : 6);
             room->value = mesher.max_faces;
@@ -338,6 +439,7 @@ void chunk_gpu_mesh_system(iter* it) {
             lights_present->value, lit ? &lighting : NULL);
         fence->value = mesher.fence;
 #ifdef zox_tests
+        capture_test_gpu_mesh_border(world, e, depth->value, grid_voxels->value);
         if (test_gpu_chunk_dispatched) {
             test_gpu_chunk_dispatched(world, chunk, e, depth->value, grid_voxels->value);
         }

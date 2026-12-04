@@ -33,6 +33,10 @@ static inline void zox_gpu_set_texture_color_rgb(guint id, int2 size, const void
     }
 }
 
+static inline byte zox_gpu_defer_texture_upload(guint id) {
+    return 0;
+}
+
 static inline void zox_gpu_set_texture_color_rgba(
     guint id,
     int2 size,

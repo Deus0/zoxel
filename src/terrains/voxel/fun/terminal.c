@@ -20,6 +20,7 @@ static inline void zox_terrain_size_set_by_args() {
 
 void process_arguments_terrain(ecs *world, char* args[], int count) {
     (void) world;
+    int requested_near = -1;
     for (int i = 1; i < count; i++) {
         if (strcmp(args[i], "--gpu_meshing") == 0) {
             // solid chunk meshes meshed by a compute shader (doc/plans/gpu_meshing.md)
@@ -52,6 +53,16 @@ void process_arguments_terrain(ecs *world, char* args[], int count) {
             render_distance_y = 3;
             zox_logv("+ [medium terrain] [%ix%i]", terrain_lod_far, render_distance_y)
             zox_terrain_size_set_by_args();
+        } else if (strcmp(args[i], "--near") == 0) {
+            const char* value = i + 1 < count ? args[i + 1] : "";
+            char* end;
+            const long radius = strtol(value, &end, 10);
+            if (end == value || *end || radius < terrain_lod_near_min || radius > terrain_lod_near_max) {
+                zox_logw("--near expects an integer from %i to %i", terrain_lod_near_min, terrain_lod_near_max);
+                continue;
+            }
+            requested_near = (int) radius;
+            i++;
         } else if (strcmp(args[i], "--far") == 0 && i + 1 < count) {
             // a far distance of its own, i.e. tests on the user's (--stress --far 8)
             terrain_lod_far = (byte) atoi(args[++i]);
@@ -69,5 +80,10 @@ void process_arguments_terrain(ecs *world, char* args[], int count) {
             zox_logv("+ [large terrain] [%ix%i]", terrain_lod_far, render_distance_y)
             zox_terrain_size_set_by_args();
         }
+    }
+    if (requested_near >= 0) {
+        terrain_lod_near = (byte) int_min(requested_near, terrain_lod_far);
+        zox_settings_set_by_args("Near RD");
+        zox_logv("+ [near terrain] [%i]", terrain_lod_near)
     }
 }

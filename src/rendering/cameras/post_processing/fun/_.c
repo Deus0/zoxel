@@ -2,4 +2,5 @@
 #include "outlines.c"
 #include "pass.c"
 #include "output.c"
+#include "toggle.c"
 #include "terminal.c"

@@ -57,6 +57,8 @@ entity spawn_chunk3_textured(
     zox_setv(e, RenderDistance, render_distance);
     zox_setv(e, RenderDepth, render_depth);
     zox_setv(e, Bounds3D, bounds);
+    zox_setv(e, ActiveDepth, chunk_side_open);
+    zox_setv(e, ChunkTransitionQueued, 0);
     // Initialize our spinlocks
     initialize_voxel_lock(world, e);
     initialize_light_lock(world, e);

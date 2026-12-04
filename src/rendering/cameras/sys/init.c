@@ -1,3 +1,14 @@
+void render_camera_on_add(iter* it) {
+    zox_sys_world();
+    for (int i = 0; i < it->count; i++) {
+        const entity e = it->entities[i];
+        if (!zox_is_prefab(e) && (!zox_has(e, FrameBufferLink) || !zox_getv(e, FrameBufferLink) ||
+            !zox_has(e, RenderBufferLink) || !zox_getv(e, RenderBufferLink))) {
+            zox_add(e, RenderCameraDirty);
+        }
+    }
+}
+
 void render_camera_initialize_system(iter* it) {
     zox_sys_on_begin();
     byte dbg_log = 0;
@@ -8,6 +19,7 @@ void render_camera_initialize_system(iter* it) {
     zox_sys_out(RenderBufferLink);
     for (int i = 0; i < it->count; i++) {
         zox_sys_e();
+        zox_remove(e, RenderCameraDirty);
         zox_sys_i(PixelSize, size);
         zox_sys_o(FrameBufferLink, fbo);
         zox_sys_o(RenderBufferLink, rbo);

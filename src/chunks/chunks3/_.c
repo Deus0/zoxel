@@ -35,7 +35,6 @@ void import_chunks3(ecs* world) {
     zox_components_chunks3(world);
     zox_systems_chunks3(world);
     zox_systems_chunksio(world);
-    zox_systems_chunks3_debug(world);
     add_hook_spawn_prefabs(spawn_prefabs_chunks);
     add_hook_spawn_prefabs(chunks3_settings_events);
     add_hook_gpu_dispose(gpu_dispose_vox_gpu);
@@ -57,29 +56,4 @@ void import_chunks3(ecs* world) {
     zox_add_module(chunks3net);
 #endif
 }
-
-
-// TODO: f2 + f3 = see sometimes  random quads at bottom of chunks, weird asf - now its just occasional mostly fixed
-// TODO: Check per split quad if voxel exists
-// TODO: Fetch all Block Managers found, not just single
-// TODO: Build up adjacent faces in another system
-
-/*
- *  Chunks3 Colored
- *
- *      - Specifically for our game models
- *      - Npcs
- *      - Grass
- *      - Clouds
- *      - Even Textured Blocks, they get baked down
- *
- * */
-// TODO: Use Sides Data for building
-// TODO: Proper AO using all cube neighbors
-
-// todo: make basic building 12x6x6, spawn randomly in chunks
-// todo: remember dont spawn chunk if surrounding chunk hasn't spawn their structures yet
-//          - since structures will update voxels accross chunks
-// todo: debug system will render bounds of structures around map (based on LODs)
-// todo: spawn tree structures out of grass voxels, the structure bounding boxes exist to limit their growths
 

@@ -10,6 +10,8 @@ float render_viewport_height = 1;    // the drawn view's height in pixels (point
 // fog
 byte is_render_fog = 1;
 float fog_density = 0.03f; // 0326f;
+static const char fog_arg_name[] = "fog";
+static const float2 fog_setting_bounds = { 0, 1 };
 float fog_settings_mul = 0.048f;   // the Fog setting (0 to 1) to fog_density
 
 static inline float get_fog_density() {

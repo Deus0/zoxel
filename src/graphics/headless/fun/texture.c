@@ -1,5 +1,6 @@
 // Textures
 void zox_gpu_bind_texture(guint id) { }
+byte zox_gpu_defer_texture_upload(guint id) { return 0; }
 void zox_gpu_set_texture_color_rgb(guint id, int2 size, const void* ptr) { }
 void zox_gpu_set_texture_color_rgba(guint id, int2 size, const void* ptr) { }
 static inline byte zox_gpu_hdr_supported() { return 0; }

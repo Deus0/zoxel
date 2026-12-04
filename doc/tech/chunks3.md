@@ -3,6 +3,9 @@
 How voxel octrees (terrain chunks, vox models, characters) become meshes, what's supported, and the plan for greedy
 meshing. Code in
 [src/chunks/chunks3](../../src/chunks/chunks3), lighting in [src/lights/lights3](../../src/lights/lights3).
+See [Chunks](chunks.md) for the module overview, entity hierarchy, streaming lifecycle and atomic transition pipeline.
+See [voxel_meshing.md](voxel_meshing.md) for the face algorithm, historical approaches, performance rules and regression
+coverage.
 
 ## What's supported (2026-11-25)
 
@@ -99,8 +102,9 @@ Every mesh is one quad (4 vertices, 6 indices) per visible voxel face. Nothing i
   real): the chunk's voxels at the mesh's depth as bytes, with a voxel of border from its 6 neighbours, each at the
   depth it draws (`chunk_voxel_grid`, `voxel_grid_fill`), and the gpu mesher's rule (`voxel_grid_shows`): a face
   beside a voxel that doesn't hide it, into a missing chunk only its top. Borders: a neighbour drawn coarser gives its
-  big voxel; drawn finer, a cell is solid only if all its voxels along the face hide ours; unsettled (its lod
-  changing, generating), air till it settles; not loaded, only top faces. Across chunk borders and lods (tst
+  big voxel; drawn finer, its touching layer at that depth determines partial exposure (`voxel_border_fill`), with
+  exposed detailed cells emitted as subfaces; unsettled (its lod changing, generating), air till it settles; not loaded,
+  only top faces. Across chunk borders and lods (tst
   `chunk_sides`); the raycast gizmo asks the same rule from the octrees directly (`get_chunk_sides`, tst
   `block_sides`). It replaced `SidesOctree`, a second tree a chunk built first (2026-11-25, 2.5x a world's meshing,
   doc/plans/chunks_refactor.md).

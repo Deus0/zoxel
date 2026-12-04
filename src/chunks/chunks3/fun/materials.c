@@ -4,9 +4,26 @@
 //  - spawned when the chunk's voxels change (chunk_mesh_spawn_system), kept while the chunk lives
 #define zox_chunk_meshes_max 32     // a chunk's lod meshes, over all its materials
 
+#ifdef zox_tests
+struct {
+    uint material_calls;
+    uint mesh_calls;
+    uint depth_calls;
+    uint children;
+    byte exclude;
+} zox_tst_material_stats;
+#endif
+
 // a chunk's materials, into an array of zox_block_materials
 static inline uint get_chunk_materials(ecs* world, entity chunk, entity* materials) {
-    return zox_get_children_by_id(world, chunk, materials, zox_block_materials, zox_id(ChunkMaterial));
+    const uint count = zox_get_children_by_id(world, chunk, materials, zox_block_materials, zox_id(ChunkMaterial));
+#ifdef zox_tests
+    if (!zox_tst_material_stats.exclude) {
+        __atomic_add_fetch(&zox_tst_material_stats.material_calls, 1, __ATOMIC_RELAXED);
+        __atomic_add_fetch(&zox_tst_material_stats.children, count, __ATOMIC_RELAXED);
+    }
+#endif
+    return count;
 }
 
 // a chunk's material for a block material, 0 if it has none
@@ -27,6 +44,11 @@ static inline uint get_chunk_meshes(ecs* world, entity chunk, entity* meshes) {
     const uint materials_count = get_chunk_materials(world, chunk, materials);
     uint count = 0;
     for (uint i = 0; i < materials_count; i++) {
+#ifdef zox_tests
+        if (!zox_tst_material_stats.exclude) {
+            __atomic_add_fetch(&zox_tst_material_stats.mesh_calls, 1, __ATOMIC_RELAXED);
+        }
+#endif
         count += zox_get_children_by_id(world, materials[i], &meshes[count], zox_chunk_meshes_max - count, zox_id(ChunkMesh));
     }
     return count;
@@ -40,6 +62,11 @@ static inline entity get_chunk_mesh_chunk(ecs* world, entity mesh) {
 
 // a material's mesh at a depth, 0 if it has none
 static inline entity chunk_mesh_at_depth(ecs* world, entity material, byte depth) {
+#ifdef zox_tests
+    if (!zox_tst_material_stats.exclude) {
+        __atomic_add_fetch(&zox_tst_material_stats.depth_calls, 1, __ATOMIC_RELAXED);
+    }
+#endif
     entity meshes[zox_chunk_meshes_max];
     const uint count = zox_get_children_by_id(world, material, meshes, zox_chunk_meshes_max, zox_id(ChunkMesh));
     for (uint i = 0; i < count; i++) {

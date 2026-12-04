@@ -39,7 +39,7 @@ void camera_render3_system(iter* it) {
         renderer_fog_color = fog->value;
         render_underwater = zox_has(e, Underwater);
         // set render objects
-        uint fbo = zox_has(e, FrameBufferLink) ?
+        uint fbo = zox_has(e, RenderCamera) && zox_has(e, FrameBufferLink) ?
             zox_getv(e, FrameBufferLink) :
             0;
         // rendering to texture: the whole texture, else its part of the screen

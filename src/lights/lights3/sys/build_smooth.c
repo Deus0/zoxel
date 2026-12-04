@@ -187,6 +187,10 @@ static inline void smooth_face_lights_grid(
     }
 }
 
+static inline byte smooth_subface_light(const byte* light, float a, float b) {
+    return (byte)((1-a)*((1-b)*light[0] + b*light[1]) + a*((1-b)*light[3] + b*light[2]));
+}
+
 // NOTE: Rebuilds Lights only when BuildMeshColors is dirty
 void build_smooth_lights_system(iter* it) {
     byte dbg_log = 0;
@@ -286,7 +290,7 @@ void build_smooth_lights_system(iter* it) {
         grid_buffer = voxel_grid_buffer(grid_buffer, &grid_buffer_size, depth->value);
         if (grid_buffer) {
             voxel_grid faces;
-            chunk_voxel_grid(world, chunk, depth->value, grid_hides, grid_buffer, &faces);
+            chunk_voxel_grid(world, chunk, e, depth->value, grid_hides, grid_buffer, &faces);
             const int size = octree_size(depth->value);
             for (int x = 0; x < size && ccount <= colors->length; x++) for (int y = 0; y < size; y++) {
                 int c = voxel_grid_index(faces.length, x, y, 0);
@@ -315,12 +319,31 @@ void build_smooth_lights_system(iter* it) {
                         const byte glow = block_glows[faces.voxels[c]];
                         // r the sky's light, g blocks': the shader takes the brighter of the sky's (in its light) and
                         //  blocks' (view.glsl zox_light)
-                        for (byte v = 0; v < voxel_face_vertices_length; v++) {
-                            colors->value[ccount++] = (color) { vertex_lights[v], vertex_blocks[v], vertex_blocks[v], glow };
+                        int k;
+                        const byte* tile = voxel_border_tile(&faces.borders, d, size, x, y, z, &k);
+                        if (!tile) {
+                            for (byte v = 0; v < 4; v++) {
+                                colors->value[ccount++] = (color){vertex_lights[v], vertex_blocks[v], vertex_blocks[v], glow};
+                            }
+                            continue;
+                        }
+                        for (int t = 0; t < k * k; t++) {
+                            if (tile[t] != 2) continue;
+                            if (ccount + 4 > colors->length) {
+                                ccount = colors->length + 1;
+                                break;
+                            }
+                            for (byte v = 0; v < 4; v++) {
+                                const float2 at = voxel_subface_corner(t, k, v);
+                                const byte sky = smooth_subface_light(vertex_lights, at.x, at.y);
+                                const byte block = smooth_subface_light(vertex_blocks, at.x, at.y);
+                                colors->value[ccount++] = (color){sky, block, block, glow};
+                            }
                         }
                     }
                 }
             }
+            free(faces.borders.samples);
         }
         free(grid.lights);
         free(grid.block);

@@ -1,13 +1,14 @@
 // A textured chunk mesh from a voxel grid (doc/plans/chunks_refactor.md, phase 2): the game's cpu meshing, and its
 //  smooth lights' faces (lights3/sys/build_smooth.c), in the same order
 //  - the grid: the chunk's voxels at the mesh's depth as bytes, a voxel of border from its 6 neighbours, each at the
-//    depth it draws (as sides read them: chunk_side_depth)
+//    prepared mesh's explicit MeshBorderDepths when it has a plan, else at the depth it draws (chunk_side_depth)
 //  - which faces show is the gpu mesher's rule (fun/gpu_mesh.c face_shows, gpu_mesh_grid_faces): a voxel of the mesh's
 //    material, beside one that doesn't hide it (block_material_hides); into a missing chunk only its top
 //  - faces are written as build_textured.c writes them: the same corners, uvs and lowered tops (flowing water)
 typedef struct {
     byte* voxels;       // the caller's buffer, voxel_grid_cells(depth) big: a system keeps one for its run, not a mesh
     int length;         // the chunk's voxels a side at the depth, + 2
+    voxel_borders borders;
     byte present[6];    // which neighbours there are, by direction
 } voxel_grid;
 
@@ -23,14 +24,15 @@ static inline int voxel_grid_index(int length, int x, int y, int z) {
 
 // fills a grid at depth: the chunk, then each neighbour's layer touching it, at the depth it draws
 //  - drawn coarser: its nodes fill the cells (octree_fill_grid_stop)
-//  - drawn finer: a cell is air where any of its voxels along the border doesn't hide the mesh's (hides), as sides'
-//    get_node_sides_all_hide; unsettled (chunk_side_open, 255): air, every face into it shows
+//  - drawn finer: sample the touching layer at its drawn depth and keep partial tiles
+//  - unsettled (255): air, every face into it shows
 static inline void voxel_grid_fill(voxel_grid* grid, byte* buffer, const VoxelNode* voxels, const VoxelNode** neighbors,
     const byte* neighbor_depths, byte depth, const byte* hides)
 {
     const int size = octree_size(depth);
     grid->length = size + 2;
     grid->voxels = buffer;
+    grid->borders = (voxel_borders){0};
     memset(grid->voxels, 0, voxel_grid_cells(depth));
     octree_fill_grid(voxels, sizeof(VoxelNode), octree_type_offset_VoxelNode, 0, depth, int3_zero,
         (int3) { 1, 1, 1 }, grid->voxels, grid->length, 0);
@@ -49,43 +51,7 @@ static inline void voxel_grid_fill(voxel_grid* grid, byte* buffer, const VoxelNo
         if (drawn <= depth) {
             continue;
         }
-        // drawn finer (or open): each border cell against its finer voxels
-        const byte axis = d / 2, positive = d % 2;
-        const byte a = axis == 0 ? 1 : 0, b = axis == 2 ? 1 : 2;
-        const int k = open ? 1 : 1 << (drawn - depth);
-        for (int u = 0; u < size; u++) for (int v = 0; v < size; v++) {
-            int cell[3];
-            cell[axis] = positive ? size : -1;
-            cell[a] = u;
-            cell[b] = v;
-            byte* value = &grid->voxels[voxel_grid_index(grid->length, cell[0], cell[1], cell[2])];
-            if (open) {
-                *value = 0;
-                continue;
-            }
-            // a closed node there is one value along the whole face: the fill already has it
-            int coarse[3];
-            coarse[axis] = positive ? 0 : size - 1;
-            coarse[a] = u;
-            coarse[b] = v;
-            const VoxelNode* node = get_VoxelNode(neighbors[d], depth, (byte3) { coarse[0], coarse[1], coarse[2] });
-            if (node && !has_children_VoxelNode(node)) {
-                *value = hides[node->value] ? node->value : 0;
-                continue;
-            }
-            // open: every voxel it draws along the border hides the face, or it's air (an open node's own value isn't
-            //  needed, as sides' get_node_sides_all_hide)
-            byte air = 0, hider = 0;
-            for (int fu = 0; fu < k && !air; fu++) for (int fv = 0; fv < k && !air; fv++) {
-                int fine[3];
-                fine[axis] = positive ? 0 : size * k - 1;
-                fine[a] = u * k + fu;
-                fine[b] = v * k + fv;
-                hider = getv_VoxelNode(neighbors[d], drawn, (byte3) { fine[0], fine[1], fine[2] });
-                air = !hides[hider];
-            }
-            *value = air ? 0 : hider;
-        }
+        voxel_border_fill(buffer, &grid->borders, neighbors[d], depth, drawn, d, hides);
     }
 }
 
@@ -129,8 +95,10 @@ static inline byte voxel_grid_shows(const voxel_grid* grid, int size, int i, int
 // a chunk's grid at depth for a material's mesh (hides: voxel_grid_material): its 6 neighbours at the depths they draw
 //  (chunk_side_depth, open while unsettled), every tree locked while it's read (zox_lock_voxel_trees); buffer is the
 //  system's, voxel_grid_cells(depth) big
-static inline void chunk_voxel_grid(ecs* world, entity chunk, byte depth, const byte* hides, byte* buffer, voxel_grid* grid) {
+static inline void chunk_voxel_grid(ecs* world, entity chunk, entity mesh, byte depth, const byte* hides, byte* buffer,
+    voxel_grid* grid) {
     const ChunkNeighbors* neighbors = zox_get(chunk, ChunkNeighbors);
+    const MeshBorderDepths* planned = zox_valid(mesh) && zox_has(mesh, MeshBorderDepths) ? zox_get(mesh, MeshBorderDepths) : NULL;
     const VoxelNode* neighbor_voxels[6];
     spinlock* neighbor_locks[6];
     byte neighbor_depths[6];
@@ -142,7 +110,7 @@ static inline void chunk_voxel_grid(ecs* world, entity chunk, byte depth, const 
         if (!zox_valid(neighbor) || !zox_has(neighbor, VoxelNode) || !zox_has(neighbor, NodeDepth)) {
             continue;
         }
-        neighbor_depths[j] = chunk_side_depth(world, neighbor);
+        neighbor_depths[j] = planned ? planned->value[j] : chunk_side_depth(world, neighbor);
         neighbor_voxels[j] = zox_get(neighbor, VoxelNode);
         neighbor_locks[j] = &(zox_mut(neighbor, VoxelNodeLock)->value);
     }
@@ -243,9 +211,29 @@ static inline void build_textured_grid(const voxel_grid* grid, terrain_build_dat
                     }
                     vertices = lowered_vertices;
                 }
-                zox_build_voxel_face(data.mesh_data, voxel_face_indicies_n + d * voxel_face_indicies_length, vertices,
-                    data.whole_texture ? voxel_face_uvs[d] : &data.tilemap_uvs->value[block * 24 + d * 4],
-                    positionf, float3_single(voxel_scale));
+                const float2* uv = data.whole_texture ? voxel_face_uvs[d] : &data.tilemap_uvs->value[block * 24 + d * 4];
+                const int* indices = voxel_face_indicies_n + d * voxel_face_indicies_length;
+                int k;
+                const byte* tile = voxel_border_tile(&grid->borders, d, size, x, y, z, &k);
+                if (!tile) {
+                    zox_build_voxel_face(data.mesh_data, indices, vertices, uv, positionf, float3_single(voxel_scale));
+                    continue;
+                }
+                for (int t = 0; t < k * k; t++) {
+                    if (tile[t] != 2) continue;
+                    float3 clipped[4];
+                    float2 clipped_uv[4];
+                    for (byte c = 0; c < 4; c++) {
+                        const float2 at = voxel_subface_corner(t, k, c);
+                        clipped[c] = float3_add(vertices[0], float3_add(
+                            float3_scale(float3_subtract(vertices[3], vertices[0]), at.x),
+                            float3_scale(float3_subtract(vertices[1], vertices[0]), at.y)));
+                        clipped_uv[c] = float2_add(uv[0], float2_add(
+                            float2_mulf(float2_subtract(uv[3], uv[0]), at.x),
+                            float2_mulf(float2_subtract(uv[1], uv[0]), at.y)));
+                    }
+                    zox_build_voxel_face(data.mesh_data, indices, clipped, clipped_uv, positionf, float3_single(voxel_scale));
+                }
             }
             build_textured_grid_steps(grid, data, i, block, shows, positionf, voxel_scale, drawn);
         }

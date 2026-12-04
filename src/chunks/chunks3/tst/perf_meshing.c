@@ -37,6 +37,49 @@ static inline void zox_tst_pm_terrain(VoxelNode* node, byte depth, int3 c) {
     optimize_reduce_VoxelNode(node);  // as the game's chunks are: solid areas big nodes, parents a value (the grid reads them)
 }
 
+// Independent face-count oracle, outside the timed builds: direct voxel reads, with no padded grid or border tiles.
+// A mixed coarse boundary emits one quad per exposed fine sample; a uniformly exposed one retains its single quad.
+static int zox_tst_pm_terrain_faces(const VoxelNode* chunk, const VoxelNode** neighbors, byte depth, byte target,
+    byte fine_borders)
+{
+    const int size = octree_size(target);
+    const byte sample_depth = fine_borders ? depth : target;
+    const int sample_size = octree_size(sample_depth);
+    const int k = 1 << (sample_depth - target);
+    int faces = 0;
+    for (int x = 0; x < size; x++) for (int y = 0; y < size; y++) for (int z = 0; z < size; z++) {
+        if (!getv_VoxelNode(chunk, target, (byte3) { x, y, z })) {
+            continue;
+        }
+        for (byte d = 0; d < 6; d++) {
+            const byte axis = d / 2, positive = d & 1;
+            const int p[3] = { x, y, z };
+            const int normal = p[axis];
+            if ((positive && normal + 1 < size) || (!positive && normal > 0)) {
+                int3 beside = { x, y, z };
+                if (axis == 0) beside.x += positive ? 1 : -1;
+                if (axis == 1) beside.y += positive ? 1 : -1;
+                if (axis == 2) beside.z += positive ? 1 : -1;
+                faces += !getv_VoxelNode(chunk, target, (byte3) { beside.x, beside.y, beside.z });
+                continue;
+            }
+            const byte a = axis == 0 ? 1 : 0, b = axis == 2 ? 1 : 2;
+            int sample[3];
+            sample[axis] = positive ? 0 : sample_size - 1;
+            int exposed = 0, hidden = 0;
+            for (int du = 0; du < k; du++) for (int dv = 0; dv < k; dv++) {
+                sample[a] = p[a] * k + du;
+                sample[b] = p[b] * k + dv;
+                const byte other = getv_VoxelNode(neighbors[d], sample_depth, (byte3) { sample[0], sample[1], sample[2] });
+                exposed += !other;
+                hidden += other != 0;
+            }
+            faces += hidden ? exposed : exposed != 0;
+        }
+    }
+    return faces;
+}
+
 // a model: a ball of 3 colours with holes, optimised as models are (parents get values, the lower lods)
 static inline void zox_tst_pm_model(VoxelNode* node, byte depth) {
     create_VoxelNode(node);
@@ -75,7 +118,8 @@ zox_tst_pm_world_mix zox_tst_pm_world;
 char zox_tst_pm_world_lods[96];
 int zox_tst_pm_row_count = 0;
 
-// the faces each mesh made the first time this ran (2026-11-25): a mesher change that draws other faces fails here
+// Fixed expected face counts catch unintended output changes. The mixed-LOD counts include fine subfaces (2026-12-02);
+// every terrain row is also checked against direct voxel reads in zox_tst_perf_meshing_check.
 typedef struct {
     const char* what;
     const char* how;
@@ -86,7 +130,7 @@ typedef struct {
 static const zox_tst_pm_count zox_tst_pm_expected[] = {
     { "terrain", "grid", 16, 1206 }, { "terrain", "grid", 8, 137 }, { "terrain", "grid", 4, 31 },
     { "terrain", "grid", 2, 4 }, { "terrain", "grid", 1, 1 },
-    { "terrain", "grid*", 8, 202 }, { "terrain", "grid*", 4, 81 },
+    { "terrain", "grid*", 8, 222 }, { "terrain", "grid*", 4, 235 },
     { "model", "pyramid", 32, 10022 }, { "model", "pyramid", 16, 5566 }, { "model", "pyramid", 8, 1798 },
     { "model", "walk", 32, 10022 }, { "model", "walk", 16, 5566 }, { "model", "walk", 8, 1798 },
     { "model", "gpu", 32, 10022 }, { "model", "gpu", 16, 5566 }, { "model", "gpu", 8, 1798 },
@@ -170,6 +214,7 @@ static inline int zox_tst_pm_textured_once(zox_tst_pm_terrain_world* w, const Vo
     *prepare_ms += get_time_ms() - begin;
     begin = get_time_ms();
     build_textured_grid(&g, data, target, 8.0f, w->drawn, w->hides);
+    free(g.borders.samples);
     *mesh_ms += get_time_ms() - begin;
     const int faces = mesh.vertices->size / 4;
     zox_tst_pm_uvs_mesh_dispose(&mesh);
@@ -361,6 +406,9 @@ void zox_tst_perf_meshing_check(ecs* world) {
             }
             double grid_prepare, grid_mesh;
             const int grid_faces = zox_tst_pm_textured(&w, &chunk, neighbors, neighbor_depths, target, &grid_prepare, &grid_mesh);
+            const int expected_faces = zox_tst_pm_terrain_faces(&chunk, neighbors, depth, target, border);
+            zox_tst_check(grid_faces == expected_faces, "terrain %i³ %s made [%i] faces, direct voxel oracle expected [%i]",
+                lod, border ? "grid*" : "grid", grid_faces, expected_faces);
             zox_tst_pm_add("terrain", lod, border ? "grid*" : "grid", grid_faces, grid_prepare, grid_mesh, NULL);
             if (!border) {
                 lod_grid_ms[target] = grid_prepare + grid_mesh;

@@ -7,3 +7,6 @@ byte zox_tonemap = 1;    // soft by default (the user, 2026-11-28)
 //  mips added by zox_bloom_strength (doc/plans/hdr.md); colours under white add nothing
 byte zox_bloom = 0;
 float zox_bloom_strength = 1.0f;
+// the game view's render texture: rgb (no alpha to blend or keep); rgba was used while the rgb shader's vec3 output
+// left alpha undefined and the view drew black on gl
+byte zox_game_render_texture_alpha = 0;

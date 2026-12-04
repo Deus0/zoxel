@@ -1,15 +1,43 @@
 // Per frame in flight: rings of host memory (uniforms, client vertex arrays), descriptor pools, an upload command
 // buffer; all free again once the frame's fence is waited (vulkan_frame_wait)
 
+#ifdef zox_tests
+struct {
+    uint count;
+    double total_ms;
+    double max_ms;
+    double garbage_ms;
+    double resets_ms;
+    double frame_max_ms;
+    uint frame_max;
+} zox_tst_vulkan_fence_stats;
+#endif
+
 void vulkan_frame_wait() {
     if (vk_frame_waited) {
         return;
     }
+#ifdef zox_tests
+    const double fence_begin = get_time_ms();
+#endif
     vkWaitForFences(vk_device, 1, &vk_fences[vk_frame], VK_TRUE, UINT64_MAX);
+#ifdef zox_tests
+    const double fence_ms = get_time_ms() - fence_begin;
+    zox_tst_vulkan_fence_stats.count++;
+    zox_tst_vulkan_fence_stats.total_ms += fence_ms;
+    zox_tst_vulkan_fence_stats.max_ms = float_max(zox_tst_vulkan_fence_stats.max_ms, fence_ms);
+#endif
     if (vk_fence_serial[vk_frame] > vk_serial_done) {
         vk_serial_done = vk_fence_serial[vk_frame];
     }
+#ifdef zox_tests
+    const double garbage_begin = get_time_ms();
+#endif
     vulkan_garbage_collect();
+#ifdef zox_tests
+    zox_tst_vulkan_fence_stats.garbage_ms += get_time_ms() - garbage_begin;
+    const double resets_begin = get_time_ms();
+#endif
     // every context's: only the main thread waits, between frames, no worker records then
     for (int c = 0; c < vk_contexts_max; c++) {
         vk_context* context = &vk_contexts[c];
@@ -24,6 +52,14 @@ void vulkan_frame_wait() {
         context->ring_used = 0;
         context->secondary_index = 0;
     }
+#ifdef zox_tests
+    zox_tst_vulkan_fence_stats.resets_ms += get_time_ms() - resets_begin;
+    const double frame_ms = get_time_ms() - fence_begin;
+    if (frame_ms > zox_tst_vulkan_fence_stats.frame_max_ms) {
+        zox_tst_vulkan_fence_stats.frame_max_ms = frame_ms;
+        zox_tst_vulkan_fence_stats.frame_max = ecs_run_count;
+    }
+#endif
     vk_ring_epoch++;
     vk_frame_waited = 1;
 }

@@ -583,6 +583,19 @@ static const char* zox_gpu_mesh_source =
 "        greedy_emit(p, d, int(w), h, colours, bones);\n"
 "    }\n"
 "}\n"
+"uint border_sample(uint index) {\n"
+"    return (voxels[index >> 2] >> ((index & 3u) * 8u)) & 255u;\n"
+"}\n"
+"uint subface_lights(uint lights4, ivec2 sub, int k) {\n"
+"    vec4 light = vec4(lights4 & 255u, (lights4 >> 8) & 255u, (lights4 >> 16) & 255u, lights4 >> 24);\n"
+"    uint packed_light = 0u;\n"
+"    for (int s = 0; s < 4; s++) {\n"
+"        vec2 ab = vec2(sub + ivec2(s & 1, s >> 1)) / float(k);\n"
+"        float value = mix(mix(light.x, light.y, ab.x), mix(light.z, light.w, ab.x), ab.y);\n"
+"        packed_light |= uint(value) << (8*s);\n"
+"    }\n"
+"    return packed_light;\n"
+"}\n"
 "\n""void main() {\n"
 "    if (greedy == 1) {\n"
 "        greedy_keys();\n"
@@ -628,12 +641,6 @@ static const char* zox_gpu_mesh_source =
 "            }\n"
 "            step = true;\n"
 "        }\n"
-"        // every face counted, only those with room written and drawn\n"
-"        uint face = atomicAdd(faces_wanted, 1u);\n"
-"        if (face >= max_faces) {\n"
-"            continue;\n"
-"        }\n"
-"        atomicAdd(index_count, 6u);\n"
 "        uint face_light4 = lit != 0 ? face_lights(p, d) : 0xFFFFFFFFu;\n"
 "        // blocks' light (glow stones, lamps), terrain's: none past the world\n"
 "        uint face_block4 = lit != 0 && blocks_offset != 0u ? face_lights_in(p, d, blocks_offset, 0u, 0u) : 0u;\n""        // its bone (bone_parts_face): its voxel's, or the one in front if its part's air, else the first\n"
@@ -643,49 +650,83 @@ static const char* zox_gpu_mesh_source =
 "            face_bone = face_bone != 255u ? face_bone : bone_at(p + directions[d]);\n"
 "            face_bone = face_bone != 255u ? face_bone : 0u;\n"
 "        }\n"
-"        uint v = face * 4u;\n"
-"        for (int c = 0; c < 4; c++) {\n"
-"            vec3 corner = corners[d * 4 + c];\n"
-"            if (textured != 0) {\n"
-"                // the tilemap's uv for this corner: its block's, its direction's, the cpu's corner at it\n"
-"                uint bits = uint(corner.x > 0.5) | (uint(corner.y > 0.5) << 1) | (uint(corner.z > 0.5) << 2);\n"
-"                uint k = 0u;\n"
-"                for (uint j = 0u; j < 4u; j++) {\n"
-"                    if (face_corners[uint(d) * 4u + j] == bits) {\n"
-"                        k = j;\n"
-"                    }\n"
-"                }\n"
-"                vertex_uvs[v + uint(c)] = uvs[(voxel - 1u) * 24u + uint(d) * 4u + k];\n"
-"            }\n"
-"            if (step) {\n"
-"                corner.y = corner.y > 0.5 ? top : below;\n"
-"            } else if (lowered && corner.y > 0.5) {\n"
-"                corner.y = float(height) / 8.0;\n"
-"            }\n"
-"            int s = (corner[axis_a[d]] > 0.5 ? 1 : 0) | (corner[axis_b[d]] > 0.5 ? 2 : 0);\n"
-"            uint light = (face_light4 >> (8 * s)) & 255u;\n"
-"            float w = float(voxel) + float(d) * 256.0 + float(light) * 2048.0 + float(s) * 524288.0;\n"
-"            if (colored != 0) {\n"
-"                vertices[v + uint(c)] = vec4(place.xyz + (vec3(p) + corner) * place.w, w);\n"
-"                vertex_colors[v + uint(c)] = corner_color(palette[voxel], p, d, s);\n"
-"                if (skinned != 0) {\n"
-"                    vertex_lights[v + uint(c)] = corner_bones(p + ivec3(corner), face_bone);\n"
-"                }\n"
-"            } else {\n"
-"                vertices[v + uint(c)] = vec4(vec3(p) + corner, w);\n"
-"                vertex_lights[(v + uint(c)) * light_stride] = face_light4;\n"
-"                if (light_stride == 2u) {\n"
-"                    vertex_lights[(v + uint(c)) * 2u + 1u] = face_block4;\n"
-"                }\n"
+"        int k = 1;\n"
+"        uint tile = 0u;\n"
+"        if ((present & 0x80000000u) != 0u && outside(p + directions[d])) {\n"
+"            int size = 1 << depth, length = size + 2;\n"
+"            uint header = uint((length * length * length + 3) / 4);\n"
+"            uint plane = voxels[header + 1u + uint(d)];\n"
+"            if (plane != 0u) {\n"
+"                int span = 1 << int(plane & 15u);\n"
+"                tile = (header + 7u) * 4u + (plane >> 4) - 1u\n"
+"                    + uint((p[axis_a[d]] * size + p[axis_b[d]]) * span * span);\n"
+"                if (border_sample(tile) != 0u) k = span;\n"
 "            }\n"
 "        }\n"
-"        uint i = face * 6u;\n"
-"        indices[i] = v;\n"
-"        indices[i + 1u] = v + 1u;\n"
-"        indices[i + 2u] = v + 2u;\n"
-"        indices[i + 3u] = v;\n"
-"        indices[i + 4u] = v + 2u;\n"
-"        indices[i + 5u] = v + 3u;\n"
+"        for (int t = 0; t < k*k; t++) {\n"
+"            if (k > 1 && border_sample(tile + uint(t)) != 2u) continue;\n"
+"            ivec2 sub = ivec2(t/k, t%k);\n"
+"            uint sky = k > 1 ? subface_lights(face_light4, sub, k) : face_light4;\n"
+"            uint block = k > 1 ? subface_lights(face_block4, sub, k) : face_block4;\n"
+"            // every face counted, only those with room written and drawn\n"
+"            uint face = atomicAdd(faces_wanted, 1u);\n"
+"            if (face >= max_faces) {\n"
+"                continue;\n"
+"            }\n"
+"            atomicAdd(index_count, 6u);\n"
+"            uint v = face * 4u;\n"
+"            for (int c = 0; c < 4; c++) {\n"
+"                vec3 corner = corners[d * 4 + c];\n"
+"                if (textured != 0) {\n"
+"                    // the tilemap's uv for this corner: its block's, its direction's, the cpu's corner at it\n"
+"                    uint bits = uint(corner.x > 0.5) | (uint(corner.y > 0.5) << 1) | (uint(corner.z > 0.5) << 2);\n"
+"                    uint uv_corner = 0u;\n"
+"                    for (uint j = 0u; j < 4u; j++) {\n"
+"                        if (face_corners[uint(d) * 4u + j] == bits) {\n"
+"                            uv_corner = j;\n"
+"                        }\n"
+"                    }\n"
+"                    uint base = (voxel - 1u) * 24u + uint(d)*4u;\n"
+"                    if (k == 1) vertex_uvs[v + uint(c)] = uvs[base + uv_corner];\n"
+"                    else {\n"
+"                        vec2 ab = (vec2(sub) + vec2(corner[axis_a[d]], corner[axis_b[d]])) / float(k);\n"
+"                        vertex_uvs[v + uint(c)] = uvs[base] + ab.x*(uvs[base+3u]-uvs[base]) + ab.y*(uvs[base+1u]-uvs[base]);\n"
+"                    }\n"
+"                }\n"
+"                int s = int(corner[axis_a[d]]) | (int(corner[axis_b[d]]) << 1);\n"
+"                if (k > 1) {\n"
+"                    corner[axis_a[d]] = (float(sub.x) + corner[axis_a[d]]) / float(k);\n"
+"                    corner[axis_b[d]] = (float(sub.y) + corner[axis_b[d]]) / float(k);\n"
+"                }\n"
+"                if (step) {\n"
+"                    corner.y = corner.y > 0.5 ? top : below;\n"
+"                } else if (lowered) {\n"
+"                    corner.y *= top;\n"
+"                }\n"
+"                uint light = (sky >> (8 * s)) & 255u;\n"
+"                float w = float(voxel) + float(d) * 256.0 + float(light) * 2048.0 + float(s) * 524288.0;\n"
+"                if (colored != 0) {\n"
+"                    vertices[v + uint(c)] = vec4(place.xyz + (vec3(p) + corner) * place.w, w);\n"
+"                    vertex_colors[v + uint(c)] = corner_color(palette[voxel], p, d, s);\n"
+"                    if (skinned != 0) {\n"
+"                        vertex_lights[v + uint(c)] = corner_bones(p + ivec3(corner), face_bone);\n"
+"                    }\n"
+"                } else {\n"
+"                    vertices[v + uint(c)] = vec4(vec3(p) + corner, w);\n"
+"                    vertex_lights[(v + uint(c)) * light_stride] = sky;\n"
+"                    if (light_stride == 2u) {\n"
+"                        vertex_lights[(v + uint(c)) * 2u + 1u] = block;\n"
+"                    }\n"
+"                }\n"
+"            }\n"
+"            uint i = face * 6u;\n"
+"            indices[i] = v;\n"
+"            indices[i + 1u] = v + 1u;\n"
+"            indices[i + 2u] = v + 2u;\n"
+"            indices[i + 3u] = v;\n"
+"            indices[i + 4u] = v + 2u;\n"
+"            indices[i + 5u] = v + 3u;\n"
+"        }\n"
 "    }\n"
 "}\n";
 
@@ -801,6 +842,12 @@ static inline uint gpu_mesh_grid_faces(const GpuMesher* mesher, const byte* voxe
     const int size = octree_size(depth);
     const int length = size + 2;
     const int3 directions[6] = { { -1, 0, 0 }, { 1, 0, 0 }, { 0, -1, 0 }, { 0, 1, 0 }, { 0, 0, -1 }, { 0, 0, 1 } };
+    voxel_borders borders = {0};
+    if (present & voxel_border_present) {
+        const byte* trailer = voxels + gpu_mesh_grid_bytes(depth);
+        memcpy(borders.plane, trailer + sizeof(uint), sizeof(borders.plane));
+        borders.samples = (byte*)trailer + 7 * sizeof(uint);
+    }
     uint faces = 0;
     for (int x = 0; x < size; x++)
     for (int y = 0; y < size; y++)
@@ -816,6 +863,12 @@ static inline uint gpu_mesh_grid_faces(const GpuMesher* mesher, const byte* voxe
                 const uint chunk = (sz + 1) * 9 + (sy + 1) * 3 + (sx + 1);
                 if (!((present >> chunk) & 1)) {
                     faces += mesher->edge_faces || d == 3;
+                    continue;
+                }
+                int k;
+                const byte* tile = voxel_border_tile(&borders, d, size, x, y, z, &k);
+                if (tile) {
+                    for (int t = 0; t < k*k; t++) faces += tile[t] == 2;
                     continue;
                 }
             }
@@ -965,7 +1018,9 @@ void gpu_mesh_grid(GpuMesher* mesher, const byte* voxels, const byte* lights, by
     const size_t cells = gpu_mesh_grid_bytes(depth);
     // whole new bytes (gl's glBufferData): writing into the buffer an earlier dispatch still reads made vulkan copy its
     //  old bytes to new memory first (~0.18ms a mesh, two 39KB grids), only to overwrite them
-    zox_gpu_storage_upload(mesher->voxels, cells, voxels);
+    uint upload = cells;
+    if (present & voxel_border_present) memcpy(&upload, voxels + cells, sizeof(upload));
+    zox_gpu_storage_upload(mesher->voxels, upload, voxels);
     const byte lit = lights && lighting;
     if (lit || (mesher->sided && lights)) {
         // or a model's sides (sided), and its bones after them (skinned)

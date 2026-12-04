@@ -11,6 +11,7 @@
 #include "block_data.c"
 #include "active.c"
 #include "flatten.c"
+#include "border.c"
 #include "gpu_mesh.c"
 #include "materials.c"
 #include "faces.c"

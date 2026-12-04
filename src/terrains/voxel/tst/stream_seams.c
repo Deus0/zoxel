@@ -1,8 +1,8 @@
 // tst: stream_seams, every border between manually spawned chunks is watertight as drawn, where lods meet too
 //  - 27 chunks with explicit blocks and voxels; no generated realm, terrain, tunks, height maps or streamer
-//  - full detail, mixed lods, multi-depth jumps, overlapping swaps, unload, late coarse replacement and refinement
+//  - full detail, mixed lods, multi-depth jumps, overlapping swaps, unload, one settled coarse replacement a frame and refinement
 //  - vertical edits open and close a border; two enclosed water cells test liquid faces between chunks
-//  - every settled eligible border is checked against the actual meshes by the independent seams.c oracle
+//  - every transition frame and every settled eligible border is checked against the actual meshes by seams.c
 //  - stream_seams_world retains procedural stream scheduling and seed coverage as a game test
 //  - run: bash bsh/tst.sh stream_seams [--vulkan]
 #define zox_tst_ss_stages 11
@@ -10,6 +10,20 @@ int zox_tst_ss_stage = 0;
 int zox_tst_ss_settled = 0;
 byte zox_tst_ss_waiting = 0;
 zox_tst_seam_result zox_tst_ss_total = { 0 };
+int zox_tst_ss_transition_frames = 0;
+int zox_tst_ss_transition_pairs = 0;
+int zox_tst_ss_transition_hidden = 0;
+int zox_tst_ss_respawn = 0;
+
+static void zox_tst_ss_watch(ecs* world) {
+    zox_tst_seam_reset();
+    zox_tst_seam_result result = { 0 };
+    zox_tst_seam_check(world, zox_tst_sf_parent, 0, &result);
+    zox_tst_ss_transition_frames++;
+    zox_tst_ss_transition_pairs += result.pairs;
+    zox_tst_ss_transition_hidden += result.extra_stable;
+    zox_tst_seam_reset();
+}
 
 static void zox_tst_ss_liquid(ecs* world) {
     const entity left = zox_tst_sf_chunk((int3) { 0, 0, 0 });
@@ -44,7 +58,7 @@ static void zox_tst_ss_action(ecs* world, int stage) {
     } else if (stage == 5) {
         zox_tst_sf_unload(world, -1);
     } else if (stage == 6) {
-        zox_tst_sf_respawn(world, -1, full - 2);
+        zox_tst_ss_respawn = 0;
     } else if (stage == 7 || stage == 8) {
         zox_tst_sf_layer_depth(world, 1, full);
         const entity lower = zox_tst_sf_chunk((int3) { 0, 0, 0 });
@@ -74,8 +88,7 @@ static void zox_tst_ss_audit(ecs* world, int stage) {
     zox_tst_check(!result.unready && !result.unknown, "stage [%i] settled with [%i] unready and [%i] uploading", stage,
         result.unready, result.unknown);
     zox_tst_check(!result.missing, "stage [%i] has [%i] border cells owed a face", stage, result.missing);
-    zox_tst_check(result.extra == result.extra_lod, "stage [%i] has [%i] hidden faces at one depth", stage,
-        result.extra - result.extra_lod);
+    zox_tst_check(!result.extra, "stage [%i] has [%i] hidden solid faces", stage, result.extra);
     zox_tst_check(!result.extra_liquid, "stage [%i] has [%i] liquid faces between liquids", stage, result.extra_liquid);
     if (stage > 0 && stage < 10) {
         zox_tst_check(result.lod_pairs > 0, "stage [%i] checked no mixed lod borders", stage);
@@ -93,6 +106,7 @@ static void zox_tst_ss_audit(ecs* world, int stage) {
 }
 
 byte zox_tst_stream_seams_ready(ecs* world) {
+    zox_test_capture_mesh_border = 1;
     zox_tst_sf_generating(world);
     const entity parent = zox_tst_sf_ready(world);
     if (!parent) {
@@ -101,6 +115,18 @@ byte zox_tst_stream_seams_ready(ecs* world) {
     }
     if (zox_tst_ss_stage >= zox_tst_ss_stages) {
         return 1;
+    }
+    if (zox_tst_ss_waiting) {
+        zox_tst_ss_watch(world);
+    }
+    if (zox_tst_ss_waiting && zox_tst_ss_stage == 6 && zox_tst_ss_respawn < 9 &&
+        !zox_tst_chunks_busy(world, zox_tst_sf_parent))
+    {
+        const int y = zox_tst_ss_respawn / 3 - 1;
+        const int z = zox_tst_ss_respawn % 3 - 1;
+        zox_tst_sf_spawn_chunk(world, (int3) { -1, y, z }, terrain_depth - 2);
+        zox_tst_ss_respawn++;
+        return 0;
     }
     if (!zox_tst_ss_waiting) {
         zox_tst_ss_action(world, zox_tst_ss_stage);
@@ -131,9 +157,23 @@ void zox_tst_stream_seams_check(ecs* world) {
     zox_tst_check(zox_tst_ss_total.liquid_pairs > 0, "no liquid borders checked");
     zox_tst_check(!zox_tst_ss_total.missing, "[%i] total missing border faces", zox_tst_ss_total.missing);
     zox_tst_check(!zox_tst_ss_total.extra_liquid, "[%i] total hidden liquid faces", zox_tst_ss_total.extra_liquid);
+    zox_log("[tst] [metric] stream_seams transitions: [%i] frames, [%i] borders, [%i] stable hidden faces",
+        zox_tst_ss_transition_frames, zox_tst_ss_transition_pairs, zox_tst_ss_transition_hidden);
+    zox_tst_check(zox_tst_ss_transition_pairs > 0, "no transition borders checked");
+    zox_tst_check(!zox_tst_ss_transition_hidden, "[%i] stable hidden faces during manual LOD transitions",
+        zox_tst_ss_transition_hidden);
+}
+
+extern byte zox_chunks3_atomic_transitions;
+
+void zox_tst_stream_seams_atomic_setup() {
+    zox_tst_world_setup();
+    zox_chunks3_atomic_transitions = 1;
 }
 
 void zox_tsts_stream_seams(ecs* world) {
     zox_tst_add("stream_seams", zox_tst_stream_seams_ready, zox_tst_stream_seams_check, 90);
     zox_tst_set_setup("stream_seams", zox_tst_world_setup, 1);
+    zox_tst_add("stream_seams_atomic", zox_tst_stream_seams_ready, zox_tst_stream_seams_check, 90);
+    zox_tst_set_setup("stream_seams_atomic", zox_tst_stream_seams_atomic_setup, 1);
 }

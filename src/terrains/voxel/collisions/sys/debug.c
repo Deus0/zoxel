@@ -189,8 +189,8 @@ void terrain_intersect_debug_system(iter* it) {
     zox_sys_on_end();
 } zoxd_system(terrain_intersect_debug_system);
 
-void toggle_dbg_intersect(ecs* world, ClickEventData data) {
-    zox_dbg_intersect = !zox_dbg_intersect;
+static void set_intersect_gizmos(ecs* world, byte enabled) {
+    zox_dbg_intersect = enabled;
     zox_log("Debugging Intersects [%s]",
         zox_dbg_intersect ?
             "Enabled" :

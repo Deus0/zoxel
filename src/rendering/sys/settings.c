@@ -1,6 +1,7 @@
 // its settings, spawned on the app (InitializeEvent)
 void rendering_settings(ecs* world, entity e) {
-    setting_tags(world, spawn_setting_float(world, e, "Fog", fog_density / fog_settings_mul, (float2) { 0, 1 }), zox_id(SettingTabVideo), zox_id(SettingFog));
+    setting_tags(world, spawn_setting_float(world, e, "Fog", fog_density / fog_settings_mul,
+        fog_setting_bounds), zox_id(SettingTabVideo), zox_id(SettingFog));
     setting_tags(world, spawn_setting_byte_slider(world, e, "Downscale", viewport_downscale, (byte2) { 1, 8 }), zox_id(SettingTabVideo), zox_id(SettingDownscale));
 }
 

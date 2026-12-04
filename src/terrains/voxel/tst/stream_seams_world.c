@@ -103,10 +103,11 @@ void zox_tst_stream_seams_world_check(ecs* world) {
         t->missing, t->missing_lod);
     // a settled stream: everything beside a ready chunk is ready, or almost (its edge's last generating)
     zox_tst_check(t->unready * 20 < t->pairs, "[%i] borders beside chunks not ready, of [%i]", t->unready, t->pairs);
-    // hidden faces: water's are seen through it; solids' between chunks at one depth are drawn for nothing (between
-    //  lods a coarse side can't say, they're allowed)
+    // hidden faces: water's are seen through it; a mixed-lod quad counts as extra_lod only when another of its cells
+    // needs it. Fully hidden quads and one-depth internal faces fail; coarse quads needed only on part of their span
+    // remain visible artifacts to cover by the mesher's border subdivision, not something this oracle blindly allows.
     zox_tst_check(!t->extra_liquid, "[%i] water faces drawn between chunks' water (seen through it)", t->extra_liquid);
-    zox_tst_check(t->extra == t->extra_lod, "[%i] hidden faces drawn between chunks at one depth", t->extra - t->extra_lod);
+    zox_tst_check(!t->extra, "[%i] hidden solid faces drawn between chunks", t->extra);
 }
 
 

@@ -9,7 +9,6 @@ zox_tag(NoiseChunk);
 //  its voxel air in the chunk's mesh grids at full detail (fun/drawn.c), the chunk keeps it (collisions, light, saves)
 zox_tag(VoxelDrawn);
 zox_tag(VoxelsDrawn);      // a chunk with VoxelDrawn children (only those are looked through)
-zox_tag(ChunkDebugger);
 zox_tag(ColorChunk);
 zox_tag(LinkChunk);
 zox_tag(VoxelNodeDirty);
@@ -34,6 +33,19 @@ void on_unlink_ChunkLink(ecs* world, entity e, entity chunk) {
 }
 #define chunk_neighbors_length 6
 zoxc_array(ChunkNeighbors, entity, chunk_neighbors_length);
+zoxc_array(MeshBorderDepths, byte, chunk_neighbors_length);
+zoxc_array(MeshBorderRevisions, uint, chunk_neighbors_length);
+zoxc_uint(ChunkDrawRevision);
+#define chunk_side_open 255
+#define chunk_side_mixed 254
+zoxc_byte(ActiveDepth);
+typedef struct {
+    entity chunk;
+    double score;
+} ChunkTransitionUpdate;
+zoxc_arrayd(ChunkTransitionQueue, ChunkTransitionUpdate);
+zoxc_double(ChunkTransitionQueued);
+zoxc_entity(MeshGroupOwner);
 zoxc_float(RaycastRange);
 #include "voxels.c"
 #include "bones.c"
@@ -99,7 +111,6 @@ void zox_components_chunks3(ecs* world) {
     zoxd_tag(ChunkMaterial);
     zoxd_tag(ColorChunk);
     zoxd_tag(LinkChunk);
-    zoxd_tag(ChunkDebugger);
     zoxd_tag(NoiseChunk);
     zoxd_tag(VoxelDrawn);
     zoxd_tag(VoxelsDrawn);
@@ -117,6 +128,13 @@ void zox_components_chunks3(ecs* world) {
     zoxd_int3(ChunkSize);
     // Links
     zoxd(ChunkNeighbors);
+    zoxd(MeshBorderDepths);
+    zoxd(MeshBorderRevisions);
+    zoxd_uint(ChunkDrawRevision);
+    zoxd_byte(ActiveDepth);
+    zoxd_arrayd(ChunkTransitionQueue);
+    zoxd_double(ChunkTransitionQueued);
+    zoxd_entity(MeshGroupOwner);
     // Pointers
     zoxd_octree(VoxelNode);
     zoxd(VoxelNodeLock);

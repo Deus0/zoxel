@@ -224,9 +224,6 @@ Each step is its own commit, measured with the test above before and after.
 
 ## Smaller things noticed
 
-- `src/tunks/sys/stream_lod.c` is a commented-out older copy of the queue's LOD update (`tunk_lod_system`), using the
-  `max` distance where the queue uses Euclidean. Delete it, or note which is meant.
-- `src/chunks/chunks3/sys/wait.c` is mostly commented-out queue and grouping code.
 - `zox_chunk_lod_dirty_start` and `zox_chunk_lod_dirty_generate` are both 1 (`chunks3/com/_.c:53`).
 - `fudge_frustum_extents = 1.1f; // ehh?? we need this??` (`streaming/set/_.c`).
 

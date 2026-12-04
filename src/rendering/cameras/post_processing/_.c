@@ -4,8 +4,8 @@
  *      - effects: blur, vignette, under water tint, eyelids (a camera's values, com), outlines, the tonemap, bloom; the
  *        pass reads them from its render texture's camera as it draws (fun/pass.c)
  *      - its colour target: half floats while a tonemap is on (doc/plans/hdr.md), else bytes
- *      - settings Camera Outlines, Tonemap, Bloom and HDR (--outlines / --nooutlines, --tonemap <n>, --bloom / --nobloom,
- *        --hdr / --nohdr: the screen in hdr, vulkan, fun/output.c)
+ *      - settings PostProcessing, Camera Outlines, Tonemap, Bloom and HDR (--nopost, --outlines / --nooutlines,
+ *        --tonemap <n>, --bloom / --nobloom, --hdr / --nohdr: the screen in hdr, vulkan, fun/output.c)
  *      - its material: rendering2/mat/render_texture.c; tests: ui/render_textures/tst (eyelids, hdr_target)
  *
  * */

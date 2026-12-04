@@ -71,8 +71,7 @@ zox_tag(BuildMesh);
 zox_tag(BuildMeshWeights);
 zox_tag(MeshDirty);
 zox_tag(SkeletonMeshDirty);
-// zoxc_state_remove
-zoxc_state(RenderDepthDirty);
+zoxc_state_remove(RenderDepthDirty);
 zoxc_state(RenderDistanceDirty);
 
 static inline int2 get_texture_size(ecs* world, entity e) {

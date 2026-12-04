@@ -31,6 +31,7 @@ void zox_dbg_spawn_chunk3_mass(
     entity e = zox_new();
     zox_set_unique_name(e, "dbg_chunk3_mass");
     dbg_chunk3_mass = e;
+    zox_setv(e, DestroyInTime, 15);
     for (int i = 0; i < test_count; i++) {
         float3 e2_position = spawn_position;
         e2_position.x += frand_range(-test_range, test_range);

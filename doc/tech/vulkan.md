@@ -51,6 +51,11 @@ Gl and vulkan differences and how they're met: y down (a negative viewport; rend
 (each vertex shader wrapped), loose uniforms (gathered), per stage locations and bindings (spir-v patched),
 `out vec3` (alpha 1), immediate draws (recorded, a frame's pass paused for read backs, splits, compute).
 
+ECS texture uploads keep `TextureDirty` on the first busy attempt. A cached spare image then takes the latest pixels
+when it is free, while the previous image remains valid for its in-flight submission. A new image is allocated only
+when neither cached image is available; old resources retire after their last submission. This avoids both permanent
+deferral and repeated allocation. Direct render-target allocation keeps its existing immediate path.
+
 ## Tests
 
 `vulkan_clear`, `vulkan_shaders`, `sdl_vulkan_surface` (`--visible`), `particles_render`, `instance_views`,

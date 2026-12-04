@@ -4,7 +4,7 @@ extern entity spawn_element_texture(ecs*, entity, entity, int2, int2, float2, by
 
 entity dbg_tilemap = 0;
 
-void zox_tst_spawn_tilemap(ecs *world) {
+void zox_tst_spawn_tilemap(ecs *world, entity player) {
     if (dbg_tilemap) {
         zox_log("- removing tilemap ui");
         zox_delete(dbg_tilemap);
@@ -15,7 +15,6 @@ void zox_tst_spawn_tilemap(ecs *world) {
             0);
         return;
     }
-    entity player = dbg_player;
     if (!zox_valid(player)) {
         zox_loge("[Tilemap] Invalid Player");
         return;

@@ -9,6 +9,7 @@
 #include "lines.c"
 #include "attributes.c"
 #include "shaders.c"
+#include "compute.c"
 
 byte test_graphics() { return EXIT_SUCCESS; }
 

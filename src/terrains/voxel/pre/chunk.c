@@ -15,10 +15,5 @@ entity spawn_prefab_chunk_terrain(
     zox_setv(e, RenderDistanceDirty, zox_dirty_trigger);
     zox_setv(e, ChunkLodDirty, zox_chunk_lod_dirty_start);
     zox_setv(e, GenerateChunk, zox_generate_terrain_start);
-    // Debug
-/*#ifdef zox_debug
-    zox_add(e, ChunkDebugger);
-    prefab_add_cube_lines_shrink(world, e, color_white, 0, 0.95f);
-#endif*/
     return e;
 }

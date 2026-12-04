@@ -1,3 +1,4 @@
+// Keep a deferred upload dirty so the retry uses the latest pixels.
 void texture_rgba_upload_system(iter* it) {
     byte dbg_log = 0;
     byte max_process =
@@ -22,6 +23,12 @@ void texture_rgba_upload_system(iter* it) {
         if (!gpu_link->value) {
             // zox_loge("Invalid [TextureGPULink] (RGBA) on  [%s]", zox_sys_e_name);
             // dirty->value = 0;
+            continue;
+        }
+        if (zox_gpu_defer_texture_upload(gpu_link->value)) {
+#if defined(zox_vulkan) && defined(zox_tests)
+            zox_tst_vulkan_texture_stats.defers++;
+#endif
             continue;
         }
         if (!data->length) {
@@ -85,6 +92,12 @@ void texture_rgb_upload_system(iter* it) {
         if (!gpu_link->value) {
             // zox_logw("Invalid [TextureGPULink] (RGB) on [%s]", zox_get_name(e));
             // dirty->value = 0;
+            continue;
+        }
+        if (zox_gpu_defer_texture_upload(gpu_link->value)) {
+#if defined(zox_vulkan) && defined(zox_tests)
+            zox_tst_vulkan_texture_stats.defers++;
+#endif
             continue;
         }
         if (!data->length) {

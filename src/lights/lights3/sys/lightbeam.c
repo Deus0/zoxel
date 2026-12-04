@@ -67,9 +67,8 @@ byte sunbeam(
 void light_beam_system(iter* it) {
     zox_sys_on_begin();
     byte dbg_log = 0;
-    // a worker thread's time a frame (zox_light_flood_budget_ms, as the flood's): 256 beams a call left far lods unlit
-    //  for a long while at far 16, drawn dark then lit
-    zox_sys_budget(light_beam, zox_light_flood_budget_ms);
+    // Sunbeams retain a larger worker budget: tighter caps left far chunks dark for hundreds of frames.
+    zox_sys_budget(light_beam, zox_light_beam_budget_ms);
     zox_sys_world();
     zox_sys_begin();
     zox_sys_in(VoxelNode);

@@ -9,7 +9,6 @@
 #include "stack_trigger.c"
 // More Maps
 #include "texture.c"
-#include "texture_heights.c"
 
 void zox_systems_tunks(ecs* world) {
     zox_system(
@@ -38,12 +37,4 @@ void zox_systems_tunks(ecs* world) {
         [out] textures.GenerateTexture,
         [none] tunks.TunkTexture
     );
-    /*zox_system(
-        heightmap_texture_system,
-        zoxp_update,
-        [in] core.Generate,
-        [out] textures.TextureData,
-        [out] rendering.TextureSize,
-        [none] tunks.HeightsTexture
-    );*/
 }

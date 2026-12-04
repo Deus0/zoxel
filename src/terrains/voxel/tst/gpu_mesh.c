@@ -1,9 +1,11 @@
 // tst: terrain_gpu_mesh, streamed terrain's solid chunk meshes meshed on the gpu (lights3/sys/gpu_mesh.c)
 //  - gpu meshing on (its setup, as --gpu_meshing), a world of its own streamed round a streamer at the origin
-//  - waits till every gpu mesh is built (counted, it fit) and none is meshing, then for each: no cpu mesh was built
-//      for it, its draw count is its faces, and its faces are a reference's from its chunk's smooth grid (the shader's
+//  - waits till every gpu mesh revision is built (counted, it fit) and none is meshing, then for each active one: no cpu mesh was
+//      built for it, its draw count is its faces, and its faces are a reference's from its chunk's smooth grid (the shader's
 //      rule on the cpu: its material's voxels, faces its neighbours, maybe in the next chunk, don't hide, into a
 //      missing chunk only the top), so the right chunk, depth, material and neighbours were meshed
+//  - disabled cached revisions are excluded: their geometry can legitimately describe an older neighbour set; active
+//      borders, including mixed lods, are the current-state oracle (stream_seams covers the settled border groups)
 //  - run: bash bsh/tst.sh terrain_gpu_mesh
 entity zox_tst_gpu_terrain_streamer = 0;
 double zox_tst_gpu_terrain_settled = 0;
@@ -13,7 +15,7 @@ void zox_tst_gpu_terrain_setup() {
     zox_chunks3_gpu_meshing = 1;
 }
 
-// gpu meshes, and how many are built and not meshing
+// Wait for every revision, including cached ones: an active-only count can settle transiently while the world is loading.
 static inline int zox_tst_gpu_terrain_count(ecs* world, int* settled) {
     int count = 0;
     *settled = 0;
@@ -77,7 +79,7 @@ static inline uint zox_tst_gpu_terrain_reference(const smooth_grid* grid, byte d
 }
 
 void zox_tst_gpu_terrain_check(ecs* world) {
-    int meshes = 0, wrong = 0, cpu_built = 0, bad_count = 0;
+    int meshes = 0, wrong = 0, cpu_built = 0, bad_count = 0, cached = 0;
     uint faces_total = 0, room_total = 0;
     byte materials[256];
     entity manager_cached = 0;
@@ -88,6 +90,10 @@ void zox_tst_gpu_terrain_check(ecs* world) {
         const entity material = zox_get_parent(world, e);
         const entity chunk = zox_valid(material) ? zox_get_parent(world, material) : 0;
         if (!zox_valid(chunk)) {
+            continue;
+        }
+        if (zox_has(e, Disabled) || zox_get_link(world, material, ActiveMesh) != e) {
+            cached++;
             continue;
         }
         meshes++;
@@ -128,8 +134,8 @@ void zox_tst_gpu_terrain_check(ecs* world) {
     zox_tst_check(!wrong, "[%i] of [%i] gpu meshes have other faces than their chunk's", wrong, meshes);
     zox_tst_check(!cpu_built, "[%i] gpu meshes were built on the cpu too", cpu_built);
     zox_tst_check(!bad_count, "[%i] gpu meshes' draw counts aren't their faces", bad_count);
-    zox_log("[tst] [metric] terrain_gpu_mesh: [%i] gpu chunk meshes, [%u] faces, room for [%u] (%.0f%% used), [%u] grew",
-        meshes, faces_total, room_total, room_total ? 100.0 * faces_total / room_total : 0.0, zox_chunk_gpu_meshes_grown);
+    zox_log("[tst] [metric] terrain_gpu_mesh: [%i] active gpu chunk meshes, [%u] faces, room for [%u] (%.0f%% used), [%u] grew, [%i] cached revisions excluded",
+        meshes, faces_total, room_total, room_total ? 100.0 * faces_total / room_total : 0.0, zox_chunk_gpu_meshes_grown, cached);
 }
 
 // # terrain_meshing_view
@@ -137,10 +143,13 @@ void zox_tst_gpu_terrain_check(ecs* world) {
 // tst: terrain_meshing_view, a world's terrain from 4 fixed views, no hud, no player: the same shot with cpu meshing
 //  and with --gpu_meshing (bash bsh/compare_meshing.sh compares them), tst/terrain_meshing_view.ppm
 //  - waits till every chunk mesh is built and lit and none changes for 2 seconds, then the shot
+//  - terrain_meshing_underside uses two low free-roam views, exposing internal faces the top-down shots miss;
+//    terrain_meshing_depth5 uses those views with 32³ terrain chunks
 extern byte nohud;
 extern char zox_screenshot_request[256];
 byte zox_tst_meshing_view_stage = 0;
 int zox_tst_meshing_view_meshes = 0;
+uint zox_tst_meshing_view_drawn = 0;
 double zox_tst_meshing_view_settled = 0;
 
 // chunk meshes, and how many are built, lit and not changing
@@ -157,6 +166,15 @@ static inline int zox_tst_meshing_view_count(ecs* world, int* settled) {
             !zox_has(e, BuildMeshColors) && !zox_has(e, MeshColorsDirty);
     zox_each_end();
     return count;
+}
+
+static inline byte zox_tst_meshing_view_underside() {
+    return zox_tst_active && (!strcmp(zox_tst_active->name, "terrain_meshing_underside") ||
+        !strcmp(zox_tst_active->name, "terrain_meshing_depth5"));
+}
+
+void zox_tst_meshing_depth5_setup() {
+    terrain_depth = 5;
 }
 
 byte zox_tst_meshing_view_ready(ecs* world) {
@@ -187,7 +205,17 @@ byte zox_tst_meshing_view_ready(ecs* world) {
         }
         // 4 views round the origin, looking down at it from a chunk and a half away
         const float span = octree_size(zox_getv(terrain, NodeDepth)) * zox_getv(terrain, BlockScale);
-        for (int i = 0; i < 4; i++) {
+        const byte underside = zox_tst_meshing_view_underside();
+        const int view_count = underside ? 2 : 4;
+        for (int i = 0; i < view_count; i++) {
+            if (underside) {
+                const float side = i ? -1.0f : 1.0f;
+                const float3 eye = { side * span * 1.2f, -span * (0.8f + 0.3f * i), side * span * 0.6f };
+                const entity camera = spawn_viewport_camera(world, main_app, eye, camera_look_at(eye, float3_zero), 70,
+                    viewport_grid_cell(i, 2, 1));
+                zox_setv(camera, Color, ((color) { 96, 120, 160, 255 }));
+                continue;
+            }
             const float angle = 0.6f + i * 1.5708f;
             const float3 eye = { cosf(angle) * span * 1.4f, span * (0.9f + 0.3f * i), sinf(angle) * span * 1.4f };
             const float3 target = { 0, span * 0.3f, 0 };
@@ -199,11 +227,23 @@ byte zox_tst_meshing_view_ready(ecs* world) {
         if (zox_valid(game_view)) {
             zox_setv(game_view, RenderDisabled, 1);
         }
+        zox_tst_meshing_view_drawn = zox_drawn_chunks;
         zox_tst_meshing_view_stage = 2;
         return 0;
     }
     if (zox_tst_meshing_view_stage == 2) {
-        zox_tst_waiting = "the views drawn";
+        zox_tst_waiting = "all viewport textures and a real terrain draw";
+        const int view_count = zox_tst_meshing_view_underside() ? 2 : 4;
+        int views = 0;
+        zox_each_begin(CameraViewport);
+            const entity texture = zox_get_link(world, e, RenderTextureLink);
+            views += zox_valid(texture) && zox_getv(texture, TextureGPULink) &&
+                !zox_has(texture, RenderTextureDirty) && !zox_has(texture, Initialize) && !zox_has(texture, PreInitialize);
+        zox_each_end();
+        zox_tst_progress(zox_drawn_chunks - zox_tst_meshing_view_drawn);
+        if (views != view_count || zox_drawn_chunks == zox_tst_meshing_view_drawn) {
+            return 0;
+        }
         snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("terrain_meshing_view.ppm"));
         zox_tst_meshing_view_stage = 3;
         return 0;
@@ -218,6 +258,20 @@ void zox_tst_meshing_view_check(ecs* world) {
     zox_tst_check(count, "no chunk meshes");
     zox_log("[tst] terrain_meshing_view: [%i] chunk meshes ([%s] meshing), [%u] chunks drawn", count,
         zox_chunks3_gpu_meshing ? "gpu" : "cpu", zox_drawn_chunks);
+    int2 size;
+    byte* pixels = zox_tst_load_ppm(zox_tst_path("terrain_meshing_view.ppm"), &size);
+    zox_tst_check(pixels != NULL, "no terrain_meshing_view screenshot");
+    if (pixels) {
+        const byte* clear = zox_tst_ppm_pixel(pixels, size, 0, 0);
+        int drawn = 0;
+        for (int y = 0; y < size.y; y++) {
+            for (int x = 0; x < size.x; x++) {
+                drawn += zox_tst_pixel_difference(zox_tst_ppm_pixel(pixels, size, x, y), clear) > 12;
+            }
+        }
+        zox_tst_check(drawn > size.x * size.y / 20, "the terrain views are blank [%i] drawn pixels", drawn);
+        free(pixels);
+    }
 }
 
 void zox_tsts_terrain_gpu_mesh(ecs* world) {
@@ -226,4 +280,8 @@ void zox_tsts_terrain_gpu_mesh(ecs* world) {
     zox_tst_set_setup("terrain_gpu_mesh", zox_tst_gpu_terrain_setup, 1);
     zox_tst_add("terrain_meshing_view", zox_tst_meshing_view_ready, zox_tst_meshing_view_check, 120);
     zox_tst_set_setup("terrain_meshing_view", NULL, 1);
+    zox_tst_add("terrain_meshing_underside", zox_tst_meshing_view_ready, zox_tst_meshing_view_check, 120);
+    zox_tst_set_setup("terrain_meshing_underside", NULL, 1);
+    zox_tst_add("terrain_meshing_depth5", zox_tst_meshing_view_ready, zox_tst_meshing_view_check, 120);
+    zox_tst_set_setup("terrain_meshing_depth5", zox_tst_meshing_depth5_setup, 1);
 }

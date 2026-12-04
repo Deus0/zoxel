@@ -49,6 +49,9 @@ void chunk_neighbors_system(iter* it) {
                 continue;
             }
             neighbors->value[j] = neighbor;
+            // both meshes may predate this link: rebuild against the neighbour now present
+            chunk_meshes_rebuild(world, e);
+            chunk_meshes_rebuild(world, neighbor);
             // we can add ourself to the neighbor here
             byte neighbor_index = neighbor_indexes[j];zox_muter(neighbor, ChunkNeighbors, neighbor_neighbors);
             entity old_neighbors_neighbor =

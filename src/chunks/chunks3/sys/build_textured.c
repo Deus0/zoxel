@@ -257,8 +257,9 @@ void chunk_textured_build_system(iter* it) {
         grid_buffer = voxel_grid_buffer(grid_buffer, &grid_buffer_size, depth->value);
         if (grid_buffer) {
             voxel_grid grid;
-            chunk_voxel_grid(world, chunk, depth->value, grid_hides, grid_buffer, &grid);
+            chunk_voxel_grid(world, chunk, e, depth->value, grid_hides, grid_buffer, &grid);
             build_textured_grid(&grid, data, depth->value, chunk_scale, grid_drawn, grid_hides);
+            free(grid.borders.samples);
         }
 #ifdef zox_tests
         if (zox_test_capture_mesh_border && zox_has(e, TestMeshBorder)) {

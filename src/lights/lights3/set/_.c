@@ -23,7 +23,7 @@ uint light_flood_steps = 0;
 uint light_dark_steps = 0;
 uint light_emitter_queued = 0;     // emitter light queued (an emitter's sides lit)
 
-// a worker thread's time a frame flooding lights and casting sunbeams (light_flood_system, light_beam_system): was 256
-//  of each a call (~25us), chunks a lod swap relit held thousands queued for hundreds of frames (their shown meshes held,
-//  their swaps waiting) and far lods waited long for sunlight, drawn dark then lit (tst chunk_mesh_flicker)
-#define zox_light_flood_budget_ms 3.0
+// Worker budgets replace fixed per-call counts, which starved queued relights and distant sunlight (chunk_mesh_flicker).
+// Flooding and sunbeams differ: a tighter beam cap left far chunks dark for hundreds of frames.
+#define zox_light_flood_budget_ms 2.0
+#define zox_light_beam_budget_ms 3.0

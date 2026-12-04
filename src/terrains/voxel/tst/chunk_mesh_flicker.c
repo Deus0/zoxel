@@ -646,6 +646,10 @@ static inline void zox_tst_cmf_frame(ecs* world, entity terrain) {
         zox_tst_cmf_seams.lod_pairs += frame.lod_pairs;
         zox_tst_cmf_seams.missing += frame.missing;
         zox_tst_cmf_seams.missing_lod += frame.missing_lod;
+        zox_tst_cmf_seams.extra += frame.extra;
+        zox_tst_cmf_seams.extra_stable += frame.extra_stable;
+        zox_tst_cmf_seams.extra_lod += frame.extra_lod;
+        zox_tst_cmf_seams.extra_liquid += frame.extra_liquid;
         zox_tst_cmf_seams.seam_pairs += frame.seam_pairs;
         zox_tst_cmf_seams.unready += frame.unready;
         zox_tst_cmf_seams.unknown += frame.unknown;
@@ -681,6 +685,45 @@ static inline int zox_tst_cmf_chunk_text(ecs* world, entity chunk, char* text, i
     return n;
 }
 
+static inline void zox_tst_cmf_mesh_transition_log(ecs* world, entity mesh, const char* kind) {
+    if (!zox_valid(mesh)) {
+        return;
+    }
+    const entity owner = zox_has(mesh, MeshGroupOwner) ? zox_getv(mesh, MeshGroupOwner) : 0;
+    const int3 owner_position = zox_valid(owner) && zox_has(owner, ChunkPosition) ? zox_getv(owner, ChunkPosition) : int3_zero;
+    char depths[80] = "none", revisions[80] = "none";
+    if (zox_has(mesh, MeshBorderDepths) && zox_has(mesh, MeshBorderRevisions)) {
+        const MeshBorderDepths* planned = zox_get(mesh, MeshBorderDepths);
+        const MeshBorderRevisions* planned_revisions = zox_get(mesh, MeshBorderRevisions);
+        snprintf(depths, sizeof(depths), "[%i %i %i %i %i %i]", planned->value[0], planned->value[1], planned->value[2],
+            planned->value[3], planned->value[4], planned->value[5]);
+        snprintf(revisions, sizeof(revisions), "[%u %u %u %u %u %u]", planned_revisions->value[0],
+            planned_revisions->value[1], planned_revisions->value[2], planned_revisions->value[3],
+            planned_revisions->value[4], planned_revisions->value[5]);
+    }
+    zox_log("[tst]    %s mesh [%lu] d%i%s%s%s%s%s owner [%lu] at [%ix%ix%i] depths %s revisions %s", kind, (ulong) mesh,
+        zox_getv(mesh, RenderDepth), zox_has(mesh, Disabled) ? "D" : "", zox_has(mesh, BuildDisabled) ? "X" : "",
+        zox_has(mesh, BuildMesh) ? "B" : "", zox_has(mesh, MeshDirty) ? "M" : "", zox_has(mesh, MeshBuilt) ? "+" : "",
+        (ulong) owner, owner_position.x, owner_position.y, owner_position.z, depths, revisions);
+}
+
+static inline void zox_tst_cmf_chunk_transition_log(ecs* world, entity chunk, const char* who) {
+    const int3 position = zox_getv(chunk, ChunkPosition);
+    zox_log("[tst]    %s chunk [%lu] at [%ix%ix%i] active depth [%i] draw revision [%u] owns [%i]", who, (ulong) chunk,
+        position.x, position.y, position.z, zox_has(chunk, ActiveDepth) ? zox_getv(chunk, ActiveDepth) : -1,
+        chunk_draw_revision(world, chunk), chunk_transition_owns(world, chunk));
+    entity materials[zox_block_materials];
+    const uint count = get_chunk_materials(world, chunk, materials);
+    for (uint i = 0; i < count; i++) {
+        const entity active = zox_get_link(world, materials[i], ActiveMesh);
+        const entity preparing = zox_get_link(world, materials[i], PreparingMesh);
+        zox_tst_cmf_mesh_transition_log(world, active, "active");
+        if (preparing != active) {
+            zox_tst_cmf_mesh_transition_log(world, preparing, "preparing");
+        }
+    }
+}
+
 static void zox_tst_cmf_seam_more(ecs* world, entity x, entity y, char* text, int length) {
     int n = snprintf(text, length, "it: ");
     n += zox_tst_cmf_chunk_text(world, x, text + n, length - n);
@@ -690,6 +733,8 @@ static void zox_tst_cmf_seam_more(ecs* world, entity x, entity y, char* text, in
     zox_log("[tst]    now frame [%i], their changes:", zox_tst_cmf_frames);
     zox_tst_cmf_history_log(x, "it       ");
     zox_tst_cmf_history_log(y, "neighbour");
+    zox_tst_cmf_chunk_transition_log(world, x, "it");
+    zox_tst_cmf_chunk_transition_log(world, y, "neighbour");
 }
 
 byte zox_tst_chunk_mesh_flicker_ready(ecs* world) {
@@ -747,10 +792,12 @@ void zox_tst_chunk_mesh_flicker_check(ecs* world) {
     (void) world;
     const zox_tst_seam_result* s = &zox_tst_cmf_seams;
     zox_log("[tst] [metric] chunk_mesh_flicker [%s meshing] frames [%i] moving [%i]: blanks [%i] partial gpu meshes [%i], "
-        "seams [%i] cells in [%i] borders over [%i] frames ([%i] between lods), borders checked [%i] ([%i] between lods), "
+        "seams [%i] cells in [%i] borders over [%i] frames ([%i] between lods), stable excess [%i], liquid excess [%i], "
+        "borders checked [%i] ([%i] between lods), "
         "chunk changes [%i], frames chunks swapped lods [%i], its checks took [%.1fs]",
         zox_chunks3_gpu_meshing ? "gpu" : "cpu", zox_tst_cmf_frames, zox_tst_cmf_moving_frames, zox_tst_cmf_blanks,
-        zox_tst_cmf_partials, s->missing, s->seam_pairs, zox_tst_cmf_seam_frames, s->missing_lod, s->pairs, s->lod_pairs,
+        zox_tst_cmf_partials, s->missing, s->seam_pairs, zox_tst_cmf_seam_frames, s->missing_lod, s->extra_stable, s->extra_liquid,
+        s->pairs, s->lod_pairs,
         zox_tst_cmf_changed, zox_tst_cmf_swaps, zox_tst_cmf_spent_ms / 1000.0);
     zox_log("[tst] [metric] chunk_mesh_flicker loading: blanks [%i] partials [%i] seam frames [%i], walking: blanks [%i] partials [%i] seam frames [%i]",
         zox_tst_cmf_by_stage[1][0], zox_tst_cmf_by_stage[1][1], zox_tst_cmf_by_stage[1][2],
@@ -780,6 +827,8 @@ void zox_tst_chunk_mesh_flicker_check(ecs* world) {
         zox_tst_cmf_dark_steps);
     zox_tst_check(!s->missing, "[%i] missing seam cells in [%i] frames, [%i] at LOD boundaries",
         s->missing, zox_tst_cmf_seam_frames, s->missing_lod);
+    zox_tst_check(!s->extra_stable, "[%i] hidden solid faces on stable meshes while loading or moving, [%i] at LOD boundaries",
+        s->extra_stable, s->extra_lod);
 }
 
 // tst: lod_light_flash_world, chunk_mesh_flicker's walk for its lights alone, as a player flies (far 16, tst.sh, at 3 chunks
@@ -830,5 +879,6 @@ void zox_tsts_chunk_mesh_flicker(ecs* world) {
     zox_tst_set_game("lod_light_flash_world");
     (void) world;
     zox_tst_add("chunk_mesh_flicker", zox_tst_chunk_mesh_flicker_ready, zox_tst_chunk_mesh_flicker_check, 240);
+    zox_tst_set_game("chunk_mesh_flicker");
     zox_tst_set_setup("chunk_mesh_flicker", NULL, 1);
 }

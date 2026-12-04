@@ -69,8 +69,7 @@ void zox_tst_gr_screenshot(const char* file) {
 }
 
 // how far apart two screenshots' average colours are (0 to 765), 765 if either is missing or they differ in size
-//  - an average, so things moving (the menu's spinning cube) barely change it, a wrong sky, missing textures or a
-//    black screen do
+//  - an average, so small moving details barely change it, a wrong sky, missing textures or a black screen do
 float zox_tst_gr_compare(const char* file_a, const char* file_b) {
     char path_a[256];
     snprintf(path_a, sizeof(path_a), "%s", zox_tst_path(file_a));
@@ -104,9 +103,8 @@ byte zox_tst_gpu_restore_ready(ecs* world) {
     }
     zox_tst_gr_frames++;
     zox_tst_progress(zox_tst_gr_stage);
-    // time held still from the first screenshot (a delta of 0 each frame, as physics tests fix theirs): the menu's vox
-    //  spins (EternalRotation), its turn over the restore's ~75 frames changed the picture more than a restore did
-    //  (5 runs in 7 failed), now only the restore can
+    // time held still from the first screenshot (a delta of 0 each frame, as physics tests fix theirs): animated
+    //  geometry otherwise changes the picture over the restore's ~75 frames, now only the restore can
     if (zox_tst_gr_stage >= 1) {
         zox_delta_time_override = 0;
         zox_delta_time_override_count = 2;
@@ -141,7 +139,9 @@ byte zox_tst_gpu_restore_ready(ecs* world) {
         zox_tst_gr_moves = zox_tst_gr_compare("gpu_restore_a.ppm", "gpu_restore_b.ppm");
         zox_tst_gr_count(world, zox_tst_gr_before);
         zox_tst_gr_live(zox_tst_gr_live_before);
+#ifndef zox_headless
         check_opengl_error("gpu_restore before");
+#endif
         MaterialBasic3D* locations = zox_get_mut(material_basic3D, MaterialBasic3D);
         zox_tst_gr_locations = *locations;
         memset(locations, 0xee, sizeof(MaterialBasic3D));
@@ -168,7 +168,9 @@ byte zox_tst_gpu_restore_ready(ecs* world) {
     if (zox_tst_gr_stage == 4) {
         // meshes and textures re-upload over the next frames (MeshDirty, TextureDirty)
         zox_tst_waiting = "the restore to upload";
+#ifndef zox_headless
         zox_tst_gr_errors |= check_opengl_error("gpu_restore after");
+#endif
         if (zox_tst_gr_frames < 60) {
             return 0;
         }

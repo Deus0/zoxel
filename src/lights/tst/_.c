@@ -245,6 +245,260 @@ void zox_tst_lod_lights_check(ecs* world) {
     }
 }
 
+static inline uint zox_tst_gpu_lod_mesh(const smooth_grid* grid, byte depth, uint* internal, float2* start, float2* span) {
+    GpuMesher mesher;
+    *internal = 0;
+    *start = *span = float2_zero;
+    zox_tst_check(gpu_mesher_create(&mesher, octree_size(depth) * octree_size(depth) * octree_size(depth) * 3),
+        "could not create the lod border mesher");
+    if (!mesher.program) {
+        return 0;
+    }
+    mesher.edge_faces = 0;
+    uint present = 0;
+    for (byte i = 0; i < 27; i++) {
+        present |= (uint) grid->voxels_present[i] << i;
+    }
+    const uint cells = gpu_mesh_grid_bytes(depth);
+    byte* packed = malloc(voxel_border_grid_bytes(cells, &grid->borders));
+    voxel_border_pack(packed, grid->voxels, cells, &grid->borders);
+    if (grid->borders.length) present |= voxel_border_present;
+    gpu_mesh_grid(&mesher, packed, NULL, depth, present, 0, NULL);
+    free(packed);
+    const uint faces = gpu_mesher_read_faces(&mesher);
+    float4* vertices = malloc(sizeof(float4) * 4 * (faces ? faces : 1));
+    if (vertices && faces) {
+        zox_gpu_storage_read(mesher.vertices, 0, sizeof(float4) * 4 * faces, vertices);
+    }
+    for (uint i = 0; vertices && i < 4 * faces; i += 4) {
+        if (gpu_mesh_vertex_direction((int) vertices[i].w) != direction_right) {
+            continue;
+        }
+        (*internal)++;
+        float2 low = { vertices[i].y, vertices[i].z }, high = low;
+        *start = low;
+        for (byte k = 1; k < 4; k++) {
+            low.x = fminf(low.x, vertices[i + k].y);
+            low.y = fminf(low.y, vertices[i + k].z);
+            high.x = fmaxf(high.x, vertices[i + k].y);
+            high.y = fmaxf(high.y, vertices[i + k].z);
+        }
+        span->x = fmaxf(span->x, high.x - low.x);
+        span->y = fmaxf(span->y, high.y - low.y);
+    }
+    gpu_mesher_dispose(&mesher);
+    free(vertices);
+    return faces;
+}
+
+// tst: gpu_lod_borders, the grid the gpu meshes reads a finer neighbour's leaves, not an open coarse node's stale air
+//  - a coarse solid chunk beside a finer one, all fine voxels touching it solid but their coarse nodes left valued air
+//  - every border cell must hide; the old early-out left them air, exposing the whole internal chunk face
+//  - one fine air voxel in a reduced tree exposes a quarter of the coarse face
+//  - run: bash bsh/tst.sh gpu_lod_borders
+void zox_tst_gpu_lod_borders_check(ecs* world) {
+    (void) world;
+    const byte coarse = 1, detail = 2;
+    const int size = octree_size(coarse), fine_size = octree_size(detail);
+    VoxelNode middle = { 0 }, right = { 0 };
+    for (int y = 0; y < size; y++) for (int z = 0; z < size; z++) {
+        set_VoxelNode(&middle, coarse, (byte3) { size - 1, y, z }, 1);
+    }
+    for (int y = 0; y < fine_size; y++) for (int z = 0; z < fine_size; z++) {
+        set_VoxelNode(&right, detail, (byte3) { 0, y, z }, 1);
+    }
+    for (int y = 0; y < size; y++) for (int z = 0; z < size; z++) {
+        ((VoxelNode*) get_VoxelNode(&right, coarse, (byte3) { 0, y, z }))->value = 0;
+    }
+    VoxelNode trees[27] = { 0 };
+    LightOctree light_trees[27] = { 0 };
+    const VoxelNode* voxels[27] = { 0 };
+    const LightOctree* lights[27] = { 0 };
+    spinlock lock_values[54];
+    spinlock* voxel_locks[27] = { 0 };
+    spinlock* light_locks[27] = { 0 };
+    const byte center = OCTREE_INDEX(0, 0, 0), beside = OCTREE_INDEX(1, 0, 0);
+    trees[center] = middle;
+    trees[beside] = right;
+    memset(&middle, 0, sizeof(middle));
+    memset(&right, 0, sizeof(right));
+    voxels[center] = &trees[center];
+    voxels[beside] = &trees[beside];
+    for (byte i = 0; i < 27; i++) {
+        spinlock_init(&lock_values[i]);
+        spinlock_init(&lock_values[27 + i]);
+        if (voxels[i]) {
+            voxel_locks[i] = &lock_values[i];
+            octree_create(&light_trees[i], sizeof(LightOctree), darklight);
+            lights[i] = &light_trees[i];
+            light_locks[i] = &lock_values[27 + i];
+        }
+    }
+    smooth_grid grid = { .use_neighbor_depths = 1 };
+    grid.voxel_depths[beside] = detail;
+    zox_tst_check(smooth_grid_fill(&grid, lights, light_locks, voxels, voxel_locks, coarse), "could not fill the lod grid");
+    if (grid.voxels) {
+        byte hides[256] = { 0 };
+        hides[1] = 1;
+        int stale = 0;
+        for (int y = 0; y < size; y++) for (int z = 0; z < size; z++) {
+            stale += grid.voxels[voxel_grid_index(grid.length, size, y, z)] == 0;
+        }
+        zox_tst_check(stale == size * size, "the fixture has no air-valued coarse nodes to test");
+        smooth_grid_borders(&grid, voxels, voxel_locks, coarse, hides);
+        int exposed = 0;
+        for (int y = 0; y < size; y++) for (int z = 0; z < size; z++) {
+            exposed += grid.voxels[voxel_grid_index(grid.length, size, y, z)] == 0;
+        }
+        zox_tst_check(!exposed, "[%i] solid fine border cells stayed air, exposing internal gpu faces", exposed);
+        if (zox_gpu_compute_supported()) {
+            uint internal = 0;
+            float2 start, span;
+            const uint faces = zox_tst_gpu_lod_mesh(&grid, coarse, &internal, &start, &span);
+            zox_tst_check(faces == 6, "gpu made [%u] faces, expected 6 outer faces and no internal +x face", faces);
+            zox_tst_check(!internal, "gpu emitted [%i] internal +x faces through solid fine neighbours", internal);
+        }
+        free(grid.borders.samples);
+        free(grid.lights);
+    }
+    // A real reduced mixed parent retains solid data and children. One air detail exposes one quarter of the coarse face.
+    set_VoxelNode(&trees[beside], detail, byte3_zero, 0);
+    optimize_reduce_VoxelNode(&trees[beside]);
+    const VoxelNode* mixed = get_VoxelNode(&trees[beside], coarse, byte3_zero);
+    zox_tst_check(mixed && has_children_VoxelNode(mixed) && mixed->value == 1,
+        "the reduced mixed gpu neighbour did not retain solid data and children");
+    memset(&grid, 0, sizeof(grid));
+    grid.use_neighbor_depths = 1;
+    grid.voxel_depths[beside] = detail;
+    zox_tst_check(smooth_grid_fill(&grid, lights, light_locks, voxels, voxel_locks, coarse),
+        "could not refill the reduced mixed lod grid");
+    if (grid.voxels) {
+        byte hides[256] = { 0 };
+        hides[1] = 1;
+        smooth_grid_borders(&grid, voxels, voxel_locks, coarse, hides);
+        if (zox_gpu_compute_supported()) {
+            uint internal = 0;
+            float2 start, span;
+            const uint faces = zox_tst_gpu_lod_mesh(&grid, coarse, &internal, &start, &span);
+            zox_tst_check(faces == 7 && internal == 1,
+                "one fine opening needs one +x quad, got [%u] total and [%u] +x", faces, internal);
+            zox_tst_check(start.x == 0 && start.y == 0 && span.x == 0.5f && span.y == 0.5f,
+                "fine opening needs a half-width quad at [0 0], got start [%f %f] size [%f x %f]",
+                start.x, start.y, span.x, span.y);
+        }
+        free(grid.borders.samples);
+        free(grid.lights);
+    }
+    for (byte i = 0; i < 27; i++) {
+        collapse_VoxelNode(&trees[i]);
+        collapse_LightOctree(&light_trees[i]);
+    }
+}
+
+void zox_tst_gpu_lod_depths_check(ecs* world) {
+    (void) world;
+    const byte pairs[][2] = { { 4, 5 }, { 0, 5 }, { 2, 5 } };
+    for (byte test = 0; test < sizeof(pairs) / sizeof(pairs[0]); test++) {
+        const byte coarse = pairs[test][0], detail = pairs[test][1];
+        const int size = octree_size(coarse), fine_size = octree_size(detail);
+        VoxelNode trees[27] = { 0 };
+        const VoxelNode* voxels[27] = { 0 };
+        const LightOctree* lights[27] = { 0 };
+        spinlock lock_values[27];
+        spinlock* locks[27] = { 0 };
+        spinlock* light_locks[27] = { 0 };
+        const byte center = OCTREE_INDEX(0, 0, 0), beside = OCTREE_INDEX(1, 0, 0);
+        for (byte i = 0; i < 27; i++) {
+            spinlock_init(&lock_values[i]);
+        }
+        voxels[center] = &trees[center];
+        voxels[beside] = &trees[beside];
+        locks[center] = &lock_values[center];
+        locks[beside] = &lock_values[beside];
+        for (int y = 0; y < size; y++) for (int z = 0; z < size; z++) {
+            set_VoxelNode(&trees[center], coarse, (byte3) { size - 1, y, z }, 1);
+        }
+        for (int y = 0; y < fine_size; y++) for (int z = 0; z < fine_size; z++) {
+            set_VoxelNode(&trees[beside], detail, (byte3) { 0, y, z }, 1);
+        }
+        set_VoxelNode(&trees[beside], detail, (byte3) { 0, 1, 0 }, 0);
+        optimize_reduce_VoxelNode(&trees[center]);
+        optimize_reduce_VoxelNode(&trees[beside]);
+        smooth_grid grid = { .use_neighbor_depths = 1 };
+        grid.voxel_depths[beside] = detail;
+        zox_tst_check(smooth_grid_fill(&grid, lights, light_locks, voxels, locks, coarse),
+            "could not fill depth pair [%i to %i]", coarse, detail);
+        if (grid.voxels && zox_gpu_compute_supported()) {
+            byte hides[256] = { 0 };
+            hides[1] = 1;
+            smooth_grid_borders(&grid, voxels, locks, coarse, hides);
+            uint internal = 0;
+            float2 start, span;
+            const uint faces = zox_tst_gpu_lod_mesh(&grid, coarse, &internal, &start, &span);
+            // the top and detailed opening, plus the inward left faces; depth 0's left is outside a missing chunk
+            const uint expected = (size > 1 ? size * size : 0) + size + 1;
+            const float scale = 1.0f / (1 << (detail - coarse));
+            zox_tst_check(faces == expected && internal == 1,
+                "depth [%i to %i] made [%u] total and [%u] internal faces, expected [%u] and 1",
+                coarse, detail, faces, internal, expected);
+            zox_tst_check(start.x == scale && start.y == 0 && span.x == scale && span.y == scale,
+                "depth [%i to %i] opening start [%f %f] size [%f %f], expected [%f 0] and [%f %f]",
+                coarse, detail, start.x, start.y, span.x, span.y, scale, scale, scale);
+        }
+        free(grid.borders.samples);
+        free(grid.lights);
+        for (byte i = 0; i < 27; i++) {
+            collapse_VoxelNode(&trees[i]);
+        }
+    }
+}
+
+entity zox_tst_gpu_plan_mesh;
+entity zox_tst_gpu_plan_chunks[27];
+byte zox_tst_gpu_plan_stage = 0;
+
+byte zox_tst_gpu_mesh_plan_ready(ecs* world) {
+    if (zox_tst_gpu_plan_stage) {
+        return 1;
+    }
+    zox_tst_gpu_plan_stage = 1;
+    zox_tst_gpu_plan_mesh = zox_new();
+    MeshBorderDepths planned;
+    for (byte d = 0; d < 6; d++) {
+        planned.value[d] = d;
+        const int3 offset = get_direction_int3(d);
+        const entity chunk = zox_new();
+        zox_setv(chunk, NodeDepth, 5);
+        zox_setv(chunk, RenderDepth, 2);
+        zox_setv(chunk, ChunkLodDirty, zox_chunk_lod_dirty_toggle);
+        zox_tst_gpu_plan_chunks[OCTREE_INDEX(offset.x, offset.y, offset.z)] = chunk;
+    }
+    zox_set_data(zox_tst_gpu_plan_mesh, MeshBorderDepths, planned);
+    return 0;
+}
+
+void zox_tst_gpu_mesh_plan_check(ecs* world) {
+    smooth_grid grid = { 0 };
+    smooth_grid_drawn_depths(world, &grid, zox_tst_gpu_plan_chunks, zox_tst_gpu_plan_mesh);
+    for (byte d = 0; d < 6; d++) {
+        const int3 offset = get_direction_int3(d);
+        const byte at = OCTREE_INDEX(offset.x, offset.y, offset.z);
+        zox_tst_check(grid.voxel_depths[at] == d, "planned GPU direction [%i] used depth [%i], expected [%i]",
+            d, grid.voxel_depths[at], d);
+    }
+    smooth_grid_drawn_depths(world, &grid, zox_tst_gpu_plan_chunks, 0);
+    for (byte d = 0; d < 6; d++) {
+        const int3 offset = get_direction_int3(d);
+        const byte at = OCTREE_INDEX(offset.x, offset.y, offset.z);
+        zox_tst_check(grid.voxel_depths[at] == chunk_side_open,
+            "unplanned GPU direction [%i] used depth [%i], expected open", d, grid.voxel_depths[at]);
+        zox_delete(zox_tst_gpu_plan_chunks[at]);
+        zox_tst_gpu_plan_chunks[at] = 0;
+    }
+    zox_delete(zox_tst_gpu_plan_mesh);
+    zox_tst_gpu_plan_mesh = 0;
+}
+
 void zox_tsts_lights() {
     zox_tst_add("dark_last_step", zox_tst_dark_last_step_ready, zox_tst_dark_last_step_check, 10);
     zox_tst_add("water_light", zox_tst_water_light_ready, zox_tst_water_light_check, 60);
@@ -256,5 +510,8 @@ void zox_tsts_lights() {
     zox_tst_add("glow_view", zox_tst_glow_view_ready, zox_tst_glow_view_check, 60);
     zox_tst_set_setup("glow_view", zox_tst_glow_view_setup, 1);
     zox_tst_add("lod_lights", zox_tst_smooth_lights_ready, zox_tst_lod_lights_check, 30);
+    zox_tst_add("gpu_lod_borders", zox_tst_smooth_lights_ready, zox_tst_gpu_lod_borders_check, 10);
+    zox_tst_add("gpu_lod_depths", zox_tst_smooth_lights_ready, zox_tst_gpu_lod_depths_check, 30);
+    zox_tst_add("gpu_mesh_plan", zox_tst_gpu_mesh_plan_ready, zox_tst_gpu_mesh_plan_check, 10);
     zox_tst_add("smooth_lights", zox_tst_smooth_lights_ready, zox_tst_smooth_lights_check, 30);
 }

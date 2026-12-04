@@ -1,5 +1,4 @@
 // a neighbour unsettled: every face into it shows (chunk_side_depth)
-#define chunk_side_open 255
 
 // a chunk's faces: which show is worked out from its voxels and its neighbours' (sys/build_grid.c, the meshes' rule),
 //  these are the pieces of it shared: what hides a face, the depths chunks draw at, locking their trees together
@@ -134,6 +133,9 @@ static inline byte chunk_side_depth(ecs* world, entity chunk) {
     return chunk_drawn_depth(world, chunk);
 }
 
+static inline byte chunk_active_depth(ecs* world, entity chunk);
+static inline uint chunk_draw_revision(ecs* world, entity chunk);
+
 // a chunk's meshes rebuild (BuildMesh), against its voxels and its neighbours' as they are then: its voxels or a
 //  neighbour changed. Added even when one seems built already: a mesh building this frame had its BuildMesh's removal
 //  deferred, has() still saw it, and it kept the faces from before (holes as lods changed). A mesh not spawned yet
@@ -141,7 +143,19 @@ static inline byte chunk_side_depth(ecs* world, entity chunk) {
 static inline void chunk_meshes_rebuild(ecs* world, entity chunk) {
     entity meshes[zox_chunk_meshes_max];
     const uint count = get_chunk_meshes(world, chunk, meshes);
+    const ChunkNeighbors* neighbors = zox_get(chunk, ChunkNeighbors);
     for (uint i = 0; i < count; i++) {
+        if (!zox_has(meshes[i], Disabled) && neighbors) {
+            MeshBorderDepths planned;
+            MeshBorderRevisions revisions;
+            for (byte d = 0; d < 6; d++) {
+                const entity neighbor = neighbors->value[d];
+                planned.value[d] = chunk_active_depth(world, neighbor);
+                revisions.value[d] = chunk_draw_revision(world, neighbor);
+            }
+            zox_set_data(meshes[i], MeshBorderDepths, planned);
+            zox_set_data(meshes[i], MeshBorderRevisions, revisions);
+        }
         zox_add(meshes[i], BuildMesh);
     }
 }

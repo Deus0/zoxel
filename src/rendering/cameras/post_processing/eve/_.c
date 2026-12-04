@@ -1,5 +1,10 @@
 // its settings, spawned on the app (InitializeEvent), applied when one changes (an observer on Dirty)
 void app_initialize_post_processing(ecs* world, entity app) {
+    const entity post_processing = spawn_setting_byte(world, app, "PostProcessing", !zox_disable_post_processing);
+    setting_tags(world, post_processing, zox_id(SettingTabVideo), zox_id(SettingPostProcessing));
+    if (zox_xr_active) {
+        zox_add(post_processing, SettingUnsupported);
+    }
     const entity outlines = spawn_setting_byte(world, app, "Camera Outlines", zox_camera_outlines);
     setting_tags(world, outlines, zox_id(SettingTabVideo), zox_id(SettingCameraOutlines));
     // xr's eyes draw straight to their swapchains, no pass yet (todo.md)
@@ -40,7 +45,9 @@ void post_processing_settings_on_dirty(iter* it) {
             continue;
         }
         const byte value = zox_getv(e, SettingByte);
-        if (zox_has(e, SettingCameraOutlines)) {
+        if (zox_has(e, SettingPostProcessing)) {
+            apply_post_processing_setting(world, zox_get_parent(world, e), value);
+        } else if (zox_has(e, SettingCameraOutlines)) {
             zox_camera_outlines = value;
         } else if (zox_has(e, SettingTonemap)) {
             zox_set_tonemap(world, value);

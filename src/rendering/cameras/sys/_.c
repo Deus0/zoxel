@@ -4,7 +4,8 @@
 #include "init.c"
 
 void zox_systems_rendering_cameras(ecs *world) {
-    // restore
+    zox_on_add(render_camera_on_add, [none] cameras.RenderCamera);
+    // gpu buffer creation
     zox_system_1(
         render_camera_initialize_system,
         zoxp_gpu_upload,
@@ -12,7 +13,7 @@ void zox_systems_rendering_cameras(ecs *world) {
         [out] render_cameras.FrameBufferLink,
         [out] render_cameras.RenderBufferLink,
         [none] cameras.RenderCamera,
-        [none] core.Initialize,
+        [none] render_cameras.RenderCameraDirty,
     );
     // rendering
     zox_system_1(

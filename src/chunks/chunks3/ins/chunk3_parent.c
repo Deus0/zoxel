@@ -9,6 +9,7 @@ entity spawn_chunk3_parent_textured(ecs* world, entity prefab, entity realm, ent
     zox_setv(e, Position3D, float3_zero);
     zox_setv(e, BlockScale, scale);
     zox_setv(e, NodeDepth, depth);
+    zox_setv(e, ChunkTransitionQueue, 0);
     zox_set_ptr(e, ChunkLinks, (ChunkLinks) { .value = create_int3_hashmap(32 * 32) });
     if (zox_valid(realm)) {
         zox_set_parent(world, e, realm);

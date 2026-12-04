@@ -237,6 +237,7 @@ static inline void zox_tst_gpu_time(GpuMesher* mesher, const VoxelNode* voxels, 
             const byte shows = voxel_grid_shows(&cpu_grid, size, voxel_grid_index(cpu_grid.length, x, y, z), x, y, z, drawn, hides);
             cpu_faces += __builtin_popcount(shows);
         }
+        free(cpu_grid.borders.samples);
     }
     const double cpu_faces_ms = (get_time_ms() - start) / runs;
     free(buffer);

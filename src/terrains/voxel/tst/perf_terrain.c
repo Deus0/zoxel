@@ -7,6 +7,7 @@
 //  - tst/perf_terrain.ppm: its view once loaded
 //  - the stream's frames are profiled: its slowest frames and their systems, each system's slowest and average
 //  - each step logs when each kind of work last ran (queued, generating, sides, meshes, lights, swaps): what held it up
+//  - aggregate counters expose transition work and Vulkan texture staging, image creation and fence waits
 //  - logs each phase's frames (frames.c: fps average and 1% low, frame times, frames under 60 and 30 fps), the load
 //      and step times, and the chunk meshes (cpu and gpu) at the end; compare cpu and gpu meshing with --gpu_meshing
 //  - numbers: zox_tst_seed=666 bash bsh/tst.sh perf_terrain --release --gpu --stress --far 8 [--vulkan] [--gpu_meshing]
@@ -30,7 +31,9 @@ static const char* zox_tst_perf_terrain_kinds[6] = { "queued", "generating", "si
 static inline byte zox_tst_perf_terrain_settle(ecs* world, entity terrain) {
     // the walk over every chunk is the test's time, not the game's: left out of the frame times
     const double busy_start = get_time_ms();
+    zox_tst_material_stats.exclude = 1;
     const int busy = zox_tst_terrain_busy(world, terrain);
+    zox_tst_material_stats.exclude = 0;
     zox_tst_frames_exclude(&zox_tst_perf_terrain_frames, get_time_ms() - busy_start);
     const int kinds[6] = { zox_tst_perf_queued, zox_tst_perf_generating, zox_tst_perf_siding, zox_tst_perf_meshing,
         zox_tst_perf_lighting, zox_tst_perf_swapping };
@@ -161,6 +164,35 @@ byte zox_tst_perf_terrain_ready(ecs* world) {
 
 void zox_tst_perf_terrain_check(ecs* world) {
     zox_tst_perf_scale("perf_terrain");
+    zox_log("[tst] [metric] perf_terrain transitions: roots [%u] plan matches [%u] prepares [%u] "
+        "ready checks [%u] materials [%u] waits [%u] commits [%u]", zox_tst_transition_stats.roots,
+        zox_tst_transition_stats.plan_matches, zox_tst_transition_stats.prepares,
+        zox_tst_transition_stats.ready_checks, zox_tst_transition_stats.ready_materials,
+        zox_tst_transition_stats.ready_waits, zox_tst_transition_stats.commits);
+    zox_log("[tst] [metric] perf_terrain material traversal: materials [%u] meshes [%u] depth lookups [%u] children [%u]",
+        zox_tst_material_stats.material_calls, zox_tst_material_stats.mesh_calls, zox_tst_material_stats.depth_calls,
+        zox_tst_material_stats.children);
+    zox_log("[tst] [metric] perf_terrain gpu grid stages (total / max ms): setup [%.2f / %.2f] fill [%.2f / %.2f] "
+        "borders [%.2f / %.2f] pack [%.2f / %.2f]", zox_tst_gpu_grid_stats.setup_ms, zox_tst_gpu_grid_stats.setup_max,
+        zox_tst_gpu_grid_stats.fill_ms, zox_tst_gpu_grid_stats.fill_max, zox_tst_gpu_grid_stats.borders_ms,
+        zox_tst_gpu_grid_stats.borders_max, zox_tst_gpu_grid_stats.pack_ms, zox_tst_gpu_grid_stats.pack_max);
+    zox_log("[tst] [metric] perf_terrain gpu grid setup (total / max ms): fetch [%.2f / %.2f] settle [%.2f / %.2f] "
+        "block lights [%.2f / %.2f] depths [%.2f / %.2f]", zox_tst_gpu_grid_stats.fetch_ms,
+        zox_tst_gpu_grid_stats.fetch_max, zox_tst_gpu_grid_stats.settle_ms, zox_tst_gpu_grid_stats.settle_max,
+        zox_tst_gpu_grid_stats.blocks_ms, zox_tst_gpu_grid_stats.blocks_max, zox_tst_gpu_grid_stats.depths_ms,
+        zox_tst_gpu_grid_stats.depths_max);
+#ifdef zox_vulkan
+    zox_log("[tst] [metric] perf_terrain textures: uploads [%u] images [%u] defers [%u] bytes [%llu] "
+        "image [%.2fms] staging [%.2fms] commands [%.2fms] total [%.2fms] max [%.2fms]; "
+        "fences [%u] total [%.2fms] max [%.2fms] garbage [%.2fms] resets [%.2fms] frame max [%.2fms at %u]",
+        zox_tst_vulkan_texture_stats.uploads, zox_tst_vulkan_texture_stats.images,
+        zox_tst_vulkan_texture_stats.defers, zox_tst_vulkan_texture_stats.bytes, zox_tst_vulkan_texture_stats.image_ms,
+        zox_tst_vulkan_texture_stats.staging_ms, zox_tst_vulkan_texture_stats.commands_ms,
+        zox_tst_vulkan_texture_stats.total_ms, zox_tst_vulkan_texture_stats.max_ms, zox_tst_vulkan_fence_stats.count,
+        zox_tst_vulkan_fence_stats.total_ms, zox_tst_vulkan_fence_stats.max_ms, zox_tst_vulkan_fence_stats.garbage_ms,
+        zox_tst_vulkan_fence_stats.resets_ms, zox_tst_vulkan_fence_stats.frame_max_ms,
+        zox_tst_vulkan_fence_stats.frame_max);
+#endif
     int meshes = 0, gpu_meshes = 0;
     zox_each_begin(MeshRenderCount);
         if (!zox_has(e, ChunkMesh) || zox_has(e, Disabled)) {
@@ -175,8 +207,23 @@ void zox_tst_perf_terrain_check(ecs* world) {
     zox_tst_frames_dispose(&zox_tst_perf_terrain_frames);
 }
 
+static void zox_tst_perf_terrain_setup(void) {
+    memset(&zox_tst_transition_stats, 0, sizeof(zox_tst_transition_stats));
+    memset(&zox_tst_material_stats, 0, sizeof(zox_tst_material_stats));
+    memset(&zox_tst_gpu_grid_stats, 0, sizeof(zox_tst_gpu_grid_stats));
+#ifdef zox_vulkan
+    memset(&zox_tst_vulkan_texture_stats, 0, sizeof(zox_tst_vulkan_texture_stats));
+    memset(&zox_tst_vulkan_fence_stats, 0, sizeof(zox_tst_vulkan_fence_stats));
+#endif
+    const char* atomic = getenv("zox_tst_atomic_transitions");
+    if (atomic && (!strcmp(atomic, "0") || !strcmp(atomic, "1"))) {
+        zox_chunks3_atomic_transitions = atomic[0] == '1';
+    }
+    zox_log("[tst] perf_terrain atomic transitions [%i]", zox_chunks3_atomic_transitions);
+}
+
 void zox_tsts_perf_terrain(ecs* world) {
     (void) world;
     zox_tst_add("perf_terrain", zox_tst_perf_terrain_ready, zox_tst_perf_terrain_check, 600);
-    zox_tst_set_setup("perf_terrain", NULL, 1);
+    zox_tst_set_setup("perf_terrain", zox_tst_perf_terrain_setup, 1);
 }

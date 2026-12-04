@@ -11,7 +11,8 @@
 //  - game time stopped from the first screenshot to the second (updating_time, a restore starts it again): a hit on
 //    the player between them (its particles) changed the picture more than the missing terrain did
 #define zox_tst_grg_stage_frames 10
-int zox_tst_grg_stage = 0, zox_tst_grg_frames = 0;
+static inline int zox_tst_terrain_busy(ecs* world, entity terrain);
+int zox_tst_grg_stage = 0, zox_tst_grg_frames = 0, zox_tst_grg_settled = 0;
 int zox_tst_grg_before[zox_tst_gr_kinds], zox_tst_grg_disposed[zox_tst_gr_kinds], zox_tst_grg_restored[zox_tst_gr_kinds];
 int zox_tst_grg_made[zox_tst_gr_kinds];     // the most made while disposed, over its frames
 int zox_tst_grg_errors = 0, zox_tst_grg_errors_before = 0;    // opengl errors seen (zox_gpu_error_bits)
@@ -45,10 +46,12 @@ byte zox_tst_gpu_restore_game_ready(ecs* world) {
         if (!zox_tst_player_spawn_ready(world)) {
             return 0;
         }
-        // a few frames in game first, opengl errors from before the restore are another bug's
-        zox_tst_waiting = "the game to settle";
+        // the baseline must not race terrain still streaming, meshing or lighting
+        const int busy = zox_valid(local_terrain) ? zox_tst_terrain_busy(world, local_terrain) : 0;
+        zox_tst_grg_settled = busy ? 0 : zox_tst_grg_settled + 1;
+        zox_tst_waiting = "the terrain and game to settle";
         zox_tst_grg_errors_before |= zox_gpu_error_bits();
-        if (++zox_tst_grg_frames < zox_tst_grg_stage_frames) {
+        if (++zox_tst_grg_frames < zox_tst_grg_stage_frames || zox_tst_grg_settled < 3) {
             return 0;
         }
         // its effects gone first (a burst of particles in shot a, gone by b, was the picture changing), at most 10s
