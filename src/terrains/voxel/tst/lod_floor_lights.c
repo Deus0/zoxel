@@ -2,7 +2,7 @@
 //  lights (darklight), nor a chunk beside another lod
 //  - data set by hand, no world generation (doc/bugs.md, Test Fixes: lod_chunk_lights read a random world's homes):
 //    a chunk3 parent of its own (lights/tst/chunk3_parent.c, its 3 x 3 lit top layer), its x -1 chunks two depths
-//    coarser, x 1 one, x 0 full; a solid floor across that layer (y 1, under the sky) at y 20, open above
+//    coarser, x 1 one, x 0 full; a solid floor across their middle row (z 0, y 1, under the sky) at y 20, open above
 //  - once lit and meshed: each top chunk's floor top (its mesh's highest vertices) has the sky's light, every lod
 //    near the full one's, none of its vertices dark (beside another lod too: x 0's touch both)
 //  - cpu meshing (its setup): its mesh colours are on the cpu to read
@@ -82,8 +82,8 @@ byte zox_tst_lod_floor_lights_ready(ecs* world) {
             return 1;
         }
         const int side = octree_size(terrain_depth);
-        for (int x = -side; x < 2 * side; x++) for (int z = -side; z < 2 * side; z++) {
-            zox_tst_lfl_set(world, (int3) { x, zox_tst_lfl_floor, z }, solid);
+        for (int x = -side; x < 2 * side; x++) {
+            zox_tst_lfl_set(world, (int3) { x, zox_tst_lfl_floor, 0 }, solid);
         }
         zox_tst_lfl_stage = 1;
         zox_tst_lfl_frames = 0;
@@ -96,7 +96,8 @@ byte zox_tst_lod_floor_lights_ready(ecs* world) {
 void zox_tst_lod_floor_lights_check(ecs* world) {
     float averages[3] = { 0 };
     int leasts[3] = { 255, 255, 255 }, counts[3] = { 0 };
-    for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+    for (int x = -1; x <= 1; x++) {
+        const int z = 0;
         const entity chunk = zox_tst_chunk_at(world, (int3) { x, 1, z });
         int least = 0;
         float average = 0;

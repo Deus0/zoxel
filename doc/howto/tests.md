@@ -43,6 +43,10 @@ there on its own.
 - **Trim unused chunk layers**: the chunk-parent fixture defaults to 27 chunks (`zox_tst_chunks_y_min = -1`,
   `zox_tst_chunks_y_max = 1`). Set both bounds before the fixture spawns: `0` and `1` builds the middle and top 18;
   `0` and `0` builds only the middle 9. The top and bottom bounds get their sky and beam caps.
+- **Remap coordinates when lowering depth**: a chunk's side is `1 << depth`, and its y layer is `floor(y / side)`.
+  Lowering depth can halve meshing work, but only after moving the fixture's blocks into existing chunks and proving
+  the same checks and antithesis. Exact LOD lighting is not interchangeable at different depths; keep the original
+  depth when the sampled light is the point of the test.
 
 ## Reports and isolated runs
 

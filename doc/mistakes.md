@@ -1,5 +1,9 @@
 # Mistakes to avoid
 
+## Chunk-local positions depend on depth, 2026-12-05
+
+Lowering `terrain_depth` without moving fixture coordinates is not a valid optimization. A chunk's side is `1 << depth`, so a floor at `y = 4` belongs to layer 0 at depth 3, not to the layer-1-only fixture. The first depth-3 floor test therefore queued its floor into nonexistent chunks and drew nothing. Moving it to `y = 12` reached the chunks, but the two-depths-coarser floor then measured much darker than full detail, so it was not the same lighting fixture. Recompute chunk and local coordinates for the new depth, and keep the original depth when exact LOD sampling is part of the assertion. Use a lower depth only after proving the smaller fixture preserves the regression checks and antithesis.
+
 ## Test counters must identify their subject, 2026-12-04
 
 `punch_wind_up` counted every melee hit in the world, so an NPC fighting nearby could fail the player's single-hit check. Count hits through the character's `PlayerLink`, not a global total alone. Timing assertions must also use the scenario's units: the hit is allowed two frames, so `2 * zox_delta_time` is meaningful at CI frame rates while a fixed 0.1 seconds is not.

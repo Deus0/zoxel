@@ -536,6 +536,22 @@ Design and examples are in [Engine arguments and terminal commands](tech/args.md
   flipped y with glFrontFace(GL_CW), and the mixed pose handed to OpenXR (doc/plans/xr.md)
 
 # Tests
+- Small fixtures still needed for game soaks that were moved without a matching refactor (these are follow-up coverage,
+  not completed optimizations):
+  - `highways`: deterministic town/region links from every gate, without procedural region selection
+  - `lakes`: lake bowls and water levels from hand-built height maps, without a generated world
+  - `home_glow`: a generated home's roof glow placement together with the room's light (not just glow lighting alone)
+  - `town_furniture`: generated home furniture placement rules and variants (not just multi-block geometry)
+  - `menu_flow`: the complete menu lifecycle without starting and ending two full realms
+  - `npcs_after_load`: loaded npc spawn zones and their characters, without streaming a distant wild area
+  - `navigator_inventory`, `coop_navigator`, `coop_respawn_navigator`: the shared navigator, tooltip and respawn checks
+    with direct canvases, including the second viewport, without a full game
+  - `continue_game`: save/continue state without a complete game startup
+  - `coop_pause`: two-player pause/resume state without a full realm
+  - `split_screen_huds`: two direct canvases and their cameras, without a complete coop game
+  - `touch_play`: touch-driven action selection and movement without a full realm
+  - `xr_navigator`: the simulated XR navigator and viewport, without a full game
+  - `network_pair`: direct host/client transform and placement checks without the long network soak
 - Core allocated-component stress: extend arrayd_moves and queue_moves with more component combinations, payload
   sizes and table shapes, measuring Flecs' retained tables apart from leaked payloads. Allocation regression tests
   stay in core, not spawning high module game objects to measure them
