@@ -371,13 +371,18 @@ byte zox_tst_navigator_inventory_ready(ecs* world) {
             return 0;
         case 8:
             zox_tst_waiting = "Y closing the game menus";
-            // the ui open before: RB to the next if it's the action bar (a hud, it stays)
-            zox_tst_pad_held[zox_btn_rb] = f >= 2 && f < 6 && zox_valid(navigator_opened) && zox_has(navigator_opened, MenuActions);
-            if (f == 15) {
+            if (!zox_tst_navinv_open) {
+                // the ui open before: RB to the next if it's the action bar (a hud, it stays), until one is open
+                zox_tst_pad_held[zox_btn_rb] = zox_valid(navigator_opened) && zox_has(navigator_opened, MenuActions);
+                if (!zox_valid(navigator_opened) || zox_has(navigator_opened, MenuActions)) {
+                    return 0;
+                }
                 zox_tst_navinv_open = navigator_opened;
-                zox_tst_check(zox_valid(zox_tst_navinv_open) && !zox_has(zox_tst_navinv_open, MenuActions),
-                    "no game ui open before Y closed the menus");
+                zox_tst_check(!zox_has(zox_tst_navinv_open, MenuActions), "no game ui open before Y closed the menus");
+                zox_tst_nav2_frames = 0;
+                return 0;
             }
+            zox_tst_pad_held[zox_btn_rb] = 0;
             zox_tst_pad_held[zox_btn_y] = f >= 20 && f < 24;
             if (f > 60 && zox_getv(player, PlayerState) == zox_player_state_playing) {
                 zox_tst_navinv_resumed = zox_tst_navinv_closed(world, zox_tst_navinv_open) &&

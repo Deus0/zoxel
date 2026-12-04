@@ -4,10 +4,11 @@
 //    arm's reach was measured between bones of two frames (the shoulder carried to now, the elbow not), short by
 //    the body's move, so the guard pulled in and out turning and walking (choppy), 0.39 of reach off
 //  - run: bash bsh/tst.sh guard_steady
-double zox_tst_guard_steady_start = 0;
+byte zox_tst_guard_steady_stage = 0;
 float3 zox_tst_guard_steady_rest;
 float zox_tst_guard_steady_worst = -1;     // the hand from its rest in the camera's space, worst, of the arm's reach
 int zox_tst_guard_steady_frames = 0;
+int zox_tst_guard_steady_stable = 0;
 
 static inline byte zox_tst_guard_steady_hand(ecs* world, entity skeleton, float3* seen, float* reach) {
     const entity shoulder = zox_get_link(world, skeleton, ShoulderBoneLink);
@@ -34,11 +35,7 @@ byte zox_tst_guard_steady_ready(ecs* world) {
         zox_tst_waiting = "the player's skeleton";
         return 0;
     }
-    if (!zox_tst_guard_steady_start) {
-        zox_tst_guard_steady_start = zox_current_time;
-    }
-    const double t = zox_current_time - zox_tst_guard_steady_start;
-    zox_tst_progress(t * 10);
+    zox_tst_progress(zox_tst_guard_steady_stage * 1000 + zox_tst_guard_steady_frames);
     zox_getm(skeleton, RaiseShoulder)->value = 1;
     float3 seen;
     float reach;
@@ -47,8 +44,18 @@ byte zox_tst_guard_steady_ready(ecs* world) {
         return 0;
     }
     zox_tst_waiting = "the guard, then turning";
-    if (t < 1.5) {
+    if (!zox_tst_guard_steady_stage) {
+        const IKWeight* weight = swing_weight_of(world, zox_get_link(world, skeleton, ShoulderBoneLink));
+        if (!weight || weight->value < 0.99f) {
+            return 0;
+        }
+        zox_tst_guard_steady_stable = float3_distance(seen, zox_tst_guard_steady_rest) < 0.001f * reach ?
+            zox_tst_guard_steady_stable + 1 : 0;
         zox_tst_guard_steady_rest = seen;
+        if (zox_tst_guard_steady_stable < 3) {
+            return 0;
+        }
+        zox_tst_guard_steady_stage = 1;
         return 0;
     }
     if (zox_tst_guard_steady_frames > 2) {

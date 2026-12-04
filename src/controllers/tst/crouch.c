@@ -4,9 +4,7 @@
 //  - L3: the skeleton's CrouchState toggled on, eased crouched (CrouchBlend), the eyes lower (the head bone, the first
 //    person camera on it), the knees bent; walking ahead (the stick) crouched is slower than standing; L3 again stands
 //  - run: bash bsh/tst.sh crouch
-#define zox_tst_crouch_settle 0.8       // seconds for a crouch (or a stand, or a walk's speed) to settle
 int zox_tst_crouch_stage = 0;
-double zox_tst_crouch_time = 0;
 float zox_tst_crouch_head_standing = 0;     // the head above the body's place
 float zox_tst_crouch_head_crouched = 0;
 float zox_tst_crouch_blend = 0;
@@ -28,7 +26,6 @@ static inline float zox_tst_crouch_ground_speed(ecs* world, entity character) {
 
 static inline void zox_tst_crouch_next() {
     zox_tst_crouch_stage++;
-    zox_tst_crouch_time = zox_current_time;
 }
 
 byte zox_tst_crouch_ready(ecs* world) {
@@ -41,8 +38,7 @@ byte zox_tst_crouch_ready(ecs* world) {
         zox_tst_waiting = "the player's skeleton";
         return 0;
     }
-    const double t = zox_current_time - zox_tst_crouch_time;
-    zox_tst_progress(zox_tst_crouch_stage * 100 + t * 10);
+    zox_tst_progress(zox_tst_crouch_stage * 100);
     zox_tst_pad_held[zox_btn_left_stick_push] = 0;
     switch (zox_tst_crouch_stage) {
         case 0: {
@@ -56,18 +52,22 @@ byte zox_tst_crouch_ready(ecs* world) {
         case 1:
             // the stick touched, so the gamepad's the player's device (its first input switches to it, unseen)
             zox_tst_waiting = "standing";
-            zox_tst_pad_stick = (float2) { 0, t < 0.1 ? 0.05f : 0 };
-            if (t < zox_tst_crouch_settle) {
+            if (!zox_tst_pad_stick.y) {
+                zox_tst_pad_stick = (float2) { 0, 0.05f };
                 return 0;
             }
+            zox_tst_pad_stick = float2_zero;
             zox_tst_crouch_head_standing = zox_tst_crouch_head(world, character);
             zox_tst_crouch_next();
             return 0;
         case 2:
-            // L3 pressed a few frames
             zox_tst_waiting = "crouching";
-            zox_tst_pad_held[zox_btn_left_stick_push] = t < 0.1;
-            if (t < zox_tst_crouch_settle) {
+            zox_tst_pad_held[zox_btn_left_stick_push] = !zox_getv(skeleton, CrouchState);
+            if (!zox_getv(skeleton, CrouchState)) {
+                return 0;
+            }
+            zox_tst_pad_held[zox_btn_left_stick_push] = 0;
+            if (zox_getv(skeleton, CrouchBlend) < 0.95f) {
                 return 0;
             }
             zox_tst_crouch_head_crouched = zox_tst_crouch_head(world, character);
@@ -90,7 +90,7 @@ byte zox_tst_crouch_ready(ecs* world) {
             // walking ahead crouched
             zox_tst_waiting = "walking crouched";
             zox_tst_pad_stick = (float2) { 0, 1 };
-            if (t < zox_tst_crouch_settle) {
+            if (zox_tst_crouch_ground_speed(world, character) < character3_top_speed(world, character).y * 0.9f) {
                 return 0;
             }
             zox_tst_crouch_speed_crouched = zox_tst_crouch_ground_speed(world, character);
@@ -100,17 +100,21 @@ byte zox_tst_crouch_ready(ecs* world) {
         case 4:
             // L3 again: standing
             zox_tst_waiting = "standing up";
-            zox_tst_pad_held[zox_btn_left_stick_push] = t < 0.1;
-            if (t < zox_tst_crouch_settle) {
+            zox_tst_pad_held[zox_btn_left_stick_push] = zox_getv(skeleton, CrouchState);
+            if (zox_getv(skeleton, CrouchState)) {
                 return 0;
             }
-            zox_tst_crouch_stood = !zox_getv(skeleton, CrouchState) && zox_getv(skeleton, CrouchBlend) < 0.05f;
+            zox_tst_pad_held[zox_btn_left_stick_push] = 0;
+            if (zox_getv(skeleton, CrouchBlend) >= 0.05f) {
+                return 0;
+            }
+            zox_tst_crouch_stood = 1;
             zox_tst_crouch_next();
             return 0;
         case 5:
             zox_tst_waiting = "walking standing";
             zox_tst_pad_stick = (float2) { 0, 1 };
-            if (t < zox_tst_crouch_settle) {
+            if (zox_tst_crouch_ground_speed(world, character) < character3_top_speed(world, character).y * 0.9f) {
                 return 0;
             }
             zox_tst_crouch_speed_walking = zox_tst_crouch_ground_speed(world, character);
