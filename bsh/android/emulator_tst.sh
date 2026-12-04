@@ -31,8 +31,8 @@ if [[ -z "${sdkmanager}" || -z "${avdmanager}" ]]; then
     exit 2
 fi
 
-"${sdkmanager}" "emulator" "platforms;android-${api}" "${image}"
-echo no | "${avdmanager}" create avd --force --name zox_tst --package "${image}"
+timeout 600 "${sdkmanager}" "emulator" "platforms;android-${api}" "${image}"
+echo no | timeout 60 "${avdmanager}" create avd --force --name zox_tst --package "${image}"
 if [[ ! -x "${emulator}" ]]; then
     echo "!! no emulator after sdkmanager install"
     exit 2
