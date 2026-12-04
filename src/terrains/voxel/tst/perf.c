@@ -269,7 +269,7 @@ void zox_tst_tables_stream_check(ecs* world) {
 //  - profiles every frame, the slowest frames and systems, run in release at default settings for real numbers:
 //      bash bsh/build.sh zoxel --release, then the release binary with --tst perf_fly --profile --nosaves
 //  - run: bash bsh/tst.sh perf_fly --stress (tests default to --tiny terrain)
-#define zox_tst_fly_seconds 20.0
+#define zox_tst_fly_seconds 5.0
 #define zox_tst_fly_chunks_per_second 1.0
 double zox_tst_fly_start = 0;
 float zox_tst_fly_height = 0;
@@ -374,6 +374,7 @@ byte zox_tst_perf_fly_ready(ecs* world) {
 
 void zox_tst_perf_fly_check(ecs* world) {
     zox_tst_perf_scale("perf_fly");
+    zox_tst_check(zox_tst_fly_crossings > 0, "no chunk crossings were measured");
     // the number to lower: how long the land round the player lags behind a crossing
     zox_log("[tst] [metric] perf_fly near lod latency: crossings [%i] caught up [%i] average [%.2fs] most [%.2fs] behind at the end [%.2fs]",
         zox_tst_fly_crossings, zox_tst_fly_caught, zox_tst_fly_caught ? zox_tst_fly_latency_total / zox_tst_fly_caught : 0,

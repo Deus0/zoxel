@@ -52,7 +52,7 @@ void zox_tsts_huds(ecs* world) {
     // game flow, failing (doc/todo.md, Game tests to reduce): a game test till its check has a minimal test
     zox_tst_set_game("end_game_cleanup");
     zox_tst_set_setup("end_game_cleanup", NULL, 1);
-    zox_tst_set_setup("menu_flow", NULL, 1);
+    zox_tst_set_setup("menu_flow", zox_tst_level_setup, 1);
     zox_tst_add("realm_name_input", zox_tst_realm_name_input_ready, zox_tst_realm_name_input_check, 60);
     zox_tst_set_setup("realm_name_input", NULL, 1);
     zox_tst_add("split_screen", zox_tst_split_screen_ready, zox_tst_split_screen_check, 180);

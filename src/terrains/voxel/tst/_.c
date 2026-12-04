@@ -52,10 +52,11 @@ void zox_tsts_terrain(ecs* world) {
     zox_tst_add("dig_light", zox_tst_dig_light_ready, zox_tst_dig_light_check, 120);
     zox_tst_set_setup("dig_light", zox_tst_dig_light_setup, 1);
     zox_tst_add("glow_relight", zox_tst_glow_relight_ready, zox_tst_glow_relight_check, 120);
+    zox_tst_set_setup("glow_relight", zox_tst_level_setup, 0);
     zox_tst_add("glow_views", zox_tst_glow_views_ready, zox_tst_glow_views_check, 60);
-    zox_tst_set_setup("glow_views", NULL, 1);
+    zox_tst_set_setup("glow_views", zox_tst_gviews_setup, 1);
     zox_tst_add("lamp_views", zox_tst_lamp_views_ready, zox_tst_lamp_views_check, 60);
-    zox_tst_set_setup("lamp_views", NULL, 1);
+    zox_tst_set_setup("lamp_views", zox_tst_gviews_setup, 1);
     zox_tst_add("sealed_dark", zox_tst_sealed_dark_ready, zox_tst_sealed_dark_check, 60);
     zox_tst_set_setup("sealed_dark", NULL, 1);
     zox_tst_add("sealed_dark_top", zox_tst_sealed_dark_top_ready, zox_tst_sealed_dark_check, 60);
@@ -72,7 +73,7 @@ void zox_tsts_terrain(ecs* world) {
     zox_tst_add("lod_floor_lights", zox_tst_lod_floor_lights_ready, zox_tst_lod_floor_lights_check, 60);
     zox_tst_set_setup("lod_floor_lights", zox_tst_lod_floor_lights_setup, 1);
     zox_tst_add("lod_swap_borders", zox_tst_lod_swap_borders_ready, zox_tst_lod_swap_borders_check, 90);
-    zox_tst_set_setup("lod_swap_borders", NULL, 1);
+    zox_tst_set_setup("lod_swap_borders", zox_tst_lod_swap_borders_setup, 1);
     zox_tst_add("lod_refine_borders", zox_tst_lod_swap_borders_ready, zox_tst_lod_swap_borders_check, 90);
     zox_tst_set_setup("lod_refine_borders", zox_tst_lod_refine_borders_setup, 1);
     zox_tst_add("lod_refine_overlap", zox_tst_lod_swap_borders_ready, zox_tst_lod_swap_borders_check, 90);
@@ -91,4 +92,5 @@ void zox_tsts_terrain(ecs* world) {
     zox_tst_set_game("terrain_playtest");
     zox_tsts_lod_flyby(world);
     zox_tst_add("perf_idle", zox_tst_perf_idle_ready, zox_tst_perf_idle_check, 600);
+    zox_tst_set_setup("perf_idle", zox_tst_level_setup, 0);
 }

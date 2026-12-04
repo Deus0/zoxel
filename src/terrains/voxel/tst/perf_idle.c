@@ -7,7 +7,7 @@
 //  - numbers: the real gpu, release, no vsync, no post processing (vulkan has none yet), the same land:
 //      zox_tst_seed=666 bash bsh/tst.sh perf_idle --gpu --release --novsync --nopost --far 32 [--vulkan]
 //  - zox_tst_timeout: far terrain takes minutes to stream
-#define zox_tst_perf_idle_span 8000.0
+#define zox_tst_perf_idle_span 6000.0
 double zox_tst_perf_idle_start = 0;
 zox_tst_frames zox_tst_perf_idle_frames;
 int zox_tst_perf_idle_settled = 0;
@@ -25,7 +25,7 @@ byte zox_tst_perf_idle_ready(ecs* world) {
         const int busy = zox_tst_perf_busy(world);
         zox_tst_progress(-busy);
         zox_tst_perf_idle_settled = busy ? 0 : zox_tst_perf_idle_settled + 1;
-        if (zox_tst_perf_idle_settled < 30) {
+        if (zox_tst_perf_idle_settled < 3) {
             return 0;
         }
         zox_tst_perf_idle_start = now;

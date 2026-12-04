@@ -20,10 +20,20 @@ Debug builds on this machine's llvmpipe renderer. `stream_npcs` now uses a realm
 | game_log | 25.2s, failed | 0.7s, 6 checks |
 | dig_light | 24.7s, failed | 5.7s, 3 checks |
 | terrain_gpu_mesh | 52.8s | 1.8s, 4 checks |
+| perf_terrain | 72.6s | 15.9s, two stream steps |
+| perf_idle | 48.6s | 24.8s, 100 frames |
 | terrain_meshing_view / underside | 26.6s / 26.3s | 0.8s / 1.2s, 3 checks each |
 | terrain_meshing_depth5 | 158.6s | 0.4-5.0s, 3 checks, 3/3 repeats |
 | landfill_refine | 89.8s | 0.43s, 4 checks |
 | gpu_restore_game | 84.1s | 19.5s, 22 checks, 596 meshes restored |
+| menu_flow | 43.7s | 33.7s, 38 checks |
+| ui3_overlap | 35.5s | 18.4s, 4 checks |
+| glow_relight | 32.9s | 19.1s, 6 checks |
+| glow_views | 30.4s | 20.1s, 6 checks |
+| lod_swap_borders | 27.0s | 21.8s, 30 checks, no seams or holes |
+| perf_fly | 39.5s | 21.6s, 6 crossings |
+| lod_refine_borders | 32.1s | 24.9s, 30 checks, no seams or holes |
+| stream_unload | 30.4s | 7.9s, 4 checks |
 | ui_leaks | 34.1s | 21.6s, 29 checks |
 
 The terrain mesh fixtures pass on CPU and GPU meshing with the same nonblank-view assertions. `landfill_refine` uses the real landfill system on one coarse-then-fine chunk; injecting a stale voxel above its fine column height fails the check as intended. `split_screen` passes 58 checks using character and terrain state rather than its old 900-frame gameplay wait.

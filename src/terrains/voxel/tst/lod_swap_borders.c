@@ -146,13 +146,19 @@ static byte zox_tst_lsb_coarse(int3 position) {
     return terrain_depth - 2;
 }
 
+void zox_tst_lod_swap_borders_setup() {
+    terrain_depth = 3;
+}
+
 void zox_tst_lod_refine_borders_setup() {
+    terrain_depth = 3;
     zox_tst_lsb_refine = 1;
     zox_tst_chunks_depth = zox_tst_lsb_coarse;
 }
 
 void zox_tst_lod_light_flash_setup() {
     zox_tst_lod_refine_borders_setup();
+    terrain_depth = 4;
     zox_tst_lsb_stream = 1;
     zox_chunks3_gpu_meshing = 1;
     zox_tst_lsb_baked_start = zox_chunk_gpu_meshes_baked_dark;

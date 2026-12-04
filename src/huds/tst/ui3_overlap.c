@@ -5,14 +5,18 @@
 //  - twice: the green spawned first, then the red first (the order they draw in)
 //  - checks: each time the green shows, no red does
 //  - run: bash bsh/tst.sh ui3_overlap
+static inline int zox_tst_terrain_busy(ecs* world, entity terrain);
 int zox_tst_uo_stage = 0;
 int zox_tst_uo_frames = 0;
+int zox_tst_uo_settled = 0;
+byte zox_tst_uo_shot = 0;
 entity zox_tst_uo_canvases[2];
 float3 zox_tst_uo_at;
 int zox_tst_uo_green[2] = { -1, -1 }, zox_tst_uo_red[2] = { -1, -1 };
 
 void zox_tst_ui3_overlap_setup() {
     zox_tst_ui3_occlusion_setup();
+    zox_tst_level_setup();
 }
 
 byte zox_tst_ui3_overlap_ready(ecs* world) {
@@ -44,7 +48,8 @@ byte zox_tst_ui3_overlap_ready(ecs* world) {
     const int round = (zox_tst_uo_stage - 1) / 2;
     zox_tst_waiting = "the two 3D uis";
     if (zox_tst_uo_stage % 2 == 1) {
-        if (zox_tst_uo_frames < 30) {
+        zox_tst_uo_settled = zox_tst_terrain_busy(world, terrain) ? 0 : zox_tst_uo_settled + 1;
+        if (zox_tst_uo_settled < 3) {
             return 0;
         }
         const float3 close = zox_tst_u3_along(world, camera, 8 * scale), distant = zox_tst_u3_along(world, camera, 16 * scale);
@@ -56,14 +61,29 @@ byte zox_tst_ui3_overlap_ready(ecs* world) {
         zox_tst_uo_frames = 0;
         return 0;
     }
-    if (zox_tst_uo_frames == 30) {
+    if (!zox_tst_uo_shot) {
+        byte ready = 1;
+        for (byte i = 0; i < 2; i++) {
+            ready &= zox_valid(zox_tst_uo_canvases[i]) && !zox_has(zox_tst_uo_canvases[i], Initialize) &&
+                !zox_has(zox_tst_uo_canvases[i], PreInitialize);
+        }
+        if (!ready) {
+            return 0;
+        }
         snprintf(zox_screenshot_request, sizeof(zox_screenshot_request), "%s", zox_tst_path("ui3_overlap.ppm"));
-    }
-    if (zox_tst_uo_frames < 40) {
+        zox_tst_uo_shot = 1;
         return 0;
     }
+    if (zox_screenshot_request[0]) {
+        return 0;
+    }
+    zox_tst_uo_shot = 0;
     zox_tst_uo_green[round] = zox_tst_u3_pixels(zox_tst_path("ui3_overlap.ppm"), 1);
     zox_tst_uo_red[round] = zox_tst_u3_pixels(zox_tst_path("ui3_overlap.ppm"), 0);
+    if (zox_tst_uo_green[round] <= 200 && zox_tst_uo_frames < 16) {
+        zox_tst_uo_frames++;
+        return 0;
+    }
     zox_delete(zox_tst_uo_canvases[0]);
     zox_delete(zox_tst_uo_canvases[1]);
     zox_tst_uo_stage++;

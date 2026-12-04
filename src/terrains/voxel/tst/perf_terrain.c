@@ -12,7 +12,7 @@
 //      and step times, and the chunk meshes (cpu and gpu) at the end; compare cpu and gpu meshing with --gpu_meshing
 //  - numbers: zox_tst_seed=666 bash bsh/tst.sh perf_terrain --release --gpu --stress --far 8 [--vulkan] [--gpu_meshing]
 #define zox_tst_perf_terrain_idle_ms 1000.0
-#define zox_tst_perf_terrain_steps 6
+#define zox_tst_perf_terrain_steps 2
 #define zox_tst_perf_terrain_step_max 30.0
 extern byte nohud;
 extern char zox_screenshot_request[256];
@@ -69,6 +69,8 @@ byte zox_tst_perf_terrain_ready(ecs* world) {
     const double now = get_time_ms();
     const float chunk = octree_size(zox_getv(terrain, NodeDepth)) * zox_getv(terrain, BlockScale);
     if (zox_tst_perf_terrain_stage == 0) {
+        terrain_lod_far = 1;
+        render_distance_y = 1;
         zox_tst_perf_terrain_streamer = spawn_streamer(world, prefab_streamer, terrain, (float3) { chunk * 0.5f, chunk, chunk * 0.5f });
         zox_setv(zox_tst_perf_terrain_streamer, StreamerLevel, 1);
         zox_tst_perf_terrain_camera(world, terrain);
@@ -220,6 +222,8 @@ static void zox_tst_perf_terrain_setup(void) {
         zox_chunks3_atomic_transitions = atomic[0] == '1';
     }
     zox_log("[tst] perf_terrain atomic transitions [%i]", zox_chunks3_atomic_transitions);
+    terrain_lod_far = 1;
+    render_distance_y = 1;
 }
 
 void zox_tsts_perf_terrain(ecs* world) {

@@ -12,7 +12,6 @@
 //  - after every cycle, the canvas's entity count, live gpu buffers and textures match the baseline
 //  - run: bash bsh/tst.sh ui_leaks
 #define zox_tst_menus_settle_frames 5
-double zox_tst_menus_resumed_time = 0;
 #define zox_tst_leaks_warmup 3
 #define zox_tst_leaks_cycles 12
 int zox_tst_menus_stage = 0;
@@ -220,14 +219,7 @@ byte zox_tst_menu_flow_ready(ecs* world) {
             }
             break;
         case 8:
-            zox_tst_waiting = "the game to settle after resuming";
-            // past the fade back (pause_fade_time)
-            if (zox_tst_menus_frames == zox_tst_menus_settle_frames) {
-                zox_tst_menus_resumed_time = zox_current_time;
-            }
-            if (zox_current_time - zox_tst_menus_resumed_time < pause_fade_time + 0.5) {
-                return 0;
-            }
+            zox_tst_waiting = "the game and its canvas fade to settle after resuming";
             zox_tst_check(menus == 0, "resumed: [%i] menus open, expected none", menus);
             zox_tst_check(!zox_tst_menu(world, canvas, zox_id(Taskbar)), "resumed: taskbar wasn't closed");
             zox_tst_check(lock == 1, "resumed: mouse lock is [%i], expected locked", lock);
@@ -235,6 +227,9 @@ byte zox_tst_menu_flow_ready(ecs* world) {
                 // its own canvas faded back (it stayed dark)
                 const entity overlay = zox_get_child_by_id(world, player_own_canvas(world, player), zox_id(CanvasOverlay));
                 const float alpha = zox_valid(overlay) ? zox_getv(overlay, Alpha) : -1;
+                if (alpha > 0) {
+                    return 0;
+                }
                 zox_tst_check(alpha == 0, "resumed: its canvas's overlay is still [%.2f] dark", alpha);
             }
             zox_log("[tst] pausing again");

@@ -16,6 +16,12 @@ int zox_tst_unload_chunks_last = 0;
 int zox_tst_unload_most = 0;        // the most chunks one frame deleted
 int zox_tst_unload_stack = 0;
 
+void zox_tst_stream_unload_setup() {
+    zox_tst_world_setup();
+    terrain_lod_far = 1;
+    render_distance_y = 1;
+}
+
 static inline entity zox_tst_unload_tunk_at(ecs* world, entity terrain, int2 position) {
     return int2_hashmap_get(zox_get(terrain, TunkLinks)->value, position);
 }
@@ -53,7 +59,7 @@ byte zox_tst_stream_unload_ready(ecs* world) {
     }
     if (zox_tst_unload_stage == 1) {
         zox_tst_waiting = "the land to load";
-        if (zox_tst_unload_frames < 10 || !zox_tst_unload_settle(world, terrain)) {
+        if (!zox_tst_unload_settle(world, terrain)) {
             return 0;
         }
         // paused, and a step along x: columns behind it are left
@@ -88,7 +94,7 @@ byte zox_tst_stream_unload_ready(ecs* world) {
     }
     if (zox_tst_unload_stage == 3) {
         zox_tst_waiting = "the streamer back, the column kept";
-        if (zox_tst_unload_frames < 10 || !zox_tst_unload_settle(world, terrain)) {
+        if (!zox_tst_unload_settle(world, terrain)) {
             return 0;
         }
         const entity tunk = zox_tst_unload_tunk_at(world, terrain, zox_tst_unload_tunk_position);
@@ -111,7 +117,7 @@ byte zox_tst_stream_unload_ready(ecs* world) {
     zox_tst_unload_most = gone > zox_tst_unload_most ? gone : zox_tst_unload_most;
     zox_tst_unload_chunks_last = chunks;
     const int unloading = zox_count_types(TunkUnloading);
-    if (zox_tst_unload_frames < 10 || unloading) {
+    if (unloading) {
         return zox_tst_unload_frames > 1200;
     }
     return 1;
@@ -130,5 +136,5 @@ void zox_tst_stream_unload_check(ecs* world) {
 void zox_tsts_stream_unload(ecs* world) {
     (void) world;
     zox_tst_add("stream_unload", zox_tst_stream_unload_ready, zox_tst_stream_unload_check, 120);
-    zox_tst_set_setup("stream_unload", NULL, 1);
+    zox_tst_set_setup("stream_unload", zox_tst_stream_unload_setup, 1);
 }
