@@ -38,9 +38,19 @@ def discover_modules():
     return modules
 
 
+def first_error(module, stderr):
+    """One line per stuck module: where its first error is and what it says."""
+    match = re.search(r"^([^\s:]+):(\d+):\d+: (?:fatal )?error: (.*)$", stderr, re.MULTILINE)
+    if not match:
+        return f"  {module}: " + (stderr.strip().splitlines() or ["no output"])[-1]
+    return f"  {module}: {match[1]}:{match[2]}: {match[3]}"
+
+
 def compile_order(modules):
     """Probe each remaining module against a precompiled dependency prefix."""
-    flags = ["gcc", "-std=gnu99", "-w", "-Werror=implicit-function-declaration",
+    # no -w: it turns -Werror=implicit-function-declaration back into a silenced warning, and a module calling a
+    # later module's function then passes as an implicit int declaration, clashing with the real one later on
+    flags = ["gcc", "-std=gnu99", "-Werror=implicit-function-declaration", "-Werror=implicit-int",
              "-fmax-errors=1", "-Isrc", "-Iinc/flecs", "-Iext/sdl3/include",
              "-Dzox_linux", "-Dzox_debug", "-Dzox_tests", "-Dzox_logs",
              "-Dzox_opengl", "-Dzox_sdl", "-Dzox_sdl3", "-Dflecssource"]
@@ -55,11 +65,15 @@ def compile_order(modules):
             return module, result
         while pending:
             header.write_text("\n".join(prefix) + "\n")
-            subprocess.run([*flags, "-x", "c-header", str(header), "-o", str(header) + ".gch"], check=True)
+            built = subprocess.run([*flags, "-x", "c-header", str(header), "-o", str(header) + ".gch"],
+                                   capture_output=True, text=True)
+            if built.returncode:
+                raise ValueError("the placed modules don't compile together:\n" + built.stderr)
             results = list(pool.map(probe, sorted(pending)))
             ready = [module for module, result in results if result.returncode == 0]
             if not ready:
-                raise ValueError("\n".join(result.stderr for _, result in results))
+                raise ValueError("no remaining module compiles after: " + (order[-1] if order else "_") + "\n"
+                                 + "\n".join(first_error(module, result.stderr) for module, result in results))
             if order:
                 order.append("")
             order.extend(ready)

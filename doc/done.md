@@ -4,6 +4,16 @@ Finished work, newest first: what was done, the cause and the fix. Finished plan
 **Contents:** [12-04](#2026-12-04) · [12-01](#2026-12-01) · [11-30](#2026-11-30) · [11-29](#2026-11-29) · [11-28](#2026-11-28) · [11-27](#2026-11-27) · [11-26](#2026-11-26) · [11-25](#2026-11-25) · [11-24](#2026-11-24) · [11-23](#2026-11-23) · [11-22](#2026-11-22) · [11-21](#2026-11-21) · [11-20](#2026-11-20) · [11-19](#2026-11-19) · [11-18](#2026-11-18) · [11-17](#2026-11-17) · [11-16](#2026-11-16) · [11-15](#2026-11-15) · [Older](#moved-from-todo-2026-11-14)
 
 ## 2026-12-04
+- Octrees out of core into their own module, src/octrees (dat, fun, com, tst), so core shrinks and octrees build
+  and test on their own (doc/plans/modularity.md, Reducing core). Nothing in core used them. Their component macros
+  use new flecs hook wrappers (zox_ctor, zox_copy, zox_move, zox_dtor in src/_/flecs/mcr/hooks.c) instead of raw
+  ECS_*, and their tests register from import_octrees, not core's harness. New tst octree_components: an octree
+  component's hooks through ctor, copy in, a clone's deep copy, table moves and delete, the heap checked (dropping
+  the copy hook's free leaks 3.1mb over 8 rounds and fails it)
+- module_deps.sh --write and --check work again (they failed on master): its probe's `-w` silenced
+  `-Werror=implicit-function-declaration`, so editor (calling huds' zox_tst_menu undeclared) was placed before
+  huds, which then failed with conflicting types and stalled 19 modules. `-w` removed, warnings captured, and a
+  stall names each stuck module with its first error
 - Marked done in todo and refactors (-x), checked in the code and moved here in the docs tidy:
 	- Level 1 slimes made weaker (stats scale by level, speed and intelligence too)
 	- Character models lit like block voxes (tst character_light)

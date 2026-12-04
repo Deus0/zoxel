@@ -11,6 +11,57 @@ header it reads changed, then linked. The game plays and the tests pass the same
 This is a core design change: each phase below is agreed before it starts, and the codebase is never left half done
 on master (every step builds and passes its tests).
 
+## Status (2026-12-04)
+
+- `bsh/tools/module_deps.sh` (bsh/tools/module_deps.py) writes src/modules.c: it compiles each module against the
+  ones already placed, a pass at a time, so the include order is one that compiles; `--check` finds drift,
+  `--module <m>` reports a module's dependencies and cycles.
+- Core and transforms compile as their own objects for their component ids (`-Dzox_split_ids`,
+  `-Dzox_split_transforms`): bsh/build_headers.sh generates `src/_/_.h` and `src/transforms/_.h` each build, and
+  bsh/objects.sh caches the objects per build configuration. Everything else is still `main.c`.
+- Octrees moved out of core into their own module, `src/octrees`, with their tests (2026-12-04). Nothing in core
+  used them; the voxel modules (chunks, lights, models, terrains) do. Their component macros use the new
+  `zox_ctor` / `zox_copy` / `zox_move` / `zox_dtor` wrappers (src/_/flecs/mcr/hooks.c), and the new test
+  `octree_components` covers those hooks: ctor, copy in, a deep copy on clone, table moves, and delete, with the heap
+  checked.
+
+## Reducing core (next)
+
+Core (`src/_`, ~19k lines) keeps what everything shares: the flecs wrappers (flecs/, ~6k lines), the component type
+macros (types/), module and system registration, timing, events, settings, args and the test harness. Everything
+else moves out so it compiles and is tested on its own. There are two directions out:
+
+- **Below core**, plain c libraries with no flecs: core itself needs them, so they can't be flecs modules on top of
+  it. Each becomes its own object with its own header, compiled before core, its tests pure (no world).
+  - collections (~1k lines): the flecs wrappers are built on them (`arrayd`, `zoxc_array`, `entity_dynamic_array`
+    in flecs/comm, `zox_hashmap` in strings, `zoxel_dynamic_array` in events, terminals and types). So collections
+    can't move *above* core, and octrees didn't go into collections: it would have pulled them under core again
+  - maths (~4k lines): its types (`byte3`, `float3`, `float4x4`.., maths/dat) are in the component type macros
+    (types/), settings and flecs/mcr, so the types stay below core. The functions (bounds, planes, quaternions,
+    matrices) are mostly used by modules: they could be a library below core, or a module above it, once the type
+    structs are apart from them
+  - logs, memory, strings, platforms: small; with collections and maths they make the base layer
+- **Above core**, flecs modules like octrees: whatever only higher modules use. Candidates to check with
+  `bash bsh/tools/module_deps.sh --module _`: pathing (~1.6k lines, resource paths per platform, but core's
+  `initialize_pathing` calls it at boot), io, windows, terminals.
+
+Steps, one commit each, tests run before each:
+
+1. ~~Fix module_deps.sh~~ (2026-12-04): its probe passed `-w` with `-Werror=implicit-function-declaration`, and
+   `-w` silences that error too, so editor (calling huds' `zox_tst_menu` undeclared) was placed before huds and huds
+   then failed with conflicting types, stalling 19 modules after it. `-w` is gone (the probe's warnings are captured,
+   not shown), and a stall now names each stuck module with its first error.
+2. A pure test runner for the base layer: one small binary, built from the library objects alone (no flecs, no
+   window), running their tests (collections, maths, octrees' pure tests), so a library change is tested in seconds.
+   Today their tests go through the game's tst harness (`zox_tst_add`), which needs the app and a window.
+3. Collections as their own object below core: `src/_/collections/_.h` generated or written, build.sh compiles it
+   first, core includes the header. Its tests on the pure runner.
+4. Maths: the types (maths/dat) to the base header; the functions to their own object. Its tests on the pure
+   runner.
+5. Then logs, memory, strings and platforms the same way, if they're still mixed in core.
+6. Each candidate above core: check its users (`--module`), move it as octrees moved, its tests with it.
+7. What's left in `src/_` is core: the flecs wrappers and what every module shares. Record its size here.
+
 ## Numbers (2026-11-25)
 
 | | |
@@ -133,7 +184,7 @@ Check every macro in src/_ that writes a variable or a non static function at fi
 
 1. Create `src/_/_.h`. Move into it, in this order: `src/defines.c`, `src/includes.c` (as includes), then from each
    of src/_'s folders the macros, typedefs, structs and `static inline` functions (logs, collections, maths,
-   flecs/mcr, flecs/comm, types, octrees..). Leave function bodies that aren't `static inline` in their `.c`, and
+   flecs/mcr, flecs/comm, types..). Leave function bodies that aren't `static inline` in their `.c`, and
    put a prototype in `_.h`.
 2. Globals in src/_ (e.g. `zox_disable_process_skips`, `zox_systems`, `zox_delta_time`): each used outside src/_
    gets `extern` in `_.h`; each used only in src/_ becomes `static`. Find users with
