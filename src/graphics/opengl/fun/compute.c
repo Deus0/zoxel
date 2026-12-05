@@ -227,6 +227,10 @@ static inline void zox_gpu_compute_uniform_uint_array(guint program, const char*
     glUniform1uiv(glGetUniformLocation(program, name), count, values);
 }
 
+static inline void zox_gpu_compute_uniform_float2_array(guint program, const char* name, const float2* values, int count) {
+    glUniform2fv(glGetUniformLocation(program, name), count, (const float*) values);
+}
+
 // runs the bound program over groups, then makes its writes visible to reads, draws and copies after it
 static inline void zox_gpu_compute_dispatch(uint groups_x, uint groups_y, uint groups_z) {
 #ifndef zox_disable_compute

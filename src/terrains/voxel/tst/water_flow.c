@@ -36,7 +36,8 @@ static inline byte zox_tst_flow_meshed(ecs* world) {
     const uint count = get_chunk_meshes(world, chunk, meshes);
     byte water_shown = 0;
     for (uint i = 0; i < count; i++) {
-        if (zox_has(meshes[i], BuildMesh) || zox_has(meshes[i], MeshDirty)) {
+        if (zox_has(meshes[i], BuildMesh) || zox_has(meshes[i], MeshDirty) ||
+            (zox_has(meshes[i], GpuMesh) && (zox_getv(meshes[i], MeshFence) || !zox_has(meshes[i], MeshBuilt)))) {
             return 0;
         }
         water_shown |= zox_has(meshes[i], TransparentMesh) && !zox_has(meshes[i], Disabled);
@@ -111,17 +112,10 @@ byte zox_tst_water_flow_ready(ecs* world) {
         entity meshes[zox_chunk_meshes_max];
         const uint count = get_chunk_meshes(world, zox_tst_flow_chunk, meshes);
         for (uint i = 0; i < count; i++) {
-            if (!zox_has(meshes[i], TransparentMesh) || zox_has(meshes[i], Disabled) || !zox_has(meshes[i], MeshVertices)) {
+            if (!zox_has(meshes[i], TransparentMesh) || zox_has(meshes[i], Disabled)) {
                 continue;
             }
-            const MeshVertices* vertices = zox_get(meshes[i], MeshVertices);
-            for (int j = 0; j < vertices->length; j++) {
-                const float eighths = (vertices->value[j].y / scale - 4) * zox_water_level_source;
-                const int level = (int) roundf(eighths);
-                if (level >= 1 && level < zox_water_level_source && fabsf(eighths - level) < 0.01f) {
-                    zox_tst_flow_heights |= 1 << level;
-                }
-            }
+            zox_tst_flow_heights |= zox_tst_water_height_levels(world, terrain, meshes[i], scale);
         }
         zox_tst_flow_fall = zox_tst_flow_level(world, &levels, (byte3) { 7, 5, 7 }) == zox_water_level_source - 1 &&
             zox_tst_flow_level(world, &levels, (byte3) { 7, 6, 7 }) == zox_water_level_source;

@@ -54,6 +54,19 @@ static inline uint get_chunk_meshes(ecs* world, entity chunk, entity* meshes) {
     return count;
 }
 
+// each block's liquid height in eighths, by block index - 1; 0 is a full block
+static inline void get_block_heights(ecs* world, entity manager, byte* heights) {
+    memset(heights, 0, 255);
+    const BlockLinks* blocks = zox_valid(manager) && zox_has(manager, BlockLinks) ? zox_get(manager, BlockLinks) : NULL;
+    for (int i = 0; blocks && i < blocks->length && i < 255; i++) {
+        const entity block = blocks->value[i];
+        if (zox_valid(block) && zox_has(block, BlockWaterLevel)) {
+            const byte level = zox_getv(block, BlockWaterLevel);
+            heights[i] = level < zox_water_level_source ? level : 0;
+        }
+    }
+}
+
 // a chunk mesh's chunk: its material's parent
 static inline entity get_chunk_mesh_chunk(ecs* world, entity mesh) {
     const entity material = zox_get_parent(world, mesh);

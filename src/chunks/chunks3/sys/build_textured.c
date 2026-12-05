@@ -177,12 +177,9 @@ void chunk_textured_build_system(iter* it) {
 #endif
             cached_blocks_parent = blocks_parent;
             memset(solidity, 1, blocks->length);
-            memset(heights, 0, 255);
+            get_block_heights(world, blocks_parent, heights);
             for (int j = 0; j < blocks->length && j < 255; j++) {
                 entity block = blocks->value[j];
-                if (zox_valid(block) && zox_has(block, BlockWaterLevel) && zox_getv(block, BlockWaterLevel) < zox_water_level_source) {
-                    heights[j] = zox_getv(block, BlockWaterLevel);
-                }
                 if (!zox_valid(block) ||
                     !zox_has(block, BlockModel))
                 {

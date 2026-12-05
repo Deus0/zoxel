@@ -9,9 +9,10 @@ How water works now: the block, how it's drawn, the sea and lakes, swimming, the
 - A liquid is a chunk material of its own (chunk materials, src/chunks/chunks3/fun/materials.c): its faces draw only
   against air and other see through materials that aren't water, so there are no faces between water blocks or
   against solids, and a solid keeps its face against water (the sea floor shows through).
-- Its chunk meshes are tagged `TransparentMesh` and drawn by `chunk3_transparent_render_system`, after the solid
-  ones and the sky, blended, both faces (src/rendering/rendering3/sys/render_chunks.c), far to near from the camera
-  (`render_chunk_order`, within a table) so water seen through water blends over it.
+- Its chunk meshes are tagged `TransparentMesh` and drawn after the solid ones and sky, blended, both faces, far to
+  near from the camera (`render_chunk_order`, within a table) so water seen through water blends over it. CPU meshes use
+  `chunk3_transparent_render_system`; with GPU meshing, the compute mesher supplies their heights and full-texture UVs,
+  and `chunk_gpu_transparent_render_system` draws them in the same order. Water and oil both use this path.
 
 ## Its texture
 

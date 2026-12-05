@@ -1,5 +1,5 @@
 // its settings, spawned on the app (InitializeEvent)
-//  - GPU Meshing: chunks' solid meshes on the gpu (zox_chunks3_gpu_meshing, set/_.c): on with vulkan, off with opengl
+//  - GPU Meshing: chunks' solid and liquid meshes on the gpu (zox_chunks3_gpu_meshing, set/_.c): on with vulkan, off with opengl
 //    by default (--gpu_meshing, --cpu_meshing); a chunk mesh takes it when it spawns, so a change shows on chunks
 //    loaded after (a new game, a restart), the ones loaded keep theirs (cpu and gpu meshes draw side by side)
 //  - Greedy Meshing: vox models' faces merged where they draw the same (zox_greedy_mesh, fun/greedy.c), on by default

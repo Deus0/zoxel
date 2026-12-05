@@ -61,7 +61,7 @@ On boards without desktop GL (i.e. the Mali boards), the game falls back to ES b
 | `--tiny` | terrain stream distance 3, height 3 | [terrain](../../src/terrains/voxel/fun/terminal.c) |
 | `--medium` | terrain stream distance 6, height 3 | terrain |
 | `--large` | terrain stream distance 12, height 4 | terrain |
-| `--gpu_meshing` | solid chunk meshes meshed by a compute shader (cpu meshing without compute), [plans/gpu_meshing.md](../plans/gpu_meshing.md); vulkan's default | terrain |
+| `--gpu_meshing` | solid and liquid chunk meshes meshed by a compute shader (cpu meshing without compute), [plans/gpu_meshing.md](../plans/gpu_meshing.md); vulkan's default | terrain |
 | `--cpu_meshing` | chunk meshes built on the cpu; opengl's default | terrain |
 | `--vox_gpu_meshing` | vox models' lod and skeleton meshes meshed, coloured and skinned by a compute shader, [tech/chunks3.md](../tech/chunks3.md); vulkan's default | terrain |
 | `--vox_cpu_meshing` | vox models meshed on the cpu; opengl's default | terrain |

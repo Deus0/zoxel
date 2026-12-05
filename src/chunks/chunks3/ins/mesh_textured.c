@@ -22,7 +22,7 @@ entity spawn_chunk_mesh_textured(
     entity tilemap,
     byte block_material)
 {
-    // solid blocks meshed on the gpu when it's on (water stays on the cpu, drawn blended)
+    // solids and liquids mesh on the gpu when it's on; liquids still draw in their blended pass
     const byte gpu = chunk_material_gpu(block_material);
     entity e2 = zox_ins(world, gpu ? prefab_chunk_mesh_gpu : prefab_chunk_mesh_textured);
     zox_set_unique_name(e2, "chunk_mesh");

@@ -124,6 +124,10 @@ static inline void zox_gpu_compute_uniform_uint_array(guint program, const char*
     vulkan_program_set(program, name, values, 4, count);
 }
 
+static inline void zox_gpu_compute_uniform_float2_array(guint program, const char* name, const float2* values, int count) {
+    vulkan_program_set(program, name, values, 8, count);
+}
+
 // Storage buffers
 
 guint zox_gpu_storage_buffer(size_t size, const void* data) {

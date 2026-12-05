@@ -57,9 +57,9 @@ Tests: [src/chunks/chunks3/tst/gpu_mesh.c](../../src/chunks/chunks3/tst/gpu_mesh
 
 ## In the game (vulkan's default, opengl's with `--gpu_meshing`)
 
-Solid chunk meshes are meshed on the gpu ([src/lights/lights3/sys/gpu_mesh.c](../../src/lights/lights3/sys/gpu_mesh.c)),
-water stays on the cpu. A setting, `zox_chunks3_gpu_meshing`: on with vulkan, off with opengl (slower to draw there yet,
-doc/todo.md); `--gpu_meshing` and `--cpu_meshing` choose, for the game or any test.
+Solid and liquid chunk meshes are meshed on the gpu ([src/lights/lights3/sys/gpu_mesh.c](../../src/lights/lights3/sys/gpu_mesh.c)).
+A setting, `zox_chunks3_gpu_meshing`: on with vulkan, off with opengl (slower to draw there yet, doc/todo.md);
+`--gpu_meshing` and `--cpu_meshing` choose, for the game or any test.
 
 - A gpu chunk mesh is a `chunk_mesh_gpu` (a variant of the textured one) tagged `GpuMesh`, its own buffers in
   `MeshGPULink` (indices, vertices), `ColorsGPULink` (face lights), `MeshCommandGPULink`, with `MeshFaceRoom` and
@@ -78,16 +78,20 @@ doc/todo.md); `--gpu_meshing` and `--cpu_meshing` choose, for the game or any te
 - Room starts at a face every two voxel columns: in `terrain_gpu_mesh` ~30% of meshes grow once, ~30% of the room is
   used. It never shrinks yet.
 - Textured: the compute shader writes each vertex's tilemap uv (the tilemap's `TilemapUVs` uploaded once into its
-  `UvsGPULink`, the mesh's uvs in its own `UvsGPULink`), the cpu's uv for the same block, direction and corner.
-- `chunk_gpu_render_system` draws them (order 1: after cpu terrain, before water) straight from their buffers with an
-  indirect draw: tilemap texel × light (the face's 4 corner lights blended across it), fog. It only reads: its
-  terrain's draw program (`MaterialGPULink`) is made with the compute one by `chunk_gpu_mesh_system`, each mesh's
-  vertex array (`VaoGPULink`) by `chunk_gpu_mesh_count_system` when it's first built; so it's a
-  `zox_render3_system_parallel`, recorded in parts on vulkan's worker threads (gl runs it whole), as the cpu terrain.
+  `TilemapUVsGPULink`, the mesh's uvs in its own `UvsGPULink`), the cpu's uv for the same block, direction and corner.
+  Liquids instead use the cpu's full-face `voxel_face_uvs`, supplied as compute uniforms, and their flowing heights.
+- `chunk_gpu_render_system` draws opaque meshes straight from their buffers with an indirect draw: texel × light (the
+  face's 4 corner lights blended across it), fog. It only reads: its terrain's draw program (`MaterialGPULink`) is made
+  with the compute one by `chunk_gpu_mesh_system`, each mesh's vertex array (`VaoGPULink`) by
+  `chunk_gpu_mesh_count_system` when it's first built; so it's a `zox_render3_system_parallel`, recorded in parts on
+  vulkan's worker threads (gl runs it whole), as the cpu terrain. `chunk_gpu_transparent_render_system` draws liquid
+  meshes on the main thread after the solid things and sky, sorted far to near, blended and without culling, binding
+  each liquid's own texture. The pre-count includes lowered liquid steps, and wholly hidden voxels emit no steps on
+  either mesher.
 - `bash bsh/compare_meshing.sh` (`--soft`, `--vulkan`): `terrain_meshing_view` (4 fixed views of a world's terrain,
   no hud) with cpu meshing and with `--gpu_meshing`, a diff and a diff image (2026-11-20: 0.058 gl, 0.071 vulkan on
   the 780M, under 0.08; the same blocks, textures and light).
-- Not yet: gpu restore (a lost context), shrinking, water, vox models.
+- Not yet: shrinking.
 
 ## Tests
 
@@ -98,6 +102,9 @@ doc/todo.md); `--gpu_meshing` and `--cpu_meshing` choose, for the game or any te
 - `gpu_mesh_materials`: stone hills, a pond of water and block voxes in one chunk, the stone mesh and the water mesh
   each against a reference with cpu sides' rule (stone shows against water, water hides only water, voxes neither).
 - `gpu_mesh_uvs`: every gpu vertex's uv is the tilemap's the cpu takes for that block, direction and corner.
+- `water_block`, `water_flow`, `oil_flow` and `water_border`: run on both backends with GPU meshing; read the actual
+  GPU vertices and UVs. They check full-texture liquid UVs, flow levels 1–6, the solid/liquid face rules and borders.
+  The flow fixture rejects the old wholly-hidden-voxel step emission (its extra level 7 made `0xfe` instead of `0x7e`).
 - `terrain_meshing_view` (terrain/tst): the screenshot `bsh/compare_meshing.sh` compares.
 - `terrain_gpu_mesh` (terrain/tst): a world streamed with gpu meshing on; once every gpu mesh is built, each one's
   faces against a reference from its chunk's grid (its chunk, depth, material and neighbours), none built on the cpu,

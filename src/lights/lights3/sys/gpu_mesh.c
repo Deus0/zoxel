@@ -11,8 +11,9 @@
 //  - its borders share the CPU mesher's reduced-node and partial-face side tiles (smooth_grid_borders, fun/border.c)
 //  - its terrain holds the compute program and the grid upload buffers (ComputeGPULink, GridGPULink), made on its first
 //      mesh, on the main thread with the other gpu uploads; no compute (ES 3.0): its meshes go back to the cpu
-//  - chunk_gpu_render_system draws them (texture, light, fog), its terrain's draw program in MaterialGPULink
-//  - tst terrain_gpu_mesh
+//  - chunk_gpu_render_system draws opaque meshes in parallel; chunk_gpu_transparent_render_system draws liquids after
+//    them, far to near and blended, from the same compute output (texture, light and fog)
+//  - tst terrain_gpu_mesh, water_block, water_flow, water_border
 
 uint zox_chunk_gpu_meshes_grown = 0;   // meshes that didn't fit their room, meshed again (tests)
 // shown meshes, already lit, whose lights were baked while the lights round them settled (cleared for a finer lod,
@@ -357,6 +358,7 @@ void chunk_gpu_mesh_system(iter* it) {
     entity manager_cached = 0;
     entity solidity_manager = 0;
     byte materials[256];
+    byte heights[255];
     byte solidity[zox_light_solidity_length];
     memset(solidity, 1, zox_light_solidity_length);
     for (int i = 0; i < it->count; i++) {
@@ -419,13 +421,19 @@ void chunk_gpu_mesh_system(iter* it) {
         }
         GpuMesher mesher = chunk_gpu_mesher(program, grid_buffers, mesh->value, lights->value, uvs->value, command->value, room->value, fence->value);
         gpu_mesher_set_uvs(&mesher, tilemap_uvs);
+        const byte block_material = zox_getv(material, BlockMaterial);
+        if (block_material_liquid(block_material)) {
+            gpu_mesher_set_whole_texture(&mesher);
+        }
         const entity manager = zox_get_link(world, chunk, BlockManagerLink);
         if (manager != manager_cached) {
             manager_cached = manager;
             get_block_materials(world, manager, materials);
+            get_block_heights(world, manager, heights);
         }
+        gpu_mesher_set_heights(&mesher, heights);
         update_light_solidity(world, manager, &solidity_manager, solidity);
-        gpu_mesher_set_material(&mesher, materials, zox_getv(material, BlockMaterial));
+        gpu_mesher_set_material(&mesher, materials, block_material);
         mesher.edge_faces = 0;
         // Visible meshes pre-count exactly. Hidden prepared meshes use their existing room; the GPU count grows and
         // redispatches them before publication if their new faces don't fit. Vulkan needs room for at least one voxel.
@@ -515,10 +523,9 @@ void chunk_gpu_mesh_count_system(iter* it) {
     zox_sys_on_end();
 } zoxd_system(chunk_gpu_mesh_count_system);
 
-// NOTE: Draws gpu chunk meshes, textured from their tilemap, straight from their gpu buffers (an indirect draw: the
-//  gpu's own index count), its terrain's draw program (MaterialGPULink); only reads, so vulkan records it in parts on
-//  its worker threads (zox_render3_system_parallel), gl runs it whole
-void chunk_gpu_render_system(iter* it) {
+// Draws gpu chunk meshes straight from their buffers (an indirect draw's own index count). Opaque terrain records in
+// parallel; liquids draw on the main thread, far to near and blended, with their own texture and both faces showing.
+static inline uint chunk_gpu_render_meshes(iter* it, byte transparent) {
     zox_sys_on_begin();
     zox_sys_world();
     camera_filtering_begin();
@@ -529,13 +536,21 @@ void chunk_gpu_render_system(iter* it) {
     zox_sys_in(MeshCommandGPULink);
     zox_sys_in(MeshRenderCount);
     zox_sys_in(VaoGPULink);
+    uint drawn = 0;
+    int order[it->count];
+    if (transparent) {
+        render_chunk_order(TransformMatrix_, it->count, 1, order);
+        zox_gpu_enable_blend();
+        zox_gpu_disable_culling();
+    }
     entity terrain_cached = 0;
     entity tilemap_cached = 0;
     entity manager_cached = 0;
     guint program = 0;
     byte terrain_depth = 0;
     float terrain_scale = 1;
-    for (int i = 0; i < it->count; i++) {
+    for (int n = 0; n < it->count; n++) {
+        const int i = transparent ? order[n] : n;
         zox_sys_e();
         zox_sys_i(RenderDisabled, disabled);
         zox_sys_i(RenderDepth, depth);
@@ -581,7 +596,8 @@ void chunk_gpu_render_system(iter* it) {
             }
             zox_gpu_program_float4_array(program, "glows", glows, 64);
         }
-        const entity tilemap = zox_get_link(world, e, MaterialLink);
+        const entity own = transparent ? zox_get_link(world, e, MeshTextureLink) : 0;
+        const entity tilemap = zox_valid(own) ? own : zox_get_link(world, e, MaterialLink);
         if (tilemap != tilemap_cached) {
             tilemap_cached = tilemap;
             const guint texture = zox_valid(tilemap) && zox_has(tilemap, TextureGPULink) ? zox_getv(tilemap, TextureGPULink) : 0;
@@ -597,10 +613,24 @@ void chunk_gpu_render_system(iter* it) {
         }
 #endif
         __atomic_add_fetch(&zox_drawn_chunks, 1, __ATOMIC_RELAXED);
+        drawn++;
     }
     if (program) {
         zox_gpu_reset_texture();
         zox_disable_material();
     }
+    if (transparent) {
+        zox_gpu_disable_blend();
+        zox_gpu_enable_culling();
+    }
     zox_sys_on_end();
+    return drawn;
+}
+
+void chunk_gpu_render_system(iter* it) {
+    chunk_gpu_render_meshes(it, 0);
 } zoxd_system(chunk_gpu_render_system);
+
+void chunk_gpu_transparent_render_system(iter* it) {
+    chunk_gpu_render_meshes(it, 1);
+} zoxd_system(chunk_gpu_transparent_render_system);

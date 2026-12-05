@@ -11,6 +11,7 @@ static inline void zox_gpu_compute_use(guint program) { (void) program; }
 static inline void zox_gpu_compute_uniform_int(guint program, const char* name, int value) { (void) program; (void) name; (void) value; }
 static inline void zox_gpu_compute_uniform_uint(guint program, const char* name, uint value) { (void) program; (void) name; (void) value; }
 static inline void zox_gpu_compute_uniform_uint_array(guint program, const char* name, const uint* values, int count) { (void) program; (void) name; (void) values; (void) count; }
+static inline void zox_gpu_compute_uniform_float2_array(guint program, const char* name, const float2* values, int count) { (void) program; (void) name; (void) values; (void) count; }
 static inline void zox_gpu_compute_dispatch(uint groups_x, uint groups_y, uint groups_z) { (void) groups_x; (void) groups_y; (void) groups_z; }
 static inline void zox_gpu_finish(void) { }
 static inline ulong zox_gpu_fence(void) { return 0; }

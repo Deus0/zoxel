@@ -2,7 +2,7 @@
 //  - the chunk's voxels at the meshed depth as a grid of bytes with a voxel of border from its 26 neighbours
 //      (smooth lighting's grid, lights3/fun/smooth_grid.c) are uploaded, one invocation per voxel reads it
 //  - a face into a neighbour chunk shows when its voxel there is air, into a missing chunk as edge_faces says
-//  - each solid voxel's face next to air (or the chunk's edge, no neighbours yet) claims a slot by adding 6 to the
+//  - each drawn voxel's face next to air (or the chunk's edge, no neighbours yet) claims a slot by adding 6 to the
 //      index count of an indirect draw command, and writes its 4 vertices and 6 indices, unordered
 //  - every face is counted (faces_wanted, its own buffer: one the draws read stalls a read back), only the first max_faces are written and drawn:
 //      a mesher sized by a guess grows when the count comes back over it (gpu_mesher_counted, gpu_mesher_grow) and
@@ -22,7 +22,8 @@
 //      its sides' tops at its height when its top shows (as chunks3 build_textured.c)
 //  - a chunk material's mesh (gpu_mesher_set_material): only its block material's voxels, faces hidden as cpu sides
 //      hide them (block_material_hides), by two 256 bit masks
-//  - textured (gpu_mesher_set_uvs): each vertex its tilemap uv, the cpu's for that block, direction and corner
+//  - textured (gpu_mesher_set_uvs): each vertex its tilemap uv, the cpu's for that block, direction and corner;
+//    liquids instead take the cpu's whole-texture uv (gpu_mesher_set_whole_texture)
 //  - colored (gpu_mesher_set_colors, vox models): each vertex its palette colour darkened by ambient occlusion as the
 //      cpu's (fun/ao27.c): the face's two edge voxels and its corner voxel past it, see through voxels don't darken
 //  - no merging of faces yet
@@ -59,6 +60,7 @@ typedef struct {
     size_t scratch_bytes;
     float4 place;       // colored: its vertices at xyz + voxel * w (a model's space), not lit (no face lights)
     byte textured;      // uvs given (gpu_mesher_set_uvs)
+    byte whole_texture; // a liquid: each face spans its own texture, not a tilemap tile
     uint max_faces;     // room in the vertex, light and index buffers
     ulong fence;        // after the last mesh, 0 once its count was read (gpu_mesher_counted)
     byte edge_faces;    // faces into a missing chunk, 1: drawn, 0: culled except the top (as cpu sides do with no
@@ -129,6 +131,8 @@ static const char* zox_gpu_mesh_source =
 "uniform uint drawn[8];\n"
 "uniform uint hides[8];\n"
 "uniform int textured;\n"
+"uniform int whole_texture;\n"
+"uniform vec2 whole_uvs[24];\n"
 "uniform uint face_corners[24];\n"
 "uniform int colored;\n"
 "uniform uint palette[256];\n"
@@ -619,14 +623,21 @@ static const char* zox_gpu_mesh_source =
 "    }\n"
 "    // a lower block (flowing water): its top at its height, when its top shows\n"
 "    uint height = (heights[(voxel - 1u) >> 3] >> (((voxel - 1u) & 7u) * 4u)) & 15u;\n"
-"    bool lowered = height != 0u && face_shows(p, 3);\n"
+"    bool shows[6];\n"
+"    bool any_shows = false;\n"
+"    for (int d = 0; d < 6; d++) {\n"
+"        shows[d] = face_shows(p, d);\n"
+"        any_shows = any_shows || shows[d];\n"
+"    }\n"
+"    if (!any_shows) return;\n"     // the cpu mesher builds no steps for a wholly hidden voxel either
+"    bool lowered = height != 0u && shows[3];\n"
 "    float top = height != 0u ? float(height) / 8.0 : 1.0;\n"
 "    for (int d = 0; d < 6; d++) {\n"
 "        // a step: a side hidden by the material's own lower (water hides water) shows over it, from its top up to\n"
 "        //  this one's (build_grid.c build_textured_grid_steps): a source's side over flowing water was left open\n"
 "        bool step = false;\n"
 "        float below = 0.0;\n"
-"        if (!face_shows(p, d)) {\n"
+"        if (!shows[d]) {\n"
 "            if (d == 2 || d == 3) {\n"
 "                continue;\n"
 "            }\n"
@@ -687,10 +698,14 @@ static const char* zox_gpu_mesh_source =
 "                        }\n"
 "                    }\n"
 "                    uint base = (voxel - 1u) * 24u + uint(d)*4u;\n"
-"                    if (k == 1) vertex_uvs[v + uint(c)] = uvs[base + uv_corner];\n"
+"                    uint face_base = uint(d) * 4u;\n"
+"                    vec2 uv0 = whole_texture != 0 ? whole_uvs[face_base] : uvs[base];\n"
+"                    if (k == 1) vertex_uvs[v + uint(c)] = whole_texture != 0 ? whole_uvs[face_base + uv_corner] : uvs[base + uv_corner];\n"
 "                    else {\n"
+"                        vec2 uv1 = whole_texture != 0 ? whole_uvs[face_base + 1u] : uvs[base + 1u];\n"
+"                        vec2 uv3 = whole_texture != 0 ? whole_uvs[face_base + 3u] : uvs[base + 3u];\n"
 "                        vec2 ab = (vec2(sub) + vec2(corner[axis_a[d]], corner[axis_b[d]])) / float(k);\n"
-"                        vertex_uvs[v + uint(c)] = uvs[base] + ab.x*(uvs[base+3u]-uvs[base]) + ab.y*(uvs[base+1u]-uvs[base]);\n"
+"                        vertex_uvs[v + uint(c)] = uv0 + ab.x*(uv3-uv0) + ab.y*(uv1-uv0);\n"
 "                    }\n"
 "                }\n"
 "                int s = int(corner[axis_a[d]]) | (int(corner[axis_b[d]]) << 1);\n"
@@ -855,24 +870,49 @@ static inline uint gpu_mesh_grid_faces(const GpuMesher* mesher, const byte* voxe
         if (!voxel || !((mesher->drawn[(voxel - 1) >> 5] >> ((voxel - 1) & 31)) & 1)) {
             continue;
         }
+        uint shows = 0;
         for (byte d = 0; d < 6; d++) {
             const int3 n = { x + directions[d].x, y + directions[d].y, z + directions[d].z };
             if (n.x < 0 || n.y < 0 || n.z < 0 || n.x >= size || n.y >= size || n.z >= size) {
                 const int sx = n.x < 0 ? -1 : n.x >= size, sy = n.y < 0 ? -1 : n.y >= size, sz = n.z < 0 ? -1 : n.z >= size;
                 const uint chunk = (sz + 1) * 9 + (sy + 1) * 3 + (sx + 1);
                 if (!((present >> chunk) & 1)) {
-                    faces += mesher->edge_faces || d == 3;
+                    const byte shown = mesher->edge_faces || d == 3;
+                    faces += shown;
+                    shows |= shown << d;
                     continue;
                 }
                 int k;
                 const byte* tile = voxel_border_tile(&borders, d, size, x, y, z, &k);
                 if (tile) {
-                    for (int t = 0; t < k*k; t++) faces += tile[t] == 2;
+                    int exposed = 0;
+                    for (int t = 0; t < k*k; t++) exposed += tile[t] == 2;
+                    faces += exposed;
+                    shows |= (exposed != 0) << d;
                     continue;
                 }
             }
             const byte other = voxels[((n.x + 1) * length + n.y + 1) * length + n.z + 1];
-            faces += !(other && ((mesher->hides[(other - 1) >> 5] >> ((other - 1) & 31)) & 1));
+            const byte shown = !(other && ((mesher->hides[(other - 1) >> 5] >> ((other - 1) & 31)) & 1));
+            faces += shown;
+            shows |= shown << d;
+        }
+        if (!shows) {
+            continue;
+        }
+        const uint top = (mesher->heights[(voxel - 1) >> 3] >> (((voxel - 1) & 7) * 4)) & 15;
+        const uint top_full = top ? top : 8;
+        for (byte d = 0; d < 6; d++) {
+            if ((shows & (1u << d)) || d == 2 || d == 3) {
+                continue;
+            }
+            const int3 n = { x + directions[d].x, y + directions[d].y, z + directions[d].z };
+            const byte other = voxels[((n.x + 1) * length + n.y + 1) * length + n.z + 1];
+            if (!other || !((mesher->drawn[(other - 1) >> 5] >> ((other - 1) & 31)) & 1)) {
+                continue;
+            }
+            const uint below = (mesher->heights[(other - 1) >> 3] >> (((other - 1) & 7) * 4)) & 15;
+            faces += (below ? below : 8) < top_full;
         }
     }
     return faces;
@@ -1004,6 +1044,12 @@ static inline void gpu_mesher_set_uvs(GpuMesher* mesher, uint uvs) {
     }
     mesher->uvs = uvs;
     mesher->textured = uvs != 0;
+    mesher->whole_texture = 0;
+}
+
+// a liquid's own texture: the same full-face uvs as the cpu mesher, not its block's tilemap tile
+static inline void gpu_mesher_set_whole_texture(GpuMesher* mesher) {
+    mesher->whole_texture = 1;
 }
 
 // meshes a chunk's grid at depth, the mesh stays on the gpu
@@ -1038,6 +1084,10 @@ void gpu_mesh_grid(GpuMesher* mesher, const byte* voxels, const byte* lights, by
     zox_gpu_compute_uniform_uint_array(mesher->program, "drawn", mesher->drawn, 8);
     zox_gpu_compute_uniform_uint_array(mesher->program, "hides", mesher->hides, 8);
     zox_gpu_compute_uniform_int(mesher->program, "textured", mesher->textured);
+    zox_gpu_compute_uniform_int(mesher->program, "whole_texture", mesher->whole_texture);
+    if (mesher->whole_texture) {
+        zox_gpu_compute_uniform_float2_array(mesher->program, "whole_uvs", &voxel_face_uvs[0][0], 24);
+    }
     zox_gpu_compute_uniform_int(mesher->program, "colored", mesher->colored);
     zox_gpu_compute_uniform_int(mesher->program, "sided", mesher->sided);
     zox_gpu_compute_uniform_int(mesher->program, "greedy", mesher->greedy ? 1 : 0);
@@ -1195,6 +1245,7 @@ void gpu_mesher_dispose(GpuMesher* mesher) { memset(mesher, 0, sizeof(GpuMesher)
 static inline void gpu_mesher_set_heights(GpuMesher* mesher, const byte* heights) { }
 static inline void gpu_mesher_set_material(GpuMesher* mesher, const byte* materials, byte material) { }
 static inline void gpu_mesher_set_uvs(GpuMesher* mesher, uint uvs) { }
+static inline void gpu_mesher_set_whole_texture(GpuMesher* mesher) { }
 static inline void gpu_mesher_set_colors(GpuMesher* mesher, const color_rgb* colors, int count, const byte* glows,
     int glows_count, const byte* materials) { }
 void gpu_mesh_grid(GpuMesher* mesher, const byte* voxels, const byte* lights, byte depth, uint present, uint lights_present, const GpuMeshLighting* lighting) { }

@@ -219,6 +219,9 @@ From playing the game: confirm, reproduce in a test, then fix.
 ### Rendering
 
 - The debug label's font disappears now and then and comes back; maybe its meshes lost while streaming (memory?)
+- `gpu_restore_game` on Vulkan restores 3,935 of 3,951 buffers (16 missing), with 586 of 597 mesh counts drawing;
+  the picture is unchanged. The pre-water packed-light control fails identically (2026-12-05), so this is not from
+  liquid GPU meshing. Trace which links are absent immediately after the first restore.
 - The cube mesh doesn't come back after alt tab (gpu restore?)
 	- tst gpu_restore (menu, dispose and restore with the gl context kept) restores it fine: android's lost context?
 	- 2026-11-20: a restore missed the lines, particles and 2D square materials (globals), bone index buffers, the
@@ -311,9 +314,9 @@ From playing the game: confirm, reproduce in a test, then fix.
   didn't spawn). The android release build runs now (the crash was missing safety checks)
 - Xiaomi 14, Vulkan GPU meshing: opaque terrain remains corrupted on the phone; water (CPU meshed) is unaffected. Host
   Vulkan (including forced staging) and Android SwiftShader pass the mesh oracle and visual smokes. The indirect-copy
-  barrier correction did not fix the phone. The split light attributes introduced with terrain block lighting are now
-  packed into one `uvec2`; verify that candidate on the phone before closing. Details in
-  [tech/voxel_meshing.md](tech/voxel_meshing.md), Android bugs
+  barrier correction did not fix the phone. Packing the split light attributes into one `uvec2` also did not fix it;
+  the corruption persists on opaque terrain. The next step is a draw-input diagnostic, not another untested fix.
+  Details in [tech/voxel_meshing.md](tech/voxel_meshing.md), Android bugs
 
 ### Zixel
 
