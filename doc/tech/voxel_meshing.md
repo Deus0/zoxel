@@ -183,6 +183,8 @@ rule.
 
 **Xiaomi 14, Vulkan GPU meshing (2026-12-02).** Opposite terrain faces were reported on the phone. An x86_64 Android Vulkan probe in Waydroid on Radeon 780M (RADV) passed **384/384** visibility checks: all 64 solid/air neighbour patterns in all six directions. The probe used the engine’s interior `face_shows` logic with fixed uniforms and host-compiled SPIR-V. The full mesh emitter, Android runtime shader compilation and Xiaomi Adreno driver remain unverified.
 
+**Follow-up (2026-12-05):** corrupted terrain still occurred on the phone. Host Vulkan tests passed directly and with `ZOX_VK_STAGING=1`, and Android SwiftShader passed `render_smoke`, `terrain_smoke` and the 9,318-face `terrain_gpu_mesh` oracle. A Vulkan copy barrier omitted indirect-command reads; it now includes them. The affected copy path is real, but this correction is not yet proof of the Adreno fix. Verify the current APK on the Xiaomi 14 before closing the issue.
+
 ## Edge cases
 
 ### Low-detail mesh beside a high-detail neighbour
