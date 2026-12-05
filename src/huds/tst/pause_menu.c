@@ -53,6 +53,9 @@ byte zox_tst_pause_menu_ready(ecs* world) {
                 !zox_tst_ui_pointer_position(world, canvas, button, &zox_tst_pm_on_return)) {
                 return 0;
             }
+            const entity mouse_ui = zox_valid(local_mouse) ? zox_get_link(world, local_mouse, TextureLink) : 0;
+            zox_tst_check(zox_valid(mouse_ui) && zox_get_parent(world, mouse_ui) == canvas,
+                "the mouse cursor isn't on the pause overlay canvas");
             break;
         }
         case 2:

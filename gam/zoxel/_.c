@@ -12,6 +12,7 @@ void import_zoxgame(ecs* world) {
     zox_module(zoxgame);
     game_name = "zoxel";
     zox_systems_zoxel(world);
+    add_hook_on_boot(on_boot_game_ui);
     add_hook_on_boot(spawn_weather);
     add_hook_on_boot(spawn_menu_music);
     // Initial Zoxel Settings

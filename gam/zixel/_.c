@@ -3,6 +3,7 @@
 void import_zoxgame(ecs* world) {
     zox_module(zoxgame);
     game_name = "zixel";
+    add_hook_on_boot(on_boot_game_ui);
     zox_events_zixel(world);
     zox_game_type = zox_game_mode_2D;
     zox_game_camera_mode = zox_camera_state_2D;

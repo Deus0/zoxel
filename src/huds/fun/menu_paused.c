@@ -23,6 +23,13 @@ void button_event_end_game(ecs *world, ClickEventData event) {
         zox_loge("Game Invalid in end game");
         return;
     }
+    const entity pause_menu = get_pause_menu(world);
+    if (zox_valid(pause_menu)) {
+        zox_delete(pause_menu);
+    }
+    if (zox_valid(shared_canvas)) {
+        despawn_shared_canvas(world);
+    }
     if (!is_end_game_delays) {
         zox_setv(game, GameStateTarget, zox_game_state_the_end);
         return;

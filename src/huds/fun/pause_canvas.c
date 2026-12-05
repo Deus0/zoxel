@@ -6,6 +6,21 @@ extern entity spawn_menu_paused(ecs*, entity);
 //    whose PlayerLink is them
 entity shared_canvas = 0;
 static entity shared_canvas_camera = 0;
+static entity shared_mouse_home = 0;
+
+static void shared_canvas_restore_mouse(ecs* world) {
+    if (zox_valid(shared_mouse_home)) {
+        const entity mouse_ui = zox_valid(local_mouse) ? zox_get_link(world, local_mouse, TextureLink) : 0;
+        if (zox_valid(mouse_ui)) {
+            zox_set_parent(world, mouse_ui, shared_mouse_home);
+        }
+        const entity data_mouse = zox_get_child_by_id(world, shared_canvas, zox_id(DataMouse));
+        if (zox_valid(data_mouse)) {
+            zox_set_parent(world, data_mouse, shared_mouse_home);
+        }
+    }
+    shared_mouse_home = 0;
+}
 
 // a player's own canvas (its PlayerLink is them): zox_get_link gave any of its canvases, the lowest id first, and
 //  the shared one reuses low ids in a long game; the resume's fade went to it, its own stayed dark (tst menu_flow)
@@ -19,6 +34,7 @@ entity player_own_canvas(ecs* world, entity player) {
 }
 
 void despawn_shared_canvas(ecs* world) {
+    shared_canvas_restore_mouse(world);
     for (int i = 0; i < players_playing; i++) {
         if (zox_valid(shared_canvas) && zox_valid(zox_players[i])) {
             zox_unlink(world, zox_players[i], CanvasLink, shared_canvas);
@@ -57,6 +73,17 @@ entity spawn_shared_canvas(ecs* world) {
     }
     shared_canvas_camera = camera;
     shared_canvas = canvas;
+    shared_mouse_home = player_own_canvas(world, zox_players[0]);
+    if (zox_valid(shared_mouse_home)) {
+        const entity mouse_ui = zox_valid(local_mouse) ? zox_get_link(world, local_mouse, TextureLink) : 0;
+        if (zox_valid(mouse_ui)) {
+            zox_set_parent(world, mouse_ui, canvas);
+        }
+        const entity data_mouse = zox_get_child_by_id(world, shared_mouse_home, zox_id(DataMouse));
+        if (zox_valid(data_mouse)) {
+            zox_set_parent(world, data_mouse, canvas);
+        }
+    }
     return canvas;
 }
 

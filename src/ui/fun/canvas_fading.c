@@ -57,6 +57,8 @@ void trigger_canvas_fade_transition(ecs* world, entity canvas, double fade_time,
         return;
     }
     zox_set(e, Layer, { get_game_overlay_layer() });
+    zox_set(e, AnimationState, { zox_animation_waiting });
+    zox_set(e, AnimateSourceFloat, { zox_getv(e, Alpha) });
     zox_set(e, AnimationIndex, { 0 });
     zox_set(e, AnimationDelay, { 0 });
     zox_set(e, RenderDisabled, { 0 });

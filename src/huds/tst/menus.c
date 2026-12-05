@@ -17,6 +17,7 @@
 int zox_tst_menus_stage = 0;
 int zox_tst_menus_frames = 0;
 byte zox_tst_menus_quiet = 0;    // ui_leaks clicks too often to log each one
+byte zox_tst_menus_exit_closed_early = 0;
 
 static inline void zox_tst_menus_next() {
     zox_tst_menus_stage++;
@@ -249,6 +250,7 @@ byte zox_tst_menu_flow_ready(ecs* world) {
             break;
         case 10:
             zox_tst_waiting = "the main menu, after ending the game";
+            zox_tst_menus_exit_closed_early |= state == zox_game_state_paused && !get_pause_menu(world);
             if (!main_menu || paused || menus != 1 || lock != 0 || state != zox_game_none) {
                 return 0;
             }
@@ -312,6 +314,7 @@ byte zox_tst_menu_flow_ready(ecs* world) {
 
 void zox_tst_menu_flow_check(ecs* world) {
     (void) world;
+    zox_tst_check(zox_tst_menus_exit_closed_early, "the pause menu stayed open into the exit fade");
 }
 
 // ui_leaks
