@@ -12,8 +12,7 @@ cause and the fix.
 Failing and flaky tests. Each: what fails, solo or only under load, what's known.
 
 ### Flaky broken tests
-Current nightly/release blockers; keep here until a full github run passes. Run 111's two failures are first; older
-intermittent failures remain below.
+Current nightly/release blockers; keep intermittent entries here until a full github run passes.
 - terrain face regression: shared voxel_border tiles now subdivide partial mixed-LOD faces on CPU and GPU; focused exact
   tests cover all six directions and depth 5. Moving tests assert missing and stable excess faces separately; the current
   source still needs a fresh PC playtest because the user saw extra faces during earlier iterations
@@ -21,11 +20,6 @@ intermittent failures remain below.
 ### Test fixes
 Failing tests from full runs, worked through slowly; making tests smaller and faster is ongoing too (onboarding
 section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what's known.
-- water_splash (ci, 2026-11-29, now and then; passes here and in ci's runs before and after): "[0] splashes falling
-  into the water, not one"
-- tst stream_seams_world on 4 cores (zox_cores=4, ci's): 1 to 3 cells a run between two settled chunks at one depth, a hole
-  or a hidden face, both +y at chunk [2x0x5] (2026-11-30, 3 runs in 5; before the day's swap waits too): a voxel
-  of the chunk over changed and the one under's mesh never followed. Passes with all cores
 - a lod swap waiting on the lights round it (chunk_mesh_ready) lets its old mesh build again meanwhile
   (chunk_mesh_hold_system, for holes beside it): relit from the chunk's finer lights it's lighter, its swap's light
   come early (tst lod_light_flash_world counts it apart). Rebuilding the old lod mid swap is wasted work too
@@ -35,16 +29,11 @@ section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what
   swapped to from depth 4 (306 faces)
 - game test npc_talk: the fake mouse's right button (zox_tst_mouse_right) never sets TriggerActionB while playing
   (player3d_trigger_system's ZevicePointerRight), so it sets the trigger itself; find why, then press it
-- 2026-11-24 full runs: 391 of 395 pass (the rest pass alone, flaky under load: stream_seams, tables_stream,
-  punch_wind_up, map_pixel, door_save, town_furniture)
 - xr stick facing a flat wall directly: the body's own shallow collision bounds can put the near-plane probe in the
   wall even with no stick lead; the original angled staircase wall doesn't. Head-in-wall fading is still not done
   (doc/tech/vr.md): decide the body clearance / fade behavior together and give direct penetration and recovery a test
-- block_vox_lights --vulkan (2026-11-28, solo): stalls waiting on settled minivoxes, before the light split too
 - town_view (2026-11-28, solo, some seeds, i.e. 619665966 and 723353684): "no town in the player's region"; HEAD
   before the day and night work fails seed 619665966 too, its towns' generation, not rendering
-- outline_views on vulkan (2026-11-27, every run, before the day's hdr work too): "few pixels outlined [3747]"; gl passes
-- dig_light on vulkan (2026-11-27, every run, master too): "the hole's faces never showed (0 of 5)"; gl passes
 - bed_sleep (2026-11-27, solo, 1 run in 5): "asleep it isn't still: DisableMovement [0]" on climbing on, then
   "getting off it can already move"; the next 3 runs passed
 - chunk_mesh_flicker, stream_seams: rare seams left, doc/plans/chunk_lods.md
@@ -116,20 +105,12 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
 
 ### Other test failures
 
-- tst navigator_grid flaky (2 runs in 3, 2026-11-28): the stick right stepped two cells once (its repeat timing)
 - tst item_split times out waiting for "paused" after button_event_pause_game (on master too, 2026-11-27): likely
   the same as resume_no_punch below
-- tst input_focus_lifecycle fails: "first click did not activate text input" (on master too, 2026-11-26)
 - tst.sh removes /tmp/zoxel_nosaves_<pid> folders whose pid isn't alive: in a sandbox with its own pid namespace
   (codex exec) every other running test's pid looks dead, so a parallel test lost its save folder mid run
   (coop_respawn_navigator, 100 save errors, 2026-11-26)
 - tst resume_no_punch times out waiting for the pause menu (on 4e9f9fd3c too, 2026-11-26)
-- tst outline_views --vulkan fails on lavapipe (software vulkan): gpu meshed skeleton meshes drawn with the outline
-  mask pipeline (a second, integer colour attachment written) don't show at all; cpu meshed ones do
-  (--vox_cpu_meshing passes), and on radv (--gpu) all of it draws and passes. Not found yet: a lavapipe bug, or
-  undefined behaviour lavapipe shows
-- tst gpu_restore fails on master (2026-11-26, gl): the picture's average colour changes after the restore (36 to
-  40); gpu_restore_game too, and camera_filter (cubes not drawn) failed alone on 2026-11-23
 - tst block_vox_hits failed once on vulkan (15 of 72 rays at doors' tops), then passed 4 times; once on gl (6 of 72)
 - Block voxes never spawn on the test level (zox_tst_level_setup: BlocksSpawned stays off, even in the player's
   chunk), so tests of them use a game (tst doors) or a no-player world of their own (gravity_cube_vode)
@@ -137,36 +118,22 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
   before (+8 to -208), also on a7d8d3ff0 (before that day's work); see Game tests to reduce for the latest
 - tst lod_swap fails about 1 in 4 (2026-11-21): "[1] swaps drew a mesh with its light colours unbuilt (dark)", also
   on 36f54ad2c
-- tst door_rays fails about 1 in 2 (2026-11-21): "closed, [0] rays at the door found its neighbour, [12] nothing"
 - tst coop_pause (2026-11-20): on gl "resumed, player 2's screen is still dark", on vulkan "the shared canvas didn't
   reuse a low id" (the pause fades had just changed)
-- tst quest_dialogue timed out once waiting for the player (the machine busy), passes alone; its first talk can take
-  15s+
-- tst npc_leash flaky: the npc walks away from home (-x), passes and fails on the same commits
-- tst player_spawn on vulkan with gpu meshing fails 2 of 6: "character is inside a solid block [43]", likely the
-  check's timing (the gpu mesh lands a frame later), not a real spawn in a block (2026-11-20)
-- tst furniture_place stalled on "air in the player's chunk" (2026-11-18), passed 4 of 4 on 2026-11-20: rare or gone
-- perf_stream and tables_stream sometimes fail: lod swaps don't settle in 20s
-- tst eyelids fails on gl and vulkan alike (2026-11-20): shut, a spot at [0.80 0.50] is still lit, 37 of 100
+- perf_stream sometimes fails: lod swaps don't settle in 20s
 - The vulkan release build crashed once in 5 perf_idle runs at far 8 with ZOX_VK_WORKERS=0 ("Segfault Detected" ~2s
   after the player spawned, 2026-11-20), never in debug: get a backtrace (a release build with -g)
-- tst.sh runs the zoxel binary even with zox_tst_game=zedit (bin= picks bin/zoxel_*), so zedit_boot can't run there
-- lint_systems: chunk3_save_dirty_system and maps_dump_system lack zox_sys_on_begin/end (2026-11-23)
 
 ## Play test findings
 From playing the game: confirm, reproduce in a test, then fix.
 
 - play test 2026-12-01:
-	- resizing a window moves its opposite edge again (a regression); cover each grabber with a test that the
-	  opposite edge stays anchored
 	- npc fireballs fly too fast; tune their projectile speed and cover it with an npc skill test
 	- towns have too little grass; check the town population's and biome's grass spawn density
 - play test 2026-11-20:
 	- cloth sticks to a forearm: part of the shirt follows it (a shirt should move as one piece)
 	- the crack overlay is missing in coop (the second player's screen), not reproduced: tst coop_block_crack shows
 	  both players' cracks, software and --gpu. Hit by melee or a skill? Near the first player or far? Which build?
-	- "talk to someone in town": the tracker didn't mark off the first quest (likely the stale tracker, fixed
-	  2026-11-20: check)
 	- players can talk to each other, but the second player didn't take part
 - The second player flying away, off the minimap, crashed the game (2026-11-19), not reproduced: tst
   coop_map_markers flies them 6000 blocks off (tiny, the whole world, --stress) without a crash. Which build and
@@ -175,9 +142,6 @@ From playing the game: confirm, reproduce in a test, then fix.
   and LB) with an item in hand and a tooltip up; no core dump left. How were they switched (keys, mouse, gamepad),
   in split screen? Maybe the gamepad item pick up abort (fixed in a179f4344); coop_respawn_navigator (a death and
   respawn first) doesn't crash either
-- The cookie gather quest failed: now talking to a villager in a town finishes it wherever the player stands (was:
-  inside the walls only); critters don't count. Talking still needs first person (dialogue_begin.c). Should critters
-  talk at all?
 - Play test the clothes' skinning (fixed 2026-11-18, doc/done/skeletons.md): sleeves, shorts, the shirt moving with
   the parts under it; Paint Weights (debug settings) shows each bone's colour, bash bsh/poses.sh --weights
 - 3D huds in XR:
@@ -204,7 +168,6 @@ From playing the game: confirm, reproduce in a test, then fix.
   position yet; compare by block cell next (an offset copy, i.e. another lod's scale)
 	- seen only loading a saved realm, not in new games: maybe a race with lod changes
 	- the load had broken the tilemap (water) at the time
-- The "no lods" option (users use it) is broken: fix it, with a test
 - The game crashed with lighting turned off: a test with the setting off
 - Flying into a chunk disabled for having no voxels disables the player too
 - Blocks placed at the top of the world show no faces (old): a test for it
@@ -213,8 +176,6 @@ From playing the game: confirm, reproduce in a test, then fix.
 	- light isn't saved, it's rebuilt on load (src/lights/lights3/sys: refresh, sunlight, editing, flood)
 	- needs: a real save (zox_tst_save=<realm folder>, from the play machine) and where the house is
 	- then a tst load_light: load it, find the enclosed air in the house, compare it to a sealed room's light
-- Columns left behind a moving streamer aren't removed: only the ones it reaches past the far lod are (corners), the
-  one straight behind it stays (terrain_stream_system)
 
 ### Rendering
 
@@ -307,13 +268,6 @@ From playing the game: confirm, reproduce in a test, then fix.
   wayland window, maybe compile sdl ourselves
 - Web: npcs are missing; the debug build is stuck on loading a game (-O0 and verbose logs are too slow in a
   browser): use bsh/web.sh --release --logs meanwhile
-- Android: the touch ui doesn't show in game (player_state_touch_ui; the device mode isn't set if the player
-  didn't spawn). The android release build runs now (the crash was missing safety checks)
-- Xiaomi 14, Vulkan GPU meshing: opaque terrain remains corrupted on the phone; water (CPU meshed) is unaffected. Host
-  Vulkan (including forced staging) and Android SwiftShader pass the mesh oracle and visual smokes. The indirect-copy
-  barrier correction did not fix the phone. Packing the split light attributes into one `uvec2` also did not fix it;
-  the corruption persists on opaque terrain. The next step is a draw-input diagnostic, not another untested fix.
-  Details in [tech/voxel_meshing.md](tech/voxel_meshing.md), Android bugs
 
 ### Zixel
 

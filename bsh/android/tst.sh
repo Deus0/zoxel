@@ -57,6 +57,10 @@ package="${package:-org.zoxel.debug}"
 
 cleanup() {
     timeout 10 adb shell 'setprop debug.zoxel.tst ""' > /dev/null 2>&1 || true
+    timeout 10 adb shell 'setprop debug.zoxel.vk_workers ""' > /dev/null 2>&1 || true
+    timeout 10 adb shell 'setprop debug.zoxel.vk_direct ""' > /dev/null 2>&1 || true
+    timeout 10 adb shell 'setprop debug.zoxel.vk_nocull ""' > /dev/null 2>&1 || true
+    timeout 10 adb shell 'setprop debug.zoxel.cpu_meshing ""' > /dev/null 2>&1 || true
     timeout 10 adb shell am force-stop "${package}" > /dev/null 2>&1 || true
 }
 on_exit() {
@@ -160,10 +164,26 @@ if [[ ${render} == "1" ]]; then
         echo "> android [${tst}]"
         clear_immersive
         adb shell setprop debug.zoxel.tst "${tst}"
+        if [[ -n "${zox_android_vk_workers:-}" ]]; then
+            adb shell setprop debug.zoxel.vk_workers "${zox_android_vk_workers}"
+        fi
+        if [[ -n "${zox_android_vk_direct:-}" ]]; then
+            adb shell setprop debug.zoxel.vk_direct "${zox_android_vk_direct}"
+        fi
+        if [[ -n "${zox_android_vk_nocull:-}" ]]; then
+            adb shell setprop debug.zoxel.vk_nocull "${zox_android_vk_nocull}"
+        fi
+        if [[ -n "${zox_android_cpu_meshing:-}" ]]; then
+            adb shell setprop debug.zoxel.cpu_meshing "${zox_android_cpu_meshing}"
+        fi
         adb logcat -c
         start_app
         if wait_log "\[${tst}\] PASSED" "${out}/${tst}.log" 60 && check_log "${out}/${tst}.log"; then
-            grep -a "${tst}:" "${out}/${tst}.log" | tail -1
+            grep -a "${tst}:" "${out}/${tst}.log" | tail -1 || true
+            remote=$(sed -n 's/.*+ saved screenshot \[\([^]]*\)\].*/\1/p' "${out}/${tst}.log" | tail -1)
+            if [[ -n "${remote}" ]]; then
+                adb exec-out run-as "${package}" cat "${remote}" > "${out}/${tst}.ppm"
+            fi
             echo "+ [${tst}] PASSED"
         else
             echo "!! [${tst}] FAILED, log [${out#${root}/}/${tst}.log]"

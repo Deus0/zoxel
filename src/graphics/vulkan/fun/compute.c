@@ -249,6 +249,9 @@ static inline void zox_gpu_compute_dispatch(uint groups_x, uint groups_y, uint g
     if (program->data_size[0] && !vulkan_ring_push(state->data[0], program->data_size[0], &ring, &ring_offset)) {
         return;
     }
+    if (!vk_recording) {
+        vulkan_frame_wait();
+    }
     const VkDescriptorSet set = vulkan_allocate_set(program->set_layout);
     if (!set) {
         return;
@@ -318,7 +321,7 @@ static inline void zox_gpu_dispose_vao(guint id) {
 }
 
 // the vao's vertices (vec4) and lights (uint, or uvec2 for terrain) as attributes, its indices, the count from command
-static inline void zox_gpu_draw_indirect(guint vao_id, guint command_id) {
+static inline void zox_gpu_draw_indirect(guint vao_id, guint command_id, uint direct_count) {
     const vk_vao* vao = vk_table_get(&vk_vaos, vao_id);
     vk_buffer* command = vk_buffer_of(command_id);
     vk_buffer* indices = vao && vao->live ? vk_buffer_of(vao->indices) : NULL;
@@ -343,7 +346,21 @@ static inline void zox_gpu_draw_indirect(guint vao_id, guint command_id) {
         indices->used = serial;
         command->used = serial;
         vkCmdBindIndexBuffer(commands, indices->buffer, indices->offset, VK_INDEX_TYPE_UINT32);
+#ifdef zox_tests
+        static byte direct = 255;
+        if (direct == 255) {
+            direct = getenv("ZOX_VK_DIRECT") != NULL;
+        }
+        if (direct) {
+            if (direct_count) {
+                vkCmdDrawIndexed(commands, direct_count, 1, 0, 0, 0);
+            }
+        } else {
+            vkCmdDrawIndexedIndirect(commands, command->buffer, command->offset, 1, 20);
+        }
+#else
         vkCmdDrawIndexedIndirect(commands, command->buffer, command->offset, 1, 20);
+#endif
     }
     // a vao is gl's own attribute state: the bound ones as they were
     attributes[vao->location] = before[0];

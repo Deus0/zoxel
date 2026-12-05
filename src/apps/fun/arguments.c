@@ -52,8 +52,10 @@ void process_arguments_apps(ecs *world, char* args[], int count) {
             fullscreen = 0;
             zox_settings_set_by_args("Fullscreen");
             maximized = 0;
-        } else if (strcmp(args[i], "--nohud") == 0) {
+        } else if (strcmp(args[i], "--nohud") == 0 || strcmp(args[i], "--noui") == 0) {
             nohud = 1;
+        } else if (strcmp(args[i], "--noskybox") == 0) {
+            noskybox = 1;
         }
 #ifdef zox_sdl
         else if (strcmp(args[i], "--gles") == 0) {

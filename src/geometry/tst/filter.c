@@ -138,5 +138,5 @@ void zox_tsts_geometry() {
     zox_tst_add("camera_filter", zox_tst_camera_filter_ready, zox_tst_camera_filter_check, 30);
     zox_tst_set_setup("camera_filter", NULL, 1);
     zox_tst_add("render_smoke", zox_tst_render_smoke_ready, zox_tst_render_smoke_check, 30);
-    zox_tst_set_setup("render_smoke", NULL, 1);
+    zox_tst_set_setup("render_smoke", zox_tst_render_smoke_setup, 1);
 }

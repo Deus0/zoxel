@@ -21,7 +21,7 @@ Everything about Zoxel and its engine. New here? Start with [onboarding.md](onbo
 ## How it works
 - [engine/](engine/_.md): architecture, systems and phases, links, threads, commands, devops
 - [tech/](tech/_.md): each module, how it works now
-- [howto/](howto/_.md): step by step guides (a new game, fast tests, shaders)
+- [howto/](howto/_.md): step by step guides (Android, a new game, fast tests, shaders)
 
 ## Plans and history
 - [plans/](plans/_.md): technical plans, each with its status

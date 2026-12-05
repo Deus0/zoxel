@@ -2,12 +2,19 @@
 //  - no game, player, realm or terrain; the same minimal material and render check on every platform
 //  - waits for the mesh upload and camera pass, then checks the screenshot has red cube pixels
 extern byte nohud;
+extern byte noskybox;
+extern byte zox_disable_post_processing;
 extern char zox_screenshot_request[256];
 extern uint zox_tst_camera_render_passes;
 byte zox_tst_render_smoke_stage = 0;
 entity zox_tst_render_smoke_camera = 0;
 entity zox_tst_render_smoke_cube = 0;
 uint zox_tst_render_smoke_passes = 0;
+
+void zox_tst_render_smoke_setup() {
+    noskybox = 1;
+    zox_disable_post_processing = 1;
+}
 
 byte zox_tst_render_smoke_ready(ecs* world) {
     if (zox_tst_render_smoke_stage == 0) {
@@ -17,6 +24,7 @@ byte zox_tst_render_smoke_ready(ecs* world) {
         {
             return 0;
         }
+        apply_post_processing_setting(world, main_app, 0);
         const float3 target = { 0, 1000, 0 };
         const float3 eye = float3_add(target, (float3) { 0, 0.25f, 3.0f });
         zox_tst_render_smoke_camera = spawn_viewport_camera(world, main_app, eye, camera_look_at(eye, target), 60,

@@ -40,6 +40,8 @@ realm or terrain, its mesh uploaded and drawn by a camera. It fails if the centr
 `terrain_smoke` adds the separate chunk-mesh antithesis: one textured block in the small chunk fixture, with real mesh
 publication and non-background centre pixels required. The adb runner also minimizes with Home, relaunches, and checks
 focus-loss/restore events, the same process id, and crash and graphics errors. Logs and captures go to `tst/android/`.
+When a native test saves a PPM, the runner copies it from the app to `<test>.ppm` there; this works even after the test
+has closed its window.
 
 ```bash
 # a phone or Waydroid, arm64:
@@ -56,7 +58,10 @@ zox_android_gpu=host zox_android_tests=perf_terrain bash bsh/android/emulator_ts
 
 Use `--no-install` with an installed test APK, `--render-only` for just the native checks, or `--lifecycle-only` for
 just Home and restore. `zox_android_tests="render_smoke terrain_smoke"` overrides the native set,
-`zox_android_tst_dir` changes the output folder and `zox_android_package` overrides the app id. Any adb device works;
+`zox_android_vk_workers=0` records Vulkan draws on the main thread for a synchronization comparison;
+`zox_android_vk_direct=1` replaces indirect draws with direct ones in test builds; `zox_android_vk_nocull=1`
+disables culling, and `zox_android_cpu_meshing=1` selects CPU meshing as a control. Native tests use
+`--noskybox --nopost` for plain captures. `zox_android_tst_dir` changes the output folder and `zox_android_package` overrides the app id. Any adb device works;
 Waydroid must appear in `adb devices`. CI runs an x86_64 Android emulator, and the Android release builds wait for it.
 
 ## Local Waydroid testing

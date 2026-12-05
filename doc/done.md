@@ -1,9 +1,40 @@
 # Done
 Finished work, newest first: what was done, the cause and the fix. Finished plans are in [done/](done/_.md).
 
-**Contents:** [12-05](#2026-12-05) · [12-04](#2026-12-04) · [12-01](#2026-12-01) · [11-30](#2026-11-30) · [11-29](#2026-11-29) · [11-28](#2026-11-28) · [11-27](#2026-11-27) · [11-26](#2026-11-26) · [11-25](#2026-11-25) · [11-24](#2026-11-24) · [11-23](#2026-11-23) · [11-22](#2026-11-22) · [11-21](#2026-11-21) · [11-20](#2026-11-20) · [11-19](#2026-11-19) · [11-18](#2026-11-18) · [11-17](#2026-11-17) · [11-16](#2026-11-16) · [11-15](#2026-11-15) · [Older](#moved-from-todo-2026-11-14)
+**Contents:** [12-06](#2026-12-06) · [12-05](#2026-12-05) · [12-04](#2026-12-04) · [12-01](#2026-12-01) · [11-30](#2026-11-30) · [11-29](#2026-11-29) · [11-28](#2026-11-28) · [11-27](#2026-11-27) · [11-26](#2026-11-26) · [11-25](#2026-11-25) · [11-24](#2026-11-24) · [11-23](#2026-11-23) · [11-22](#2026-11-22) · [11-21](#2026-11-21) · [11-20](#2026-11-20) · [11-19](#2026-11-19) · [11-18](#2026-11-18) · [11-17](#2026-11-17) · [11-16](#2026-11-16) · [11-15](#2026-11-15) · [Older](#moved-from-todo-2026-11-14)
+
+## 2026-12-06
+- Retroid/Xiaomi giant water planes: the CPU transparent chunk renderer matched `GpuMesh` entities and read their vec4 /
+  packed-light buffers through its own float3/RGBA shader layout. It now excludes them, leaving liquids to the GPU liquid
+  renderer. The new four-chunk `liquids_smoke` reproduces the old 92,370-pixel plane and fails its bounded-coverage check;
+  fixed coverage is 938 on host Vulkan GPU, 945 on OpenGL GPU and 943 on CPU. `liquid_smoke` covers one block and
+  `gpu_liquid_minimal` checks exact full/half-height corners and whole-texture UVs, including split lighting. All three
+  liquid paths pass locally; physical Retroid/Xiaomi confirmation is pending the nightly
 
 ## 2026-12-05
+- Xiaomi 14 Vulkan opaque terrain: the Adreno 750 stored zero `xyz` for three corners in the nested GPU emitter even
+  though their calculated positions and packed metadata were correct. One shared `emit_vertex` now handles a corner and
+  each face calls it four times, removing the inner dynamic loop without disabling or splitting GPU meshing. The phone
+  passes exact corners, LOD borders, 9,319-face terrain meshing and no-skybox terrain smoke; normal `perf_terrain` shows
+  intact opaque terrain with all 35 meshes on the GPU. Focused host Vulkan regressions pass, including 86 reference mesh
+  checks. The distinct cyan water-wall symptom remains with the Retroid-class water bug in bugs.md
+- Bug-tracker cleanup: GitHub's 544/544 run (47426602328) cleared the old water_splash, navigator_grid,
+  input_focus_lifecycle, gpu_restore, gpu_restore_game, camera_filter, door_rays, quest_dialogue, npc_leash,
+  furniture_place, eyelids, lint_systems and stream_unload entries, and the 2026-11-24 stream_seams/tables_stream/punch_wind_up/
+  map_pixel/door_save/town_furniture group. Current Vulkan runs also pass block_vox_lights (10 checks), outline_views
+  (7), dig_light (3) and player_spawn (7). The zedit runner now selects the requested game binary. The stale quest
+  tracker and cookie-gather quest fixes were already recorded; Android's in-game touch UI is visible in phone playtests
+- Four-core `stream_seams_world`: three release runs passed, each checking 36,910 borders and 7,022 mixed-LOD borders
+  with no missing or hidden faces. The remaining failure was the seam oracle counting partial-height water steps as
+  hidden full quads. It now tracks partial side coverage and allows only higher water beside lower water; direct full
+  and partial quad antitheses pass in `water_border`, and `stream_seams` passes all 73 checks
+- No LODs works on loaded terrain: changing it restarts every streamer's sweep even when its dirty trigger phase has
+  passed, columns reevaluate LOD when distance is unchanged, block voxes use full detail too, and new tunks initialize
+  RenderDepth from the LOD passed to spawn_tunk instead of the prefab's zero. `no_lods` passes 22 checks, toggling a
+  stationary far column to full detail and back; it failed before the fixes
+- Window resizing keeps the opposite edge anchored on current code: `window_resize` passes 22 checks, including a real
+  mouse drag, and `window_resize_layout` passes 180 checks over all eight handles and three window kinds. The playtest
+  regression is no longer reproducible; no working resize code was changed
 - Restored meshes wait for uploaded data, not dirty-tag skips: basic3 and 2D counts publish after upload and reset on
   disposal, so ordinary updates keep their old geometry. The local hardware Android emulator reproduced the null-pointer
   draw after focus restoration; both smokes and same-process minimize/restore pass after the fix (890fa75fc)

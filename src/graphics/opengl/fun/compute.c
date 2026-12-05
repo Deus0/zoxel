@@ -372,7 +372,7 @@ static inline void zox_gpu_dispose_vao(guint vao) {
 }
 
 // draws triangles from a vertex array, the index count read by the gpu from command (a DrawElementsIndirectCommand)
-static inline void zox_gpu_draw_indirect(guint vao, guint command) {
+static inline void zox_gpu_draw_indirect(guint vao, guint command, uint direct_count) {
 #ifndef zox_disable_compute
     glBindVertexArray(vao);
     glBindBuffer(GL_DRAW_INDIRECT_BUFFER, command);

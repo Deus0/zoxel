@@ -243,7 +243,15 @@ byte vulkan_draw_begin(byte topology, uint vertices, uint instances) {
     key.blend = vk_ctx->blend;
     key.depth_test = vk_ctx->depth_test;
     key.depth_write = vk_ctx->depth_test && vk_ctx->depth_write;     // gl writes no depth with its test off
+#ifdef zox_tests
+    static byte no_cull = 255;
+    if (no_cull == 255) {
+        no_cull = getenv("ZOX_VK_NOCULL") != NULL;
+    }
+    key.cull = vk_ctx->cull && topology == vk_topology_triangles && !no_cull;
+#else
     key.cull = vk_ctx->cull && topology == vk_topology_triangles;
+#endif
     key.color_write = vk_ctx->color_write;
     key.mask = vk_target_texture && vk_ctx->outline_mask;
     key.depth_bias = topology == vk_topology_triangles ? vk_ctx->bias_fill : topology == vk_topology_lines ? vk_ctx->bias_lines : 0;

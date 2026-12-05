@@ -59,6 +59,7 @@ void zox_systems_basics3(ecs* world) {
         [in] rendering.MeshRenderCount,
         [none] rendering.ChunkMesh,
         [none] rendering.TransparentMesh,
+        [none] !rendering.GpuMesh,
         [none] !core.Disabled,
     );
     // characters

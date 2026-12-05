@@ -24,7 +24,9 @@ there on its own.
   NULL for what it handles missing (neighbour chunks, actives).
 - **Use a geometry primitive for a platform material smoke.** `render_smoke` spawns one red cube, not terrain data:
   it covers the mesh upload, material shader and camera output, then requires red pixels in the centre screenshot.
-  Terrain generation, block lighting and chunk meshes belong in their own tests.
+  Terrain generation, block lighting and chunk meshes belong in their own tests. `render_smoke`, `terrain_smoke`,
+  `liquid_smoke` and `liquids_smoke` set `--noskybox` and `--nopost` in their own setup on every platform, so screenshots contain only the
+  fixture and its clear colour. A noisy skybox can accept a blank mesh; tests of those effects must keep them enabled.
 - **Put the case in directly**, the input that's rare in play: a distance of 0, a voxel at a chunk's edge, an empty
   queue, a value at its limit. Don't wait for the world to make it.
 - **Check what the function does**, not what the world shows later: here, the light it queues back. The world turning

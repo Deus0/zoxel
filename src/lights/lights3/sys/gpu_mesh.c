@@ -603,9 +603,10 @@ static inline uint chunk_gpu_render_meshes(iter* it, byte transparent) {
             zox_gpu_bind_texture(texture);
         }
         const float scale = get_chunk_scale(depth->value, terrain_depth, terrain_scale);
-        zox_gpu_program_float4x4(program, "mvp_matrix", float4x4_multiply(matrix->value, render_camera_matrix));
+        const float4x4 mvp = float4x4_multiply(matrix->value, render_camera_matrix);
+        zox_gpu_program_float4x4(program, "mvp_matrix", mvp);
         zox_gpu_program_float4(program, "transform", (float4) { 0, 0, 0, scale });
-        zox_gpu_draw_indirect(vao->value, command->value.x);
+        zox_gpu_draw_indirect(vao->value, command->value.x, count->value);
 #if defined(zox_tests) && defined(zox_opengl) && defined(zox_windows)
         if (test_chunk_draw) {
             test_chunk_draw(renderer_camera, chunk, e, depth->value, scale);

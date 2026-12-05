@@ -291,6 +291,139 @@ static inline uint zox_tst_gpu_lod_mesh(const smooth_grid* grid, byte depth, uin
     return faces;
 }
 
+// tst: gpu_compute_minimal, one invocation writes four known vec4s to a storage buffer
+void zox_tst_gpu_compute_minimal_check(ecs* world) {
+    (void) world;
+    if (!zox_gpu_compute_supported()) {
+        return;
+    }
+    GpuMesher mesher;
+    zox_tst_check(gpu_mesher_create(&mesher, 1), "could not create the minimal compute fixture");
+    if (!mesher.program) {
+        return;
+    }
+    const char* source =
+        "layout(local_size_x = 4) in;\n"
+        "layout(std430, binding = 0) writeonly buffer Output { vec4 values[]; };\n"
+        "layout(std430, binding = 1) buffer Command { uint count; };\n"
+        "layout(std430, binding = 2) writeonly buffer Lights { uint lights[]; };\n"
+        "const vec3 corners[4] = vec3[4](vec3(0, 1, 0), vec3(0, 1, 1), vec3(1, 1, 1), vec3(1, 1, 0));\n"
+        "void main() {\n"
+        "    atomicAdd(count, 6u);\n"
+        "    for (int i = 0; i < 4; i++) { values[i] = vec4(vec3(0) + corners[i], 1); lights[i] = i; }\n"
+        "}\n";
+    const uint program = zox_gpu_compute_program(source);
+    zox_tst_check(program, "could not compile the minimal compute probe");
+    if (program) {
+        zox_gpu_compute_use(program);
+        zox_gpu_storage_bind(0, mesher.vertices);
+        zox_gpu_storage_bind(1, mesher.command);
+        zox_gpu_storage_bind(2, mesher.vertex_lights);
+        zox_gpu_compute_dispatch(1, 1, 1);
+        zox_gpu_compute_use(0);
+        float4 values[4];
+        if (zox_gpu_storage_read(mesher.vertices, 0, sizeof(values), values)) {
+            const float3 expected[4] = { { 0, 1, 0 }, { 0, 1, 1 }, { 1, 1, 1 }, { 1, 1, 0 } };
+            for (byte i = 0; i < 4; i++) {
+                zox_tst_check(values[i].x == expected[i].x && values[i].y == expected[i].y && values[i].z == expected[i].z &&
+                    values[i].w == 1, "compute corner [%i] is [%f %f %f %f]", i,
+                    values[i].x, values[i].y, values[i].z, values[i].w);
+            }
+        }
+        zox_gpu_dispose_program(program);
+    }
+    gpu_mesher_dispose(&mesher);
+}
+
+// tst: gpu_mesh_minimal, one voxel makes one upward face with exact corners, no neighbours, lights or lods
+void zox_tst_gpu_mesh_minimal_check(ecs* world) {
+    (void) world;
+    if (!zox_gpu_compute_supported()) {
+        return;
+    }
+    GpuMesher mesher;
+    if (!gpu_mesher_create(&mesher, 1)) {
+        zox_tst_check(0, "could not create the minimal gpu mesher");
+        return;
+    }
+    mesher.edge_faces = 0;
+    byte packed[28] = { 0 };
+    packed[13] = 1;
+    gpu_mesh_grid(&mesher, packed, NULL, 0, 0, 0, NULL);
+    const uint faces = gpu_mesher_read_faces(&mesher);
+    zox_tst_check(faces == 1, "one voxel made [%u] faces, expected one upward face", faces);
+    float4 vertices[4];
+    if (faces == 1 && zox_gpu_storage_read(mesher.vertices, 0, sizeof(vertices), vertices)) {
+        const float3 expected[4] = { { 0, 1, 0 }, { 0, 1, 1 }, { 1, 1, 1 }, { 1, 1, 0 } };
+        for (byte i = 0; i < 4; i++) {
+            const float3 actual = { vertices[i].x, vertices[i].y, vertices[i].z };
+            zox_tst_check(float3_equals(actual, expected[i]),
+                "minimal corner [%i] is [%f %f %f], expected [%f %f %f]", i,
+                actual.x, actual.y, actual.z, expected[i].x, expected[i].y, expected[i].z);
+        }
+        zox_tst_check(gpu_mesh_vertex_direction((int) vertices[0].w) == direction_up,
+            "the minimal face isn't upward");
+    }
+    gpu_mesher_dispose(&mesher);
+}
+
+// tst: gpu_liquid_minimal, one liquid voxel at full and half height keeps its corners and whole-texture uvs
+void zox_tst_gpu_liquid_minimal_check(ecs* world) {
+    (void) world;
+    if (!zox_gpu_compute_supported()) {
+        return;
+    }
+    GpuMesher mesher;
+    if (!gpu_mesher_create(&mesher, 1)) {
+        zox_tst_check(0, "could not create the minimal liquid mesher");
+        return;
+    }
+    float2 uv_data[24] = { 0 };
+    const uint uv_buffer = zox_gpu_storage_buffer(sizeof(uv_data), uv_data);
+    gpu_mesher_set_uvs(&mesher, uv_buffer);
+    gpu_mesher_set_whole_texture(&mesher);
+    mesher.edge_faces = 0;
+    for (byte mode = 0; mode < 3; mode++) {
+        byte heights[255] = { 0 };
+        heights[0] = mode ? 4 : 0;
+        gpu_mesher_set_heights(&mesher, heights);
+        byte packed[28] = { 0 }, light_grid[54] = { 0 };
+        packed[13] = 1;
+        memset(light_grid, 255, 27);
+        mesher.blocks = mode == 2;
+        mesher.light_stride = mode == 2 ? 2 : 1;
+        GpuMeshLighting lighting = { .darklight = darklight, .sunlight = sunlight };
+        gpu_mesh_grid(&mesher, packed, mode == 2 ? light_grid : NULL, 0, 1u << 13, 1u << 13, &lighting);
+        const uint faces = gpu_mesher_read_faces(&mesher);
+        zox_tst_check(faces == 1, "liquid mode [%i] made [%u] faces, expected its top", mode, faces);
+        float4 vertices[4];
+        if (faces == 1 && zox_gpu_storage_read(mesher.vertices, 0, sizeof(vertices), vertices)) {
+            const float top = mode ? 0.5f : 1.0f;
+            const float3 expected[4] = { { 0, top, 0 }, { 0, top, 1 }, { 1, top, 1 }, { 1, top, 0 } };
+            for (byte i = 0; i < 4; i++) {
+                const float3 actual = { vertices[i].x, vertices[i].y, vertices[i].z };
+                zox_tst_check(float3_equals(actual, expected[i]),
+                    "liquid mode [%i] corner [%i] is [%f %f %f], expected [%f %f %f]", mode, i,
+                    actual.x, actual.y, actual.z, expected[i].x, expected[i].y, expected[i].z);
+            }
+        }
+        float2 uvs[4];
+        if (faces == 1 && zox_gpu_storage_read(mesher.vertex_uvs, 0, sizeof(uvs), uvs)) {
+            float2 low = uvs[0], high = uvs[0];
+            for (byte i = 1; i < 4; i++) {
+                low.x = fminf(low.x, uvs[i].x);
+                low.y = fminf(low.y, uvs[i].y);
+                high.x = fmaxf(high.x, uvs[i].x);
+                high.y = fmaxf(high.y, uvs[i].y);
+            }
+            zox_tst_check(fabsf(high.x - low.x - 1) < 0.01f && fabsf(high.y - low.y - 1) < 0.01f,
+                "liquid mode [%i] uvs do not span the whole texture", mode);
+        }
+    }
+    zox_gpu_dispose_buffer(uv_buffer);
+    gpu_mesher_dispose(&mesher);
+}
+
 // tst: gpu_lod_borders, the grid the gpu meshes reads a finer neighbour's leaves, not an open coarse node's stale air
 //  - a coarse solid chunk beside a finer one, all fine voxels touching it solid but their coarse nodes left valued air
 //  - every border cell must hide; the old early-out left them air, exposing the whole internal chunk face
@@ -510,6 +643,9 @@ void zox_tsts_lights() {
     zox_tst_add("glow_view", zox_tst_glow_view_ready, zox_tst_glow_view_check, 60);
     zox_tst_set_setup("glow_view", zox_tst_glow_view_setup, 1);
     zox_tst_add("lod_lights", zox_tst_smooth_lights_ready, zox_tst_lod_lights_check, 30);
+    zox_tst_add("gpu_compute_minimal", zox_tst_smooth_lights_ready, zox_tst_gpu_compute_minimal_check, 10);
+    zox_tst_add("gpu_mesh_minimal", zox_tst_smooth_lights_ready, zox_tst_gpu_mesh_minimal_check, 10);
+    zox_tst_add("gpu_liquid_minimal", zox_tst_smooth_lights_ready, zox_tst_gpu_liquid_minimal_check, 10);
     zox_tst_add("gpu_lod_borders", zox_tst_smooth_lights_ready, zox_tst_gpu_lod_borders_check, 10);
     zox_tst_add("gpu_lod_depths", zox_tst_smooth_lights_ready, zox_tst_gpu_lod_depths_check, 30);
     zox_tst_add("gpu_mesh_plan", zox_tst_gpu_mesh_plan_ready, zox_tst_gpu_mesh_plan_check, 10);

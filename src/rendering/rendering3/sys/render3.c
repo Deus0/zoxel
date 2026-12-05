@@ -1,6 +1,7 @@
 // NOTE: Rendering Skybox atm and debug cube
 // where each main camera last drew a RenderAtCamera mesh (tst coop_skybox)
 float3 render_at_camera_drawn[max_cameras];
+extern byte noskybox;
 
 void basic3_render_system(iter* it) {
     zox_sys_on_begin();
@@ -30,6 +31,9 @@ void basic3_render_system(iter* it) {
         zox_sys_i(MeshIndicies, indicies);
         zox_sys_i(MaterialGPULink, material);
         zox_sys_i(MaterialBasic3D, attributes);
+        if (noskybox && zox_has(e, RenderAtCamera)) {
+            continue;
+        }
         if (!indicies->length || (zox_has(e, MeshRenderCount) && !zox_getv(e, MeshRenderCount))) {
             continue;
         }

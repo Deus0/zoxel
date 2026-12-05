@@ -23,7 +23,7 @@ static inline guint zox_gpu_storage_mesh_vao(guint vertices, guint indices, guin
     return 0;
 }
 static inline void zox_gpu_dispose_vao(guint vao) { (void) vao; }
-static inline void zox_gpu_draw_indirect(guint vao, guint command) { (void) vao; (void) command; }
+static inline void zox_gpu_draw_indirect(guint vao, guint command, uint direct_count) { (void) vao; (void) command; (void) direct_count; }
 static inline void zox_gpu_program_float4x4(guint program, const char* name, float4x4 value) { (void) program; (void) name; (void) value; }
 static inline void zox_gpu_program_int(guint program, const char* name, int value) { (void) program; (void) name; (void) value; }
 static inline void zox_gpu_program_float4(guint program, const char* name, float4 value) { (void) program; (void) name; (void) value; }

@@ -187,7 +187,42 @@ rule.
 
 The phone also confirmed that only opaque terrain was affected; water remained correct and used the CPU mesher at that time. The regression window included commit `8ddf5c732`, which added block lighting as a second `R32_UINT` vertex attribute sharing the sky-light buffer at a four-byte offset. The compute UV oracle still passes, so the UVs are not missing from the mesh data. Packing the adjacent sky/block words into one `R32G32_UINT` / `uvec2` simplified the draw interface, and host Vulkan/OpenGL UV, geometry, lighting and terrain checks passed, but the Xiaomi 14 confirmed that this **did not fix the corruption** either. Do not treat either the barrier or attribute packing as the established root cause.
 
-A full Android `perf_terrain` run in a hardware x86_64 emulator on the Radeon 780M (RADV) then passed and its captured terrain was clean. The `zox_gpu_uv_debug` raw-UV diagnostic also rendered cleanly there. These results do not reproduce the Xiaomi/Adreno corruption; the ARM64 diagnostic APK is for comparing the phone's actual vertex UV input against that clean reference.
+A full Android `perf_terrain` run in a hardware x86_64 emulator on the Radeon 780M (RADV) then passed and its captured terrain was clean. The `zox_gpu_uv_debug` raw-UV diagnostic also rendered cleanly there. A normal textured rebuild passed `perf_terrain`, `terrain_meshing_underside` and `stream_seams` on RADV, and `terrain_meshing_view` on SwiftShader. These results do not reproduce the Xiaomi/Adreno corruption; the ARM64 diagnostic APK is for comparing the phone's actual vertex UV input against that clean reference.
+
+On the connected Xiaomi 14 (Adreno 750), `terrain_gpu_mesh` initially passed with 9,319 faces while the plain
+no-skybox/no-post `terrain_smoke` capture had zero non-background pixels. Zero Vulkan workers and direct indexed draws
+did not change it, ruling out secondary command recording and indirect-command reads. A one-voxel oracle then found the
+actual failure: the shader's debug channel calculated all four corners correctly, and every packed `w` survived, but the
+vertex buffer held zero `xyz` for corners 1–3. A compute-to-compute copy saw the same zeros, ruling out stale CPU
+readback. The reduced four-corner writer passed; buffer qualifiers, expression rewrites and loop-comparison changes did
+not.
+
+The common emitter's direction/subface/corner nesting triggered the bad Adreno position stores. `emit_vertex` now owns
+one corner's UVs, height, packed metadata and stores, and the face calls it explicitly for corners 0, 1, 2 and 3. This
+removes the innermost dynamic loop without splitting or disabling the meshing algorithm. This is platform-independent:
+there is no device or backend conditional; all OpenGL and Vulkan compute meshing uses the same `emit_vertex` source.
+The permanent `gpu_mesh_minimal` and `gpu_liquid_minimal` oracles assert exact positions (including full/half liquid
+heights and whole-texture UVs), while `gpu_mesh` checks every face's corners and indices against the CPU reference at
+all depths. `gpu_lod_borders`, `gpu_lod_depths`, `terrain_gpu_mesh`, `terrain_smoke`, `liquid_smoke` and
+`liquids_smoke` cover the LOD, streaming and rendered paths. These are registered regular tests, not one-off phone probes. The Xiaomi failure was
+deterministic, so these oracles catch the old shader there; another driver can correctly compile the old pattern and pass.
+Host/emulator passes alone therefore cannot prove an Adreno-specific codegen regression is absent—run the affected
+physical device after changing this emitter. On the phone, `gpu_mesh_minimal`, `gpu_lod_borders`, `terrain_gpu_mesh` (18 active meshes, 9,319 faces) and `terrain_smoke` (424,002
+drawn pixels, 187,523 in the centre) pass. Normal `perf_terrain` also passes with all 35 shown meshes on the GPU; its
+opaque terrain is visibly intact. Host Vulkan passes the minimal oracle, 86 full mesh/reference checks, 13 UV checks,
+both LOD suites, `terrain_gpu_mesh`, `terrain_smoke` and `perf_terrain`.
+
+The large cyan water wall was a separate renderer bug, also reported on the Retroid Pocket Mini. The four-chunk
+`liquids_smoke` fixture reproduced it on host Vulkan and OpenGL, so it is not Adreno-specific. The GPU water buffers,
+indices, transforms and shader uniforms were all correct; skipping `chunk_gpu_transparent_render_system` did not remove
+the plane. The actual source was `chunk3_transparent_render_system`: unlike the opaque CPU renderer, it lacked a
+`!GpuMesh` exclusion and drew compute buffers through the CPU textured shader with the wrong vertex/light layout. Adding
+that exclusion reduced the fixture from 92,370 covered pixels to 938, matching its CPU control (943). The bounded-coverage
+oracle fails the old giant plane and passes on host Vulkan GPU, OpenGL GPU and CPU paths. Phone confirmation is pending
+the nightly build. `gpu_liquid_minimal` also passes all 18 full/half-height, whole-texture and split-light checks there.
+
+Separately, out-of-frame compute dispatch now waits for the frame before allocating its descriptor set, so a later upload
+wait cannot reset the pool still used by that dispatch. The minimal compute write/read probe passes on host and phone.
 
 ## Edge cases
 

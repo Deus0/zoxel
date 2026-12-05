@@ -24,14 +24,31 @@
 int main(int argc, char* argv[]) {
 #if defined(zox_android) && defined(zox_tests)
     static char android_tst[PROP_VALUE_MAX];
+    static char android_vk_workers[PROP_VALUE_MAX];
+    if (__system_property_get("debug.zoxel.vk_workers", android_vk_workers) > 0) {
+        setenv("ZOX_VK_WORKERS", android_vk_workers, 1);
+    }
+    static char android_vk_direct[PROP_VALUE_MAX];
+    if (__system_property_get("debug.zoxel.vk_direct", android_vk_direct) > 0) {
+        setenv("ZOX_VK_DIRECT", android_vk_direct, 1);
+    }
+    static char android_vk_nocull[PROP_VALUE_MAX];
+    if (__system_property_get("debug.zoxel.vk_nocull", android_vk_nocull) > 0) {
+        setenv("ZOX_VK_NOCULL", android_vk_nocull, 1);
+    }
+    static char android_cpu_meshing[PROP_VALUE_MAX];
+    const byte cpu_meshing = __system_property_get("debug.zoxel.cpu_meshing", android_cpu_meshing) > 0;
     if (__system_property_get("debug.zoxel.tst", android_tst) > 0) {
-        static char* android_argv[5];
+        static char* android_argv[8];
         android_argv[0] = argv[0];
         android_argv[1] = "--tst";
         android_argv[2] = android_tst;
         android_argv[3] = "--autostart";
-        android_argv[4] = NULL;
         argc = 4;
+        if (cpu_meshing) {
+            android_argv[argc++] = "--cpu_meshing";
+        }
+        android_argv[argc] = NULL;
         argv = android_argv;
     }
 #endif

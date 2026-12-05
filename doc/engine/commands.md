@@ -42,6 +42,8 @@ and add it to this doc and to `--help` too.
 | `--openglcore` | use desktop OpenGL core | sdl |
 | `-e` | OpenGL ES override for the renderer | [rendering](../../src/rendering/fun/terminal.c) |
 | `--nopost` | start with PostProcessing off: screen cameras draw direct, with no screen render texture; the Video toggle can enable it live, and the flag overrides the settings file | [rendering](../../src/rendering/fun/terminal.c) |
+| `--noskybox` | no skybox, leaving a plain camera background for tests | apps |
+| `--nohud` `--noui` | no UI, for screenshots of the world | apps |
 | `--outlines` / `--nooutlines` | the Camera Outlines setting (outlined vox models, doc/plans/outlines.md), over the settings file's | [post_processing](../../src/rendering/cameras/post_processing/fun/terminal.c) |
 | `--tonemap <n>` | the Tonemap setting: how a render camera's colours past 1 reach the screen, 0 clamp, 1 soft, 2 filmic (doc/plans/hdr.md), over the settings file's | [post_processing](../../src/rendering/cameras/post_processing/fun/terminal.c) |
 | `--bloom` / `--nobloom` | the Bloom setting: bright colours glow into their surroundings (doc/plans/hdr.md), over the settings file's | [post_processing](../../src/rendering/cameras/post_processing/fun/terminal.c) |
