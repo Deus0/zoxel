@@ -15,6 +15,9 @@
  *      - Remove GameStateTarget and just set directly
  *
  * */
+#ifdef zox_tests
+#include "tst/level.c"
+#endif
 #include "dat/_.c"
 #include "com/_.c"
 #include "pre/_.c"
@@ -29,6 +32,9 @@
 
 void import_games(ecs* world) {
     zox_module(games);
+#ifdef zox_tests
+    add_hook_on_boot(zox_tst_level_boot);
+#endif
     zox_components_games(world);
     zox_systems_games(world);
     add_hook_terminal_command(process_arguments_games);

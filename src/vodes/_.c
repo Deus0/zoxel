@@ -21,7 +21,7 @@ byte zox_disable_vodes = 0;
 #include "activations/_.c"
 
 #ifdef zox_tests
-// the test level (_/tst zox_tst_add_level): no block voxes (grass, flowers)
+// the test level (games/tst/level.c): no block voxes (grass, flowers)
 void zox_tst_level_vodes() {
     zox_disable_vodes = 1;
 }

@@ -30,7 +30,7 @@ byte zox_disable_homes = 0;
 #endif
 
 #ifdef zox_tests
-// the test level (_/tst zox_tst_add_level): no towns
+// the test level (games/tst/level.c): no towns
 void zox_tst_level_towns() {
     zox_disable_towns = 1;
 }

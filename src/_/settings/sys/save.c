@@ -40,9 +40,9 @@ void setting_save_system(iter* it) {
                 }
             } else if (zox_has(e, SettingFloat)) {
                 float value = zox_getv(e, SettingFloat);
-                fprintf(file, "%s:float:%.01f\n", name->value, value);
+                fprintf(file, "%s:float:%.9g\n", name->value, value);
                 if (dbg_log) {
-                    zox_log("   - Saved Float [%s] [%i]", name->value, value);
+                    zox_log("   - Saved Float [%s] [%f]", name->value, value);
                 }
             }
         }

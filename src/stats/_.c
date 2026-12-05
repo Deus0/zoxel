@@ -25,10 +25,21 @@ extern entity Sleeping;
 #include "tst/_.c"
 #endif
 
+static void process_arguments_stats(ecs* world, char* args[], int count) {
+    for (int i = 1; i < count; i++) {
+        if (!strcmp(args[i], "--nouis")) {
+            zox_disable(zox_id(character_name_labels_system));
+            zox_disable(zox_id(healthbar_spawner_system));
+            zox_log("+ [nouis] disabled character labels and healthbars");
+        }
+    }
+}
+
 void import_stats(ecs* world) {
     zox_module(stats);
     zox_components_stats(world);
     zox_systems_stats(world);
+    add_hook_terminal_command(process_arguments_stats);
     add_hook_spawn_prefabs(spawn_prefabs_stats);
     add_hook_spawn_prefabs(zox_events_stats);
     zox_add_module(statsui);

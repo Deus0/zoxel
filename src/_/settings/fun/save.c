@@ -29,41 +29,12 @@ byte zox_settings_is_from_args(const char* name) {
     return 0;
 }
 
-// Helpers to find ~/.config/<appname>/settings.cfg
+// The pathing module owns platform config locations; --nosaves uses its temporary saves root.
 static const char* get_settings_file(const char *app_name) {
     static char final_path[2048];
     char base_path[1024];
-    const char* home = getenv("HOME");
-    // --nosaves (tests): settings live in the temp saves folder, so the user's settings
-    // (i.e. a far render distance) neither override test args like --tiny nor get overwritten
-    if (zox_saves_root[0]) {
-        snprintf(final_path, sizeof(final_path), "%s%csettings.cfg", zox_saves_root, char_slash);
-        return final_path;
-    }
-#if zox_windows
-    const char* appdata = getenv("APPDATA");
-    if (appdata && *appdata) {
-        // Windows preferred: %APPDATA%\<appname>
-        snprintf(base_path, sizeof(base_path), "%s%c%s", appdata, char_slash, app_name);
-    } else if (home && *home) {
-        // Fallback: C:\Users\<user>\AppData\Roaming\<appname>
-        snprintf(base_path, sizeof(base_path), "%s%cAppData%cRoaming%c%s",
-                 home, char_slash, char_slash, char_slash, app_name);
-    } else {
-        strcpy(base_path, ".");
-    }
+    get_config_directory(app_name, base_path, sizeof(base_path));
     zox_mkdir(base_path);
-#else
-    const char* xdg = getenv("XDG_CONFIG_HOME");
-    if (xdg && *xdg) {
-        snprintf(base_path, sizeof(base_path), "%s%c%s", xdg, char_slash, app_name);
-    } else if (home && *home) {
-        snprintf(base_path, sizeof(base_path), "%s%c.config%c%s", home, char_slash, char_slash, app_name);
-    } else {
-        strcpy(base_path, ".");
-    }
-    zox_mkdir(base_path);
-#endif
     snprintf(final_path, sizeof(final_path), "%s%csettings.cfg", base_path, char_slash);
     return final_path;
 }

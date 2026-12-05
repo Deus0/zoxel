@@ -17,7 +17,7 @@
 #endif
 
 #ifdef zox_tests
-// the test level (_/tst zox_tst_add_level): no npcs streamed in, a test spawns its own
+// the test level (games/tst/level.c): no npcs streamed in, a test spawns its own
 void zox_tst_level_npcs() {
     disable_npcs = 1;
 }

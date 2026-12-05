@@ -186,14 +186,14 @@ void on_boot_game_ui(
 }
 
 // premade for games, on zox_game_boot: the first player's start menu, or a new realm with --autostart
-//  - tests that check the menus (zox_tst_menus) ignore --autostart
+//  - tests that check the menus ignore --autostart
 void spawn_boot_menu(ecs* world) {
     const entity player = zox_players[0];
     const entity canvas = zox_get_link(world, player, CanvasLink);
     if (!zox_valid(canvas)) {
         return;
     }
-    if (zox_autostart && !zox_tst_menus) {
+    if (zox_autostart && (!zox_tst_selected || !zox_tst_selected->menus)) {
         autostart_new_realm(world, player);
     } else {
         spawn_menu_start(world, player, canvas);

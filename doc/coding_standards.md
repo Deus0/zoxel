@@ -485,7 +485,7 @@ Always use the lowest module possible. A test never goes higher just because it 
   (`zox_tst_chunk3_parent_ready`, lights/tst), not streamed terrain
 - no player needed: most tests only need terrain streamed, so use a world of its own and a streamer or camera
   (`zox_tst_world_ready`, `spawn_streamer`), and a bare body (Position3D, Bounds3D, Velocity3D) for physics
-- a player needed: `zox_tst_player_spawn_ready` and `zox_tst_player_character` are declared in `src/_/tst`, so a
+- a player needed: `zox_tst_player_spawn_ready` and `zox_tst_player_character` are declared in `src/controllers/tst/fixtures.h`, so a
   lower module waits on the player the game spawns without seeing `CharacterLink`
 - needing something from a higher module (i.e. `town_at`): the lowest module that sees it, or split the test
 

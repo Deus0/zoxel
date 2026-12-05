@@ -69,8 +69,9 @@ setting has that name). The options menu's toggles and sliders do the same (huds
 ## Save and load
 
 - **Save:** `setting_save_system` runs on settings with `Update` (the frame after their `Dirty`), and writes them
-  all once: `~/.config/<game>/settings.cfg`, or the saves folder with `--nosaves` (tests). Lines are
-  `name:type:value`, i.e. `Music:float:0.5`.
+  all once. `get_config_directory` in core pathing owns the platform location: `~/.config/<game>/settings.cfg` on
+  Linux, the app's config folder on Windows, and the shared app saves location on Android and Web. `--nosaves` uses
+  the test's temporary saves root. Lines are `name:type:value`, i.e. `Music:float:0.5`; floats keep round-trip precision.
 - **Load:** the app's `LoadSettings` goes start, spawn, run, end; at run it reads the file and sets each by name.
   Unknown names and bad lines are skipped; ones set by launch args (`--tiny` sets Far RD) are kept.
   Loading dirties every setting, so the save rewrites the file a frame later.
@@ -83,6 +84,7 @@ setting has that name). The options menu's toggles and sliders do the same (huds
 | settings_apply | one setting of each module reaches its global, and the file |
 | settings_drag | one changed every frame reaches the game every frame |
 | settings_load | a file loaded sets the game's values, bad lines skipped |
+| settings_persist | integration/game test: a file loads at boot, changed values save exactly, then reload; the old one-decimal writer fails it |
 | options_toggle, xr_options | the menus that change them |
 | options_tabs | the menu's tabs: each shows only its settings, in order; every setting on one tab |
 

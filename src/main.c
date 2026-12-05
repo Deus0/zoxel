@@ -5,6 +5,9 @@
 #endif
 #include "_/_.c"
 #define zox_core_implementation_visible
+#ifdef zox_tests
+#include "controllers/tst/fixtures.h"
+#endif
 #include "modules.c"
 
 // Why is this here?

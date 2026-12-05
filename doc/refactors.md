@@ -146,6 +146,10 @@ The bigger, current ones, with the most detail.
 
 ### Module split (engine refactor)
 
+- Move `src/_/settings` to a top-level `src/settings` module after Core's args and before Apps. Settings owns its
+  components, change helpers and file IO; each feature module still owns its settings and apply observers. Do this as
+  a separate boundary change, not mixed into a persistence fix.
+
 1. Write `bsh/tools/module_deps.sh` to trace dependencies between modules and generate `src/modules.c`. Show the symbol and source location behind each edge so backward references and cycles can be reviewed. Generate a stable include order, preserve current startup registration, and check that a second run produces the same file.
    - The first pass reports source-level candidates. Run `bash bsh/tools/module_deps.sh --module _` to review the foundation. Regenerate with `--write`. GCC probes each discovered module against the foundation and successive groups of compilable modules. Flecs imports follow that order subject to registration dependencies. Use `--check` to detect drift.
 2. Compile the foundation (`src/_/_.c`) as the first separate object. Expose shared declarations in `src/_/_.h` and keep definitions, including private debug state and shared Flecs IDs, in their owning module. Keep the remaining modules together in `main.c`. Cache objects per build configuration and track included files so public header changes rebuild every consumer. Time the same focused test through `bsh/tst.sh` before and after the split. Verify that a private foundation edit rebuilds only its object and relinks, and that a repeat with no edits skips compilation.

@@ -16,7 +16,7 @@ byte zox_disable_vegetation = 0;
 #endif
 
 #ifdef zox_tests
-// the test level (_/tst zox_tst_add_level): no plants or trees
+// the test level (games/tst/level.c): no plants or trees
 void zox_tst_level_vegetation() {
     zox_disable_vegetation = 1;
 }

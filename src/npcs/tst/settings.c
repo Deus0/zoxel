@@ -2,8 +2,9 @@
 //  - settings_spawn: every module's settings are on the app, each once (spawned by its InitializeEvent)
 //  - settings_drag: one changed every frame (a slider dragged) reaches the game each frame, not only the first
 //  - settings_load: a settings file loaded (LoadSettings run) sets the game's values, its bad lines skipped
+//  - settings_persist: a file loads at boot, exact values save, then load again after the game's values change
 //  - in npcs/tst: the lowest module that sees every setting's module
-//  - run: bash bsh/tst.sh settings_spawn (settings_drag, settings_load)
+//  - run: bash bsh/tst.sh settings_spawn (settings_drag, settings_load, settings_persist)
 const char* zox_tst_settings_names[] = {
     "Fog", "Downscale", "Volume", "Music", "SFX", "UI Scale", "Block Res", "Outlines", "Near RD",
     "Far RD", "Vertical RD", "No Lods", "No Frustums", "Npc Spawn", "Npc Range", "No Npcs", "No Humans", "GPU Meshing",
@@ -17,6 +18,22 @@ int zox_tst_settings_drag_seen = 0;     // frames whose value the game had, of z
 float zox_tst_settings_drag_last = -1;
 byte zox_tst_settings_load_stage = 0;
 byte zox_tst_settings_load_outlines = 0;
+byte zox_tst_settings_boot_outlines = 0;
+byte zox_tst_settings_boot_written = 0;
+byte zox_tst_settings_boot_loaded = 0;
+byte zox_tst_settings_saved_outlines = 0;
+
+void zox_tst_settings_boot_setup() {
+    snprintf(zox_saves_root, sizeof(zox_saves_root), "%s", zox_tst_path("settings_persist"));
+    zox_mkdir(zox_saves_root);
+    zox_tst_settings_boot_outlines = !zox_block_outlines;
+    FILE* file = fopen(get_settings_file(game_name), "w");
+    if (file) {
+        fprintf(file, "Music:float:0.7\nFog:float:0.25\nOutlines:byte:%i\n", zox_tst_settings_boot_outlines);
+        fclose(file);
+        zox_tst_settings_boot_written = 1;
+    }
+}
 
 // the app with its Music setting (found, not set: setting it dirties it)
 static inline byte zox_tst_settings_ready_app(ecs* world) {
@@ -156,8 +173,87 @@ void zox_tst_settings_load_check(ecs* world) {
         zox_block_outlines, zox_tst_settings_load_outlines);
 }
 
+static byte zox_tst_settings_saved() {
+    FILE* file = fopen(get_settings_file(settings_game_name), "r");
+    if (!file) {
+        return 0;
+    }
+    int found = 0;
+    char line[256];
+    while (fgets(line, sizeof(line), file)) {
+        line[strcspn(line, "\r\n")] = 0;
+        const char* value = strrchr(line, ':');
+        if (!value) {
+            continue;
+        }
+        found += !strncmp(line, "Music:float:", 12) && fabsf(strtof(value + 1, NULL) - 0.25f) < 0.0001f;
+        found += !strncmp(line, "Fog:float:", 10) && fabsf(strtof(value + 1, NULL) - 0.35f) < 0.0001f;
+    }
+    fclose(file);
+    return found == 2;
+}
+
+byte zox_tst_settings_boot_ready(ecs* world) {
+    zox_tst_progress(zox_tst_settings_load_stage * 1000 + ++zox_tst_settings_f);
+    if (!zox_tst_settings_ready_app(world)) {
+        return zox_tst_settings_f > 600;
+    }
+    if (zox_tst_settings_load_stage == 0) {
+        zox_tst_waiting = "the saved settings to load during boot";
+        if (zox_getv(main_app, LoadSettings) != zox_load_settings_end || zox_tst_settings_changing(world)) {
+            return zox_tst_settings_f > 600;
+        }
+        zox_tst_settings_boot_loaded = fabsf(volume_music - 0.7f) < 0.0001f &&
+            fabsf(fog_density - 0.25f * fog_settings_mul) < 0.0001f &&
+            zox_block_outlines == zox_tst_settings_boot_outlines;
+        zox_tst_settings_saved_outlines = !zox_block_outlines;
+        set_app_setting_float(world, main_app, "Music", 0.25f);
+        set_app_setting_float(world, main_app, "Fog", 0.35f);
+        set_app_setting_byte(world, main_app, "Outlines", zox_tst_settings_saved_outlines);
+        zox_tst_settings_load_stage = 1;
+        zox_tst_settings_f = 0;
+        return 0;
+    }
+    if (zox_tst_settings_load_stage == 1) {
+        zox_tst_waiting = "the changed settings to save without losing precision";
+        const byte applied = fabsf(volume_music - 0.25f) < 0.0001f &&
+            fabsf(fog_density - 0.35f * fog_settings_mul) < 0.0001f &&
+            zox_block_outlines == zox_tst_settings_saved_outlines;
+        if (applied && !zox_tst_settings_changing(world) && zox_tst_settings_saved()) {
+            volume_music = 0.9f;
+            fog_density = 0.9f * fog_settings_mul;
+            zox_block_outlines = !zox_tst_settings_saved_outlines;
+            zox_setv(main_app, LoadSettings, zox_load_settings_run);
+            zox_tst_settings_load_stage = 2;
+            zox_tst_settings_f = 0;
+            return 0;
+        }
+        return zox_tst_settings_f > 120;
+    }
+    zox_tst_waiting = "the saved values to load again";
+    const byte loaded = fabsf(volume_music - 0.25f) < 0.0001f &&
+        fabsf(fog_density - 0.35f * fog_settings_mul) < 0.0001f &&
+        zox_block_outlines == zox_tst_settings_saved_outlines;
+    return loaded || zox_tst_settings_f > 120;
+}
+
+void zox_tst_settings_boot_check(ecs* world) {
+    (void) world;
+    zox_tst_check(zox_tst_settings_boot_written, "couldn't write the boot settings file");
+    zox_tst_check(zox_tst_settings_boot_loaded, "the file's Music, Fog and Outlines didn't load during boot");
+    zox_tst_check(zox_tst_settings_load_stage == 2, "the changed settings weren't saved exactly");
+    zox_tst_check(fabsf(volume_music - 0.25f) < 0.0001f, "reloaded Music [%.2f], not [0.25]", volume_music);
+    zox_tst_check(fabsf(fog_density - 0.35f * fog_settings_mul) < 0.0001f,
+        "reloaded Fog [%f], not [%f]", fog_density, 0.35f * fog_settings_mul);
+    zox_tst_check(zox_block_outlines == zox_tst_settings_saved_outlines,
+        "reloaded Outlines [%i], not [%i]", zox_block_outlines, zox_tst_settings_saved_outlines);
+}
+
 void zox_tsts_settings(ecs* world) {
     (void) world;
+    zox_tst_add("settings_persist", zox_tst_settings_boot_ready, zox_tst_settings_boot_check, 30);
+    zox_tst_set_setup("settings_persist", zox_tst_settings_boot_setup, 1);
+    zox_tst_set_game("settings_persist");
     zox_tst_add("settings_spawn", zox_tst_settings_spawn_ready, zox_tst_settings_spawn_check, 30);
     zox_tst_set_setup("settings_spawn", NULL, 1);
     zox_tst_add("settings_drag", zox_tst_settings_drag_ready, zox_tst_settings_drag_check, 30);

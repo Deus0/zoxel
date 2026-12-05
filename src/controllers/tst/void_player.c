@@ -9,6 +9,14 @@
 //  - its camera on its head, first person (attach_camera_to_character), the player playing (set straight: not its
 //    state machine's way in, which waits on terrain and spawns the game's ui), the menu's ui hidden (nohud)
 extern byte nohud;
+byte zox_tst_void = 0;              // the running test's player character is in the void (controllers/tst/void_player.c)
+
+// a test's player character in the void, no game started (zox_tst_set_setup(name, zox_tst_void_setup, 1)): its
+//  zox_tst_player_spawn_ready spawns it there
+void zox_tst_void_setup() {
+    zox_tst_void = 1;
+}
+
 const float3 zox_tst_void_spot = { 0, 1000, 0 };
 byte zox_tst_void_stage = 0;
 int zox_tst_void_frames = 0;

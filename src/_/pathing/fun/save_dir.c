@@ -41,6 +41,40 @@ void get_home_directory(char *path, size_t size) {
 #endif
 }
 
+void get_config_directory(const char *game, char *path, size_t size) {
+    if (zox_saves_root[0]) {
+        snprintf(path, size, "%s", zox_saves_root);
+        return;
+    }
+#ifdef zox_windows
+    const char *appdata = getenv("APPDATA");
+    const char *home = getenv("HOME");
+    if (appdata && *appdata) {
+        snprintf(path, size, "%s%c%s", appdata, char_slash, game);
+    } else if (home && *home) {
+        snprintf(path, size, "%s%cAppData%cRoaming%c%s", home, char_slash, char_slash, char_slash, game);
+    } else {
+        snprintf(path, size, ".");
+    }
+#elif defined(zox_android) || defined(zox_web)
+    get_home_directory(path, size);
+    const size_t length = strlen(path);
+    if (length < size) {
+        snprintf(path + length, size - length, "%s", game);
+    }
+#else
+    const char *xdg = getenv("XDG_CONFIG_HOME");
+    const char *home = getenv("HOME");
+    if (xdg && *xdg) {
+        snprintf(path, size, "%s%c%s", xdg, char_slash, game);
+    } else if (home && *home) {
+        snprintf(path, size, "%s%c.config%c%s", home, char_slash, char_slash, game);
+    } else {
+        snprintf(path, size, ".");
+    }
+#endif
+}
+
 void get_save_directory(
     const char *game,
     char *path, size_t size

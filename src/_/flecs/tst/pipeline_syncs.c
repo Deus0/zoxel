@@ -89,7 +89,3 @@ threaded phase? (listed above)", merges, zox_tst_pipeline_merges_max);
     zox_tst_check(!sandwiched, "[%i] main thread systems between multi threaded ones", sandwiched);
     ecs_pipeline_stats_fini(&stats);
 }
-
-void zox_tsts_pipeline_syncs(ecs* world) {
-    zox_tst_add("pipeline_syncs", zox_tst_player_spawn_ready, zox_tst_pipeline_syncs_check, 120);
-}

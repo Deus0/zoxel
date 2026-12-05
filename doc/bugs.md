@@ -13,22 +13,12 @@ Failing and flaky tests. Each: what fails, solo or only under load, what's known
 
 ### Flaky broken tests
 Current nightly/release blockers; keep intermittent entries here until a full github run passes.
-- terrain face regression: shared voxel_border tiles now subdivide partial mixed-LOD faces on CPU and GPU; focused exact
-  tests cover all six directions and depth 5. Moving tests assert missing and stable excess faces separately; the current
-  source still needs a fresh PC playtest because the user saw extra faces during earlier iterations
+No current entries. Keep intermittent entries here until a full GitHub run passes; the fixed terrain-face regression and
+its fresh CPU/GPU playtests are recorded in [done.md](done.md).
 
 ### Test fixes
 Failing tests from full runs, worked through slowly; making tests smaller and faster is ongoing too (onboarding
 section 7, doc/engine/tests.md). Each: what fails, solo or only under load, what's known.
-- a lod swap waiting on the lights round it (chunk_mesh_ready) lets its old mesh build again meanwhile
-  (chunk_mesh_hold_system, for holes beside it): relit from the chunk's finer lights it's lighter, its swap's light
-  come early (tst lod_light_flash_world counts it apart). Rebuilding the old lod mid swap is wasted work too
-- tst lod_light_flash_world on vulkan: [11] faces dark then lit 1 run in 1 (2026-11-30; gl 8 of 8 since the swaps wait on
-  the lights round them), i.e. chunk [3x1x-2] dir [3] [195] to [255] after [17] frames; it flaked before too
-- tst lod_swap: a hole 1 run in 10 (2026-11-30, gl): a material's mesh at depth 1 shown with no faces as it rebuilt,
-  swapped to from depth 4 (306 faces)
-- game test npc_talk: the fake mouse's right button (zox_tst_mouse_right) never sets TriggerActionB while playing
-  (player3d_trigger_system's ZevicePointerRight), so it sets the trigger itself; find why, then press it
 - xr stick facing a flat wall directly: the body's own shallow collision bounds can put the near-plane probe in the
   wall even with no stick lead; the original angled staircase wall doesn't. Head-in-wall fading is still not done
   (doc/tech/vr.md): decide the body clearance / fade behavior together and give direct penetration and recovery a test
@@ -105,19 +95,22 @@ doc/howto/tests.md), then the bug fixed there; the game test stays a tool, or go
 
 ### Other test failures
 
-- tst item_split times out waiting for "paused" after button_event_pause_game (on master too, 2026-11-27): likely
-  the same as resume_no_punch below
+- The Core-isolation work's parallel run had 67 failures; 61 passed alone from the same binary. These six still failed
+  alone on 2026-12-06 (logs in `tst/core_parallel_final/solo/`); the last pushed GitHub run predates this local work:
+	- `navigator_grid`: stick right selected 2 rather than 1; stick down selected 10 rather than the next row's 5
+	- `water_block`: no shown transparent mesh; water had 0 rather than 2 faces and bricks 0 rather than 42
+	- `place_mesh`: after placement the depth-4 chunk had one mesh but none shown, with zero vertices
+	- `doorway`: the body stopped at x 7.5 before the wall at x 8–9
+	- `door_glow`: stalled waiting for the hall to finish building
+	- `slime_pounce`: the slime squashed but dealt no player damage within 15 seconds
 - tst.sh removes /tmp/zoxel_nosaves_<pid> folders whose pid isn't alive: in a sandbox with its own pid namespace
   (codex exec) every other running test's pid looks dead, so a parallel test lost its save folder mid run
   (coop_respawn_navigator, 100 save errors, 2026-11-26)
-- tst resume_no_punch times out waiting for the pause menu (on 4e9f9fd3c too, 2026-11-26)
 - tst block_vox_hits failed once on vulkan (15 of 72 rays at doors' tops), then passed 4 times; once on gl (6 of 72)
 - Block voxes never spawn on the test level (zox_tst_level_setup: BlocksSpawned stays off, even in the player's
   chunk), so tests of them use a game (tst doors) or a no-player world of their own (gravity_cube_vode)
 - tst end_game_cleanup fails every run (2026-11-21): the entities left after ending a game differ from the round
   before (+8 to -208), also on a7d8d3ff0 (before that day's work); see Game tests to reduce for the latest
-- tst lod_swap fails about 1 in 4 (2026-11-21): "[1] swaps drew a mesh with its light colours unbuilt (dark)", also
-  on 36f54ad2c
 - tst coop_pause (2026-11-20): on gl "resumed, player 2's screen is still dark", on vulkan "the shared canvas didn't
   reuse a low id" (the pause fades had just changed)
 - perf_stream sometimes fails: lod swaps don't settle in 20s
@@ -142,8 +135,6 @@ From playing the game: confirm, reproduce in a test, then fix.
   and LB) with an item in hand and a tooltip up; no core dump left. How were they switched (keys, mouse, gamepad),
   in split screen? Maybe the gamepad item pick up abort (fixed in a179f4344); coop_respawn_navigator (a death and
   respawn first) doesn't crash either
-- Play test the clothes' skinning (fixed 2026-11-18, doc/done/skeletons.md): sleeves, shorts, the shirt moving with
-  the parts under it; Paint Weights (debug settings) shows each bone's colour, bash bsh/poses.sh --weights
 - 3D huds in XR:
 	- the stats panel, actionbar and minimap spawn in the same spot
 		- the stats panel: spawn it over your right hand when you look at it for a few seconds, fade it out after
@@ -180,17 +171,12 @@ From playing the game: confirm, reproduce in a test, then fix.
 ### Rendering
 
 - The debug label's font disappears now and then and comes back; maybe its meshes lost while streaming (memory?)
-- The cube mesh doesn't come back after alt tab (gpu restore?)
-	- tst gpu_restore (menu, dispose and restore with the gl context kept) restores it fine: android's lost context?
-	- 2026-11-20: a restore missed the lines, particles and 2D square materials (globals), bone index buffers, the
-	  instance ubo and disabled (lod) meshes, all fixed; play test on android again
 - Cube lines (DebugCubeLines, geometry/lines/lines3): their faces from the block's visible sides, drawn over the
   overlays (depth test off)
 - The chunk bounds debug lines are broken
 
 ### UI, editor and input
 
-- The mouse doesn't go over the shared player canvas: put the mouse on its own canvas over the others
 - Alt tabbing: input stops working on return, mouse raycasting especially; on windows the mouse stays locked
 - Release builds carry many debug uis: finish the terminal ui (an input field, log lines, /help) and move the debug
   uis behind it (/testui, gizmos)

@@ -29,7 +29,7 @@ byte zox_disable_mountains = 0;
 
 #ifdef zox_tests
 #include "tst/_.c"
-// the test level (_/tst zox_tst_add_level): no mountains
+// the test level (games/tst/level.c): no mountains
 void zox_tst_level_mountains() {
     zox_disable_mountains = 1;
 }

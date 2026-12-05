@@ -345,6 +345,7 @@ void zox_tst_screenshot_check(ecs* world) {
 #include "move_feel.c"
 
 void zox_tsts_controllers(ecs* world) {
+    zox_tst_add("pipeline_syncs", zox_tst_player_spawn_ready, zox_tst_pipeline_syncs_check, 120);
     zox_on_add(zox_tst_spawn_mesh_work_event, [none] rendering.MeshDirty);
     zox_tsts_third_person_moves(world);
     zox_tsts_move_feel(world);

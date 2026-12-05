@@ -42,23 +42,12 @@ typedef struct {
 zox_tst zox_tsts[zox_tsts_max];
 int zox_tsts_count = 0;
 const char* zox_tst_name = NULL;   // set by --tst <name>
-byte zox_tst_menus = 0;             // the running test wants menus, huds skips --autostart
 byte zox_tst_testing = 0;           // a test was selected before boot, unlike the transient zox_tst_name
-byte zox_tst_gameplay = 0;          // a game test keeps the normal app's start scene; other tests don't need it
-byte zox_tst_void = 0;              // the running test's player character is in the void (controllers/tst/void_player.c)
+const zox_tst* zox_tst_selected = NULL;  // registration selected before boot
 zox_tst* zox_tst_active = NULL;
 int zox_tst_fails = 0;
 int zox_tst_checks = 0;
 const char* zox_tst_waiting = ""; // set by ready functions, logged on timeout
-// the player fixture, defined in controllers/tst (it spawns the player): tests in lower modules wait on the player the
-//  game spawns through these, so they live beside what they check (doc/coding_standards.md Test Placement)
-byte zox_tst_player_spawn_ready(ecs* world);    // 1 once the player's character stands in the terrain
-entity zox_tst_player_character(ecs* world);    // the player's character, 0 if none
-// a world without a player (controllers/tst/world_only.c): a realm of its own and its terrain, 0 until generated
-entity zox_tst_world_ready(ecs* world);
-void zox_tst_world_setup();
-extern entity zox_tst_world_realm;
-extern entity zox_tst_world_terrain;
 // fail fast: errors logged since the test started, over this ends it (--tst-errors <n>)
 uint zox_tst_errors_max = 100;
 uint zox_tst_errors_start = 0;
@@ -379,45 +368,6 @@ void zox_tst_system(iter* it) {
     zox_sys_on_end();
 } zoxd_system(zox_tst_system);
 
-// The test level (doc/coding_standards.md): tiny, flat, empty; tests spawn what they need into it
-//  - a module adds how it shrinks (zox_tst_add_level), i.e. terrain makes the land flat and one chunk far, towns,
-//      plants, block voxes and streamed npcs switch off
-//  - a test asks for it: zox_tst_set_setup(name, zox_tst_level_setup, 0); it's applied at boot, after the terminal
-//      arguments (tst.sh's --tiny would set the terrain's size over it)
-typedef void (*zox_tst_level_fun)();
-#define zox_tst_level_max 32
-zox_tst_level_fun zox_tst_level_funs[zox_tst_level_max];
-int zox_tst_level_count = 0;
-byte zox_tst_level = 0;
-
-void zox_tst_add_level(zox_tst_level_fun fun) {
-    if (zox_tst_level_count < zox_tst_level_max) {
-        zox_tst_level_funs[zox_tst_level_count++] = fun;
-    }
-}
-
-// a test's player character in the void, no game started (zox_tst_set_setup(name, zox_tst_void_setup, 1)): its
-//  zox_tst_player_spawn_ready spawns it there
-void zox_tst_void_setup() {
-    zox_tst_void = 1;
-}
-
-void zox_tst_level_setup() {
-    zox_tst_level = 1;
-}
-
-void zox_tst_level_boot(ecs* world, entity app) {
-    (void) world;
-    (void) app;
-    if (!zox_tst_level) {
-        return;
-    }
-    for (int i = 0; i < zox_tst_level_count; i++) {
-        zox_tst_level_funs[i]();
-    }
-    zox_log("+ [tst] the test level: [%i] modules shrunk", zox_tst_level_count);
-}
-
 void process_arguments_tst(ecs* world, char* args[], int count) {
     for (int i = 1; i < count; i++) {
         if (strcmp(args[i], "--profile-ms") == 0 && i + 1 < count) {
@@ -432,12 +382,11 @@ void process_arguments_tst(ecs* world, char* args[], int count) {
         if (strcmp(args[i], "--tst") == 0) {
             zox_tst_name = args[i + 1];
             zox_tst_testing = 1;
-            zox_tst_gameplay = 0;
+            zox_tst_selected = NULL;
             // tests are registered by now (module imports), setup runs before boot
             for (int j = 0; j < zox_tsts_count; j++) {
                 if (strcmp(zox_tsts[j].name, zox_tst_name) == 0) {
-                    zox_tst_menus = zox_tsts[j].menus;
-                    zox_tst_gameplay = zox_tsts[j].game;
+                    zox_tst_selected = &zox_tsts[j];
                     if (zox_tsts[j].setup) {
                         zox_tsts[j].setup();
                     }
@@ -448,26 +397,6 @@ void process_arguments_tst(ecs* world, char* args[], int count) {
             zox_tst_errors_max = (uint) atoi(args[i + 1]);
         } else if (strcmp(args[i], "--tst-timescale") == 0 && i + 1 < count) {
             zox_tst_timescale = atof(args[i + 1]);
-        }
-    }
-    for (int i = 1; i < count; i++) {
-        if (strcmp(args[i], "--nouis") == 0) {
-            // no labels or healthbars over characters, to compare (tst perf_fly)
-            const char* names[2] = { "character_name_labels_system", "healthbar_spawner_system" };
-            for (byte j = 0; j < 2; j++) {
-                entity system = 0;
-                ecs_iter_t sit = ecs_each_id(world, EcsSystem);
-                while (ecs_each_next(&sit)) {
-                    for (int k = 0; k < sit.count; k++) {
-                        const char* n = ecs_get_name(world, sit.entities[k]);
-                        if (n && !strcmp(n, names[j])) system = sit.entities[k];
-                    }
-                }
-                if (system) {
-                    ecs_enable(world, system, false);
-                }
-                zox_log("+ [nouis] [%s] [%s]", names[j], system ? "disabled" : "not found");
-            }
         }
     }
     if (zox_tst_name || zox_profile_spikes) {
@@ -492,7 +421,6 @@ void initialize_tst(ecs* world) {
     zox_tst_add("binary_size", zox_tst_binary_size_ready, zox_tst_binary_size_check, 30);
 #endif
     add_hook_terminal_command(process_arguments_tst);
-    add_hook_on_boot(zox_tst_level_boot);
     zox_system_immediate(
         zox_tst_system,
         zoxp_dbg_end,

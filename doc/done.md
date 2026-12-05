@@ -4,6 +4,21 @@ Finished work, newest first: what was done, the cause and the fix. Finished plan
 **Contents:** [12-06](#2026-12-06) · [12-05](#2026-12-05) · [12-04](#2026-12-04) · [12-01](#2026-12-01) · [11-30](#2026-11-30) · [11-29](#2026-11-29) · [11-28](#2026-11-28) · [11-27](#2026-11-27) · [11-26](#2026-11-26) · [11-25](#2026-11-25) · [11-24](#2026-11-24) · [11-23](#2026-11-23) · [11-22](#2026-11-22) · [11-21](#2026-11-21) · [11-20](#2026-11-20) · [11-19](#2026-11-19) · [11-18](#2026-11-18) · [11-17](#2026-11-17) · [11-16](#2026-11-16) · [11-15](#2026-11-15) · [Older](#moved-from-todo-2026-11-14)
 
 ## 2026-12-06
+- [x] Settings persistence: core pathing now owns `get_config_directory` on every platform instead of settings having a
+  separate desktop-only path, so Android and Web use the shared app saves location. Float settings save with round-trip
+  precision instead of one decimal. The `settings_persist` integration test covers boot load, exact save and reload and
+  fails with the old writer; the original settings unit tests still pass unchanged
+- [x] Core test isolation. Controllers owns the player and world fixtures, Games owns test-level setup, and Stats handles `--nouis`. The Core-only runner builds against Flecs and runs every test Core registers.
+- [x] Terrain priority and hidden-face work: streaming picks camera distance first and age only breaks ties. The fixed-seed
+  GPU playtest now has zero unneeded faces over 120 underside frames (the old case had 36,575 over 15), the real-game
+  `terrain_faces` audit checked 24,273 faces with none internal, and `perf_idle` rejects stationary chunk remeshing
+- [x] Pause and exit transitions: End Game closes pause UI immediately, a replacement fade holds the current value instead
+  of flickering, and the cursor and held item move to the shared overlay canvas above pause UI. Games explicitly opt into
+  game UI. `pause_menu` passed 6 checks, `menu_flow` 39 and `canvas_fade` 4
+- [x] Android startup and restore: GPU initialization records exactly the entities skipped while disposed, including ones
+  spawned afterward, rather than allocating from dirty flags; skeletons draw only their uploaded index count. Native
+  restore passed 24 checks, pending restore 6, and the host-GPU Android emulator passed both render smokes, menu
+  Home/relaunch and all 24 in-game restore checks in the same process. Physical-phone verification remains pending
 - Retroid/Xiaomi giant water planes: the CPU transparent chunk renderer matched `GpuMesh` entities and read their vec4 /
   packed-light buffers through its own float3/RGBA shader layout. It now excludes them, leaving liquids to the GPU liquid
   renderer. The new four-chunk `liquids_smoke` reproduces the old 92,370-pixel plane and fails its bounded-coverage check;
