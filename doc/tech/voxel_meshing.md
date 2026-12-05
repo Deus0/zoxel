@@ -160,6 +160,13 @@ Fast, minimal tests should prove geometry as data before launching a streamed wo
 - `stream_seams`: deterministic manually placed chunks and LOD transitions, checking settled borders against direct
   voxel reads. The streaming machinery should not be the only face-rule test.
 - `stream_seams_world`: procedural movement/soak coverage after the minimal cases pass.
+- `chunk_mesh_faces`: a deterministic 27-chunk fixture builds the centre before generating its right-hand neighbours. It
+  proves the centre first has exposed faces, then checks every drawn face on all axes after those neighbours arrive. CPU
+  and `--gpu_meshing` runs both pass seven checks with zero internal faces.
+- `terrain_faces`: manually run `bash bsh/game_tests/run.sh terrain_faces` to audit every shown mesh in valid chunks four
+  chunk cells around the real player. Its oracle uses `get_block_materials` and `block_material_hides`: non-cube models,
+  liquids and missing chunks are not solids. The host run checked 315 chunks and 24,273 faces with zero internal faces;
+  physical-device checks remain separate.
 - `terrain_meshing_view`: wait for settled meshes, four live viewport textures and an actual draw; reject a blank image.
   Inspect the resulting image with an image tool. `terrain_meshing_underside` adds two low free-roam views, and
   `terrain_meshing_depth5` repeats them with 32³ terrain chunks; run these on debug and release, on the real GPU too.
@@ -168,8 +175,9 @@ Fast, minimal tests should prove geometry as data before launching a streamed wo
   stable geometry.
 - `terrain_playtest`: audit every drawn underside frame for 120 frames, including transient unneeded faces. With seed
   `531765983`, one reproduced run produced 36,575 unneeded faces over 15 frames and a dark internal-face grid;
-  sampling only four frames missed it. Streaming can select a different spawn on another run, so the direct fixture is
-  the deterministic guard. `underside_stale.ppm` captures the first bad frame on a failure.
+  sampling only four frames missed it. The same seed with `--gpu_meshing` now passes ten checks with zero unneeded
+  faces over all 120 frames. Streaming can select a different spawn on another run, so the direct fixture is the
+  deterministic guard. `underside_stale.ppm` captures the first bad frame on a failure.
 
 For this class of bug, verify CPU/GPU meshing × OpenGL/Vulkan. Android Vulkan requires an on-device visual check. Also
 capture a real fixed-seed, no-UI game view and compare it with the geometry test. A test's screenshot must not be all

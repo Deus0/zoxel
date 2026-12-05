@@ -80,7 +80,7 @@ void import_rendering(ecs* world) {
         0
     );
 #ifdef zox_tests
-    zox_tsts_rendering();
+    zox_tsts_rendering(world);
 #endif
 }
 

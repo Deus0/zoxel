@@ -93,7 +93,6 @@ void zox_systems_basics3(ecs* world) {
     zox_render3_system(
         1,
         skeleton3_render_system,
-        [in] rendering.MeshIndicies,
         [in] rendering.MeshGPULink,
         [in] rendering.ColorsGPULink,
         [in] rendering3.BoneIndexGPULink,

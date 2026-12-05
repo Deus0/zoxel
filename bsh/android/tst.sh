@@ -15,12 +15,15 @@ out="${zox_android_tst_dir:-${root}/tst/android}"
 install=1
 render=1
 lifecycle=1
+restore=1
 apk=""
 for arg in "$@"; do
     case "${arg}" in
         --no-install) install=0 ;;
-        --render-only) lifecycle=0 ;;
-        --lifecycle-only) render=0 ;;
+        --render-only) lifecycle=0; restore=0 ;;
+        --lifecycle-only) render=0; restore=0 ;;
+        --restore-only) render=0; lifecycle=0 ;;
+        --no-restore) restore=0 ;;
         *) apk="${arg}" ;;
     esac
 done
@@ -57,6 +60,7 @@ package="${package:-org.zoxel.debug}"
 
 cleanup() {
     timeout 10 adb shell 'setprop debug.zoxel.tst ""' > /dev/null 2>&1 || true
+    timeout 10 adb shell 'setprop debug.zoxel.tst_restored ""' > /dev/null 2>&1 || true
     timeout 10 adb shell 'setprop debug.zoxel.vk_workers ""' > /dev/null 2>&1 || true
     timeout 10 adb shell 'setprop debug.zoxel.vk_direct ""' > /dev/null 2>&1 || true
     timeout 10 adb shell 'setprop debug.zoxel.vk_nocull ""' > /dev/null 2>&1 || true
@@ -147,6 +151,7 @@ start_app() {
 clear_immersive() {
     adb shell am force-stop "${package}"
     adb shell 'setprop debug.zoxel.tst ""'
+    adb shell 'setprop debug.zoxel.tst_restored ""'
     start_app
     for ((i = 0; i < 20; i++)); do
         if adb shell dumpsys window 2>/dev/null | grep -a "mCurrentFocus" | grep -aq "ImmersiveModeConfirmation"; then
@@ -235,6 +240,52 @@ if [[ ${lifecycle} == "1" ]]; then
             echo "+ [minimize_restore] PASSED, same process [${pid_after}]"
         fi
     fi
+fi
+
+if [[ ${restore} == "1" ]]; then
+    tst=gpu_restore_android
+    echo "> android [${tst}]"
+    clear_immersive
+    adb shell setprop debug.zoxel.tst "${tst}"
+    adb shell 'setprop debug.zoxel.tst_restored ""'
+    adb logcat -c
+    start_app
+    if ! wait_log '\[tst\] android_gpu_restore ready' "${out}/${tst}_ready.log" 120; then
+        echo "!! the game didn't reach its restore checkpoint"
+        tail -30 "${out}/${tst}_ready.log"
+        failures=$((failures + 1))
+    else
+        dismiss_fullscreen_notice
+        pid_before=$(adb shell pidof "${package}" | tr -d '\r')
+        adb shell input keyevent KEYCODE_HOME
+        if ! wait_background; then
+            echo "!! Home didn't move the game out of focus"
+            failures=$((failures + 1))
+        fi
+        start_app
+        if ! wait_foreground; then
+            echo "!! the game didn't regain window focus"
+            failures=$((failures + 1))
+        fi
+        dismiss_fullscreen_notice
+        pid_after=$(adb shell pidof "${package}" | tr -d '\r' || true)
+        adb shell setprop debug.zoxel.tst_restored 1
+        if wait_log "\[${tst}\] PASSED" "${out}/${tst}.log" 120 && check_log "${out}/${tst}.log"; then
+            if [[ -z "${pid_before}" || "${pid_before}" != "${pid_after}" ]]; then
+                echo "!! game process changed [${pid_before:-none}] -> [${pid_after:-none}]"
+                failures=$((failures + 1))
+            else
+                echo "+ [${tst}] PASSED, same process [${pid_after}]"
+            fi
+        else
+            echo "!! [${tst}] FAILED, log [${out#${root}/}/${tst}.log]"
+            tail -30 "${out}/${tst}.log"
+            failures=$((failures + 1))
+        fi
+    fi
+    adb shell 'setprop debug.zoxel.tst ""'
+    adb shell 'setprop debug.zoxel.tst_restored ""'
+    adb shell am force-stop "${package}"
 fi
 
 if [[ ${failures} != "0" ]]; then

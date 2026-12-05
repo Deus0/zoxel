@@ -4,8 +4,10 @@ Zoxel tests run the real game: a test boots it, waits for the world to be ready,
 
 ```bash
 bash bsh/tst.sh list                     # every test
+bash bsh/tests/core.sh                   # build and run only Core and Flecs (Linux)
 bash bsh/tst.sh player_spawn             # build debug, run one
 bash bsh/tst.sh all                      # run every test (before every commit)
+bash bsh/tests/all.sh                    # run the eight native CI shards locally, in parallel
 bash bsh/tst.sh stream_npcs --repeat 5   # intermittent bugs
 bash bsh/tst.sh <name> --gdb             # a backtrace on a crash
 bash bsh/tst.sh <name> --nobuild         # rerun without building
@@ -219,7 +221,8 @@ perf_stream [vulkan] far [8] vertical [3] meshing [gpu]: frames over 16.7ms (und
   biggest piece of work), the frame's systems time the union of their spans (`zox_sys_on_begin` to `zox_sys_on_end`,
   test builds), an average frame split into systems, merges, observers and the rest, each slow frame's largest gap
   between systems (a big merge shows there), and systems with no span (their time is only flecs' estimate).
-- `perf_idle` also logs the chunk meshes and vox instances a frame draws.
+- `perf_idle` also logs the chunk meshes and vox instances a frame draws, and fails if standing still dirties any chunk
+  mesh. This separates redundant rebuilds from the cost of drawing the settled geometry.
 
 For numbers to compare: a release build on the real gpu, the same seed and land, nothing else running:
 `zox_tst_seed=666 bash bsh/tst.sh perf_idle --release --gpu --nouis --stress --far 8 [--vulkan] [--gpu_meshing]`

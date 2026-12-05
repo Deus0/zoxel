@@ -9,6 +9,10 @@
 //  - run: bash bsh/tst.sh terrain_gpu_mesh
 static inline entity zox_tst_sf_ready(ecs* world);
 static inline void zox_tst_sf_generating(ecs* world);
+void zox_tst_sf_underside_audit(ecs* world, zox_tst_mesh_face_fun fun);
+static inline byte zox_tst_sf_delaying();
+extern byte zox_tst_sf_delayed;
+extern int zox_tst_sf_first_right_faces;
 double zox_tst_gpu_terrain_settled = 0;
 int zox_tst_gpu_terrain_meshes = 0;
 
@@ -166,7 +170,7 @@ static inline int zox_tst_meshing_view_count(ecs* world, int* settled) {
 
 static inline byte zox_tst_meshing_view_underside() {
     return zox_tst_active && (!strcmp(zox_tst_active->name, "terrain_meshing_underside") ||
-        !strcmp(zox_tst_active->name, "terrain_meshing_depth5"));
+        !strcmp(zox_tst_active->name, "terrain_meshing_depth5") || !strcmp(zox_tst_active->name, "chunk_mesh_faces"));
 }
 
 void zox_tst_meshing_view_setup() {
@@ -257,12 +261,110 @@ byte zox_tst_meshing_view_ready(ecs* world) {
     return !zox_screenshot_request[0];
 }
 
+int zox_tst_meshing_underside_faces = 0;
+int zox_tst_meshing_underside_unlit = 0;
+int zox_tst_meshing_underside_internal = 0;
+byte zox_tst_meshing_underside_most = 0;
+
+static byte zox_tst_meshing_face_direction(ecs* world, const zox_tst_mesh_face* face) {
+    if (!zox_has(face->mesh, MeshIndicies)) {
+        return 255;
+    }
+    const MeshIndicies* indices = zox_get(face->mesh, MeshIndicies);
+    const int index = face->index;
+    for (byte d = 0; d < 6; d++) {
+        byte matches = 1;
+        for (byte k = 0; k < 6; k++) {
+            matches &= indices->value[index * 6 + k] == index * 4 + voxel_face_indicies_n[d * 6 + k];
+        }
+        if (matches) {
+            return d;
+        }
+    }
+    return 255;
+}
+
+static void zox_tst_meshing_underside_light(ecs* world, entity terrain, const zox_tst_mesh_face* face, void* data) {
+    (void) world;
+    (void) terrain;
+    (void) data;
+    int3 a, b;
+    const byte axis = zox_tst_mesh_face_cells(face, &a, &b);
+    if (axis == 3) {
+        return;
+    }
+    const float3 middle = {
+        face->origin.x + (face->corners[0].x + face->corners[2].x) * 0.5f,
+        face->origin.y + (face->corners[0].y + face->corners[2].y) * 0.5f,
+        face->origin.z + (face->corners[0].z + face->corners[2].z) * 0.5f
+    };
+    const int3 cell = { floorf(middle.x), floorf(middle.y), floorf(middle.z) };
+    int3 plus = cell, minus = cell;
+    if (axis == 0) { minus.x--; } else if (axis == 1) { minus.y--; } else { minus.z--; }
+    const int above = terrain_voxel_at(world, terrain, plus);
+    const int below = terrain_voxel_at(world, terrain, minus);
+    static entity materials_chunk = 0;
+    static byte materials[256];
+    if (materials_chunk != face->chunk) {
+        materials_chunk = face->chunk;
+        get_block_materials(world, zox_get_link(world, face->chunk, BlockManagerLink), materials);
+    }
+    const entity mesh_material = zox_get_parent(world, face->mesh);
+    const byte material = zox_valid(mesh_material) && zox_has(mesh_material, BlockMaterial) ?
+        zox_getv(mesh_material, BlockMaterial) : zox_block_material_none;
+    if (above > 0 && below > 0 && material &&
+        block_material_hides(materials[above], material) && block_material_hides(materials[below], material))
+    {
+        zox_tst_meshing_underside_internal++;
+        if (zox_tst_meshing_underside_internal <= 4) {
+            const int3 cp = zox_getv(face->chunk, ChunkPosition);
+            const byte direction = zox_tst_meshing_face_direction(world, face);
+            const int3 source = direction == 0 || direction == 2 || direction == 4 ? plus : minus;
+            const int size = octree_size(zox_getv(face->chunk, NodeDepth));
+            const byte3 local = { source.x - cp.x * size, source.y - cp.y * size, source.z - cp.z * size };
+            const byte sides = zox_valid(face->chunk) ? get_chunk_sides(world, face->chunk, zox_getv(face->chunk, NodeDepth), local) : 0;
+            const int3 other = { source.x + (direction == 0 ? -1 : direction == 1 ? 1 : 0),
+                source.y + (direction == 2 ? -1 : direction == 3 ? 1 : 0), source.z + (direction == 4 ? -1 : direction == 5 ? 1 : 0) };
+            zox_log("[tst] internal face at [%f %f %f], axis [%i], direction [%i], source [%i %i %i] value [%i], other value [%i], sides [%x], chunk [%ix%ix%i], mesh [%s] depth [%i]",
+                middle.x, middle.y, middle.z, axis, direction, source.x, source.y, source.z,
+                terrain_voxel_at(world, terrain, source), terrain_voxel_at(world, terrain, other), sides, cp.x, cp.y, cp.z,
+                zox_getn(face->mesh), zox_getv(face->mesh, RenderDepth));
+        }
+    }
+    if (axis != 1) {
+        return;
+    }
+    const float y = face->origin.y + (face->corners[0].y + face->corners[2].y) * 0.5f;
+    if (y > 0) {
+        return;
+    }
+    zox_tst_meshing_underside_faces++;
+    zox_tst_meshing_underside_unlit += face->block <= darklight;
+    zox_tst_meshing_underside_most = face->block > zox_tst_meshing_underside_most ? face->block : zox_tst_meshing_underside_most;
+}
+
 void zox_tst_meshing_view_check(ecs* world) {
     int settled = 0;
     const int count = zox_tst_meshing_view_count(world, &settled);
     zox_tst_check(count, "no chunk meshes");
     zox_log("[tst] terrain_meshing_view: [%i] chunk meshes ([%s] meshing), [%u] chunks drawn", count,
         zox_chunks3_gpu_meshing ? "gpu" : "cpu", zox_drawn_chunks);
+    if (zox_tst_meshing_view_underside()) {
+        zox_tst_sf_underside_audit(world, zox_tst_meshing_underside_light);
+        zox_log("[tst] underside light: [%i] faces, [%i] unlit, brightest block light [%i], internal faces [%i]",
+            zox_tst_meshing_underside_faces, zox_tst_meshing_underside_unlit, zox_tst_meshing_underside_most,
+            zox_tst_meshing_underside_internal);
+        zox_tst_check(!zox_tst_meshing_underside_internal, "[%i] faces are hidden by both adjacent voxels' materials",
+            zox_tst_meshing_underside_internal);
+        if (zox_tst_sf_delaying()) {
+            zox_tst_check(zox_tst_sf_delayed && zox_tst_sf_first_right_faces > 0,
+                "the centre had no outer face before its delayed neighbour spawned");
+        }
+        zox_tst_check(zox_tst_meshing_underside_faces > 0, "no underside faces checked");
+        zox_tst_check(zox_tst_meshing_underside_most > darklight + 100 &&
+            zox_tst_meshing_underside_unlit < zox_tst_meshing_underside_faces,
+            "the glow block did not light any underside face (brightest [%i])", zox_tst_meshing_underside_most);
+    }
     int2 size;
     byte* pixels = zox_tst_load_ppm(zox_tst_path("terrain_meshing_view.ppm"), &size);
     zox_tst_check(pixels != NULL, "no terrain_meshing_view screenshot");
@@ -287,6 +389,9 @@ void zox_tsts_terrain_gpu_mesh(ecs* world) {
     zox_tst_set_setup("terrain_meshing_view", zox_tst_meshing_view_setup, 1);
     zox_tst_add("terrain_meshing_underside", zox_tst_meshing_view_ready, zox_tst_meshing_view_check, 120);
     zox_tst_set_setup("terrain_meshing_underside", zox_tst_meshing_view_setup, 1);
+    zox_tst_set_game("terrain_meshing_underside");
+    zox_tst_add("chunk_mesh_faces", zox_tst_meshing_view_ready, zox_tst_meshing_view_check, 120);
+    zox_tst_set_setup("chunk_mesh_faces", zox_tst_meshing_view_setup, 1);
     zox_tst_add("terrain_meshing_depth5", zox_tst_meshing_view_ready, zox_tst_meshing_view_check, 120);
     zox_tst_set_setup("terrain_meshing_depth5", zox_tst_meshing_depth5_setup, 1);
 }

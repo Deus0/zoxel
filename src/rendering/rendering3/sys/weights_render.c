@@ -12,7 +12,6 @@ void skeleton3_render_system(iter* it) {
     guint material_link = zox_getv(rmaterial, MaterialGPULink);
     const MaterialBone* material_attributes = zox_get(rmaterial, MaterialBone);
     zox_sys_begin();
-    zox_sys_in(MeshIndicies);
     zox_sys_in(MeshGPULink);
     zox_sys_in(ColorsGPULink);
     zox_sys_in(BoneIndexGPULink);
@@ -21,15 +20,14 @@ void skeleton3_render_system(iter* it) {
     camera_filtering_begin();
     for (int i = 0; i < it->count; i++) {
         zox_sys_e();
-        zox_sys_i(MeshIndicies, indicies);
         zox_sys_i(MeshGPULink, mesh);
         zox_sys_i(ColorsGPULink, colors);
         zox_sys_i(BoneIndexGPULink, bone_indicies);
         zox_sys_i(TransformMatrix, matrix);
         zox_sys_i(RenderDisabled, disabled);
-        // a gpu mesh (bones/sys/skeleton_gpu.c) has its count, its cpu arrays empty
+        // Both paths draw only uploaded indices; disposal clears this while the CPU arrays retain their old data.
         const byte gpu = zox_has(e, GpuMesh);
-        const int count = gpu ? mesh_index_count(world, e) : indicies->length;
+        const int count = zox_getv(e, MeshRenderCount);
         if (disabled->value || !count) {
             continue;
         }

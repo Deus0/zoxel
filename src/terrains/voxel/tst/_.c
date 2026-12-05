@@ -33,6 +33,7 @@ static inline void zox_tst_room_set(ecs* world, entity chunk, byte3 position, by
 #include "lod_floor_lights.c"
 #include "lod_swap_borders.c"
 #include "chunk_mesh_flicker.c"
+#include "terrain_faces.c"
 #include "terrain_playtest.c"
 #include "lod_flyby.c"
 
@@ -95,6 +96,8 @@ void zox_tsts_terrain(ecs* world) {
     zox_tsts_stream_seams(world);
     zox_tsts_stream_seams_world(world);
     zox_tsts_chunk_mesh_flicker(world);
+    zox_tst_add("terrain_faces", zox_tst_terrain_faces_ready, zox_tst_terrain_faces_check, 120);
+    zox_tst_set_game("terrain_faces");
     zox_tst_add("terrain_playtest", zox_tst_terrain_playtest_ready, zox_tst_terrain_playtest_check, 90);
     zox_tst_set_game("terrain_playtest");
     zox_tsts_lod_flyby(world);

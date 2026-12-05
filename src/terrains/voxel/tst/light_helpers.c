@@ -125,6 +125,8 @@ static inline byte zox_tst_chunk_light_stage_done(ecs* world, entity chunk) {
 //  blocks', the chunk it's in, and whether it's a liquid's
 typedef struct {
     entity chunk;
+    entity mesh;
+    int index;
     int3 origin;        // its chunk's first voxel in the terrain
     byte liquid;        // its mesh's material is a liquid's (water, oil)
     float3 corners[4];
@@ -143,7 +145,7 @@ static inline int zox_tst_mesh_faces(ecs* world, entity terrain, entity chunk, e
     const byte depth = zox_getv(terrain, NodeDepth);
     const int side = octree_size(depth);
     const int3 cp = zox_getv(chunk, ChunkPosition);
-    zox_tst_mesh_face face = { .chunk = chunk, .origin = { cp.x * side, cp.y * side, cp.z * side } };
+    zox_tst_mesh_face face = { .chunk = chunk, .mesh = mesh, .origin = { cp.x * side, cp.y * side, cp.z * side } };
     const float block_scale = zox_getv(terrain, BlockScale);
     const byte mesh_depth = zox_getv(mesh, RenderDepth);
     if (mesh_depth > depth) {
@@ -170,6 +172,7 @@ static inline int zox_tst_mesh_faces(ecs* world, entity terrain, entity chunk, e
             zox_gpu_storage_read(zox_getv(mesh, ColorsGPULink), 0, (size_t) n * 4 * 2 * sizeof(uint), lights))
         {
             for (uint f = 0; f < n; f++) {
+                face.index = f;
                 face.sky = face.block = 0;
                 face.sky_least = 255;
                 for (byte k = 0; k < 4; k++) {
@@ -195,6 +198,7 @@ static inline int zox_tst_mesh_faces(ecs* world, entity terrain, entity chunk, e
         return 0;
     }
     for (int f = 0; f < vertices->length / 4; f++) {
+        face.index = f;
         face.sky = face.block = 0;
         face.sky_least = 255;
         for (byte k = 0; k < 4; k++) {

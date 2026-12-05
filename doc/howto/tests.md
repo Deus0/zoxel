@@ -48,6 +48,9 @@ there on its own.
   (`src/terrains/voxel/tst/light_helpers.c`) read actual CPU vertices/colors or GPU buffers, with corners and sky/block
   light in the same form. Upload can leave zero-length CPU arrays or remove those components; that is not a blank mesh or
   a light flash. Include `light_helpers.c` before the test that uses them rather than adding another mesh traversal.
+  For hidden-face oracles, use `get_block_materials` and `block_material_hides` for the drawn mesh's material. A nonzero
+  voxel is not necessarily a hiding solid: models and other materials differ, and `terrain_voxel_at` returns `-1` for a
+  missing chunk.
 - **Trim unused chunk layers**: the chunk-parent fixture defaults to 27 chunks (`zox_tst_chunks_y_min = -1`,
   `zox_tst_chunks_y_max = 1`). Set both bounds before the fixture spawns: `0` and `1` builds the middle and top 18;
   `0` and `0` builds only the middle 9. The top and bottom bounds get their sky and beam caps.
@@ -58,6 +61,10 @@ there on its own.
 
 ## Reports and isolated runs
 
+- Run `bash bsh/tests/core.sh` on Linux to compile Core with Flecs alone and run every test Core registers.
+- Run `bash bsh/tests/all.sh` to verify the game across the same eight native test shards as CI. The runner builds once and launches all eight in parallel. Each shard gets a share of the host's CPU cores, one software rendering thread, its own fixture directory and eight network ports.
+  Follow the first shard with `tail -f tst/shard_1/run.log`. Results go to `tst/results_1.tsv` through `tst/results_8.tsv`. The runner waits for every shard and returns nonzero if any failed.
+  Use `bash bsh/tests/all.sh --nobuild` to repeat a run against the same binary. CI checks platform builds separately. To include that check locally, also run `bash bsh/tst.sh lint_builds`.
 - **Build and test in separate targets when runs overlap**: `zox_tst_dir=<name>` writes logs under `tst/<name>/` and the executable under `bin/tst_<name>/`. Two runners must not use the same output target.
 - **Regenerate the full report with `bash bsh/tests/report.sh`**. It reads `tst/results.tsv` and replaces `doc/tests.md` with the run's summary, duration bands, failures and per-test timings. Optional arguments are a different TSV and output path: `bash bsh/tests/report.sh tst/results.tsv tst/report_preview.md`.
 - The usual complete sequence is `bash bsh/tst.sh all`, then `bash bsh/tests/report.sh`. The report script returns nonzero when the run had failures.

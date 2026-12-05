@@ -580,8 +580,8 @@ static inline TerrainSpawnUpdate remove_at_TerrainSpawnQueue(
 
 // Picks the next update without starving any, so streaming doesn't depend on frame rate
 //  - kills first (past terrain_lod_far), they're cheap and free memory
-//  - otherwise the closest, aged: each second waited counts as aging tunks closer, so far ones still come
-//    (a hard "oldest first after 2s" let old far updates jump the near ones while flying)
+//  - otherwise closest distance first; age breaks ties at that distance, never letting an older far update jump a
+//    nearer one while flying
 static TerrainSpawnUpdate remove_next_TerrainSpawnQueue(
     TerrainSpawnQueue* q,
     double now,
@@ -599,7 +599,7 @@ static TerrainSpawnUpdate remove_next_TerrainSpawnQueue(
             pick = i;
             break;
         }
-        const double score = u->distance - (now - u->queued) * aging;
+        const double score = u->distance - float_min(0.99f, (now - u->queued) * aging);
         if (!i || score < best) {
             best = score;
             pick = i;

@@ -74,7 +74,9 @@ bash bsh/android/build.sh zoxel --release --vulkan --xr --install
 
 ## Run the Android checks
 
-Build the test harness and run the render, terrain and minimize/restore checks on a connected phone:
+Build the test harness and run the render, terrain and minimize/restore checks on a connected phone. The last check,
+`gpu_restore_android`, enters a game with terrain and UI before a real Home/relaunch cycle and compares its restored GPU
+resources and view:
 
 ```bash
 bash bsh/android/build.sh zoxel --debug --tests --vulkan
@@ -92,7 +94,7 @@ On a supported host, `zox_android_gpu=host` uses its real GPU rather than SwiftS
 `tst/android/`; use `zox_android_tst_dir` to keep a separate output folder. Tests that save an image have it copied to
 `<test>.ppm` in that folder.
 
-Useful runner options are `--no-install`, `--render-only` and `--lifecycle-only`. For example, repeat just the native
+Useful runner options are `--no-install`, `--render-only`, `--lifecycle-only` and `--restore-only` (the in-game GPU check). For example, repeat just the native
 checks without reinstalling:
 
 ```bash
