@@ -310,7 +310,7 @@ void zox_tst_gpu_compute_minimal_check(ecs* world) {
         "const vec3 corners[4] = vec3[4](vec3(0, 1, 0), vec3(0, 1, 1), vec3(1, 1, 1), vec3(1, 1, 0));\n"
         "void main() {\n"
         "    atomicAdd(count, 6u);\n"
-        "    for (int i = 0; i < 4; i++) { values[i] = vec4(vec3(0) + corners[i], 1); lights[i] = i; }\n"
+        "    for (int i = 0; i < 4; i++) { values[i] = vec4(vec3(0) + corners[i], 1); lights[i] = uint(i); }\n"
         "}\n";
     const uint program = zox_gpu_compute_program(source);
     zox_tst_check(program, "could not compile the minimal compute probe");
