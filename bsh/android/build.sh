@@ -433,6 +433,7 @@ if [[ "${tests}" == "1" ]]; then
     echo "+ Added [tests]"
     dflags+=" -Dzox_tests -Dzox_logs"
 fi
+dflags+=" ${zox_extra_dflags-}"
 
 echo "* Added [sdl]"
 dflags+=" -Dzox_sdl"

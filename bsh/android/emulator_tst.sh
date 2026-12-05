@@ -13,6 +13,7 @@ api="${zox_android_api:-35}"
 image="system-images;android-${api};default;x86_64"
 sdk="${zox_android_sdk:-${root}/and/sdk}"
 out="${zox_android_tst_dir:-${root}/tst/android}"
+gpu="${zox_android_gpu:-swiftshader_indirect}"
 if [[ -z "${apk}" || ! -f "${apk}" ]]; then
     echo "Usage: bash bsh/android/emulator_tst.sh <x86_64 test apk>"
     exit 2
@@ -39,7 +40,7 @@ if [[ ! -x "${emulator}" ]]; then
 fi
 
 "${emulator}" -avd zox_tst -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data \
-    -gpu swiftshader_indirect -memory 2048 -cores 2 > "${out}/emulator.log" 2>&1 &
+    -gpu "${gpu}" -memory 2048 -cores 2 > "${out}/emulator.log" 2>&1 &
 emulator_pid=$!
 cleanup() {
     timeout 10 adb emu kill > /dev/null 2>&1 || true

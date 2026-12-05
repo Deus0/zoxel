@@ -826,6 +826,10 @@ static const char* zox_gpu_mesh_textured_fragment_source =
 "out vec4 frag_color;\n"
 "const float GLOW = 3.0;\n"     // as textured3D's: a glowing face lit fully, up to this much past white
 "void main() {\n"
+#ifdef zox_gpu_uv_debug
+"    frag_color = vec4(uv, 0.0, 1.0);\n"
+"    return;\n"
+#endif
 "    vec4 texel = texture(zexture, uv);\n"
 "    if (texel.a <= 0.0) {\n"
 "        discard;\n"

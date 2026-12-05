@@ -49,6 +49,9 @@ bash bsh/android/tst.sh zip/zoxel_android_arm_<date>.apk
 # an x86_64 emulator, as GitHub's android_test job uses:
 zox_android_abi=x86_64 bash bsh/android/build.sh zoxel --debug --tests --opengl
 bash bsh/android/emulator_tst.sh zip/zoxel_android_x64_<date>.apk
+# on a supported host, real gpu + adb captures instead of swiftshader:
+zox_android_abi=x86_64 bash bsh/android/build.sh zoxel --debug --tests --vulkan
+zox_android_gpu=host zox_android_tests=perf_terrain bash bsh/android/emulator_tst.sh zip/zoxel_android_x64_vulkan_<date>.apk
 ```
 
 Use `--no-install` with an installed test APK, `--render-only` for just the native checks, or `--lifecycle-only` for
@@ -70,6 +73,10 @@ bash bsh/android/waydroid_prepare.sh
 Then use `bash bsh/android/build.sh zoxel --release --vulkan` to build, `bash bsh/android/install.sh` to install the newest
 APK, and `bash bsh/android/run.sh` to launch and follow logs. Waydroid must expose a usable Android Vulkan driver;
 software GLES is not verification of the affected Vulkan path. Check the actual capture before treating a run as proof.
+
+For a phone-side UV diagnostic without changing normal builds, use `zox_extra_dflags=-Dzox_gpu_uv_debug` with the
+Vulkan Android build. Opaque GPU terrain then shows raw UVs as red/green instead of its texture, lighting and fog. This
+is a diagnostic view, not a fix; transfer the local APK with LocalSend or install it through adb.
 
 ## Installing and logs
 - `bash bsh/android/install.sh [game]` installs the newest `zip/<game>_android_arm*.apk`
