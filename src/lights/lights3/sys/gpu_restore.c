@@ -68,10 +68,10 @@ void gpu_restore_gpu_meshing(ecs* world) {
         chunk_gpu_terrain(world, e, &grid);
     zox_disposed_end(disposed_gpu_terrains);
     zox_disposed_begin(disposed_gpu_meshes, MeshFaceRoom, room);
-        const byte meshed = room->value != 0;   // it had a command (made with its first mesh)
         room->value = 0;
         MeshCommandGPULink* command = zox_get_mut(e, MeshCommandGPULink);
-        if (meshed && command && !command->value.x) {
+        // every listed mesh had a command, including a vox mesh that emitted no faces and kept room at zero
+        if (command && !command->value.x) {
             command->value = (guint2) {
                 zox_gpu_storage_buffer(sizeof(zox_gpu_mesh_command_reset), zox_gpu_mesh_command_reset),
                 zox_gpu_storage_buffer_read(sizeof(uint), &zox_gpu_mesh_count_reset) };

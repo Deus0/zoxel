@@ -20,6 +20,27 @@ int zox_tst_grg_drawing_before = 0, zox_tst_grg_drawing_after = 0;
 byte zox_tst_grg_shot = 0;      // a screenshot asked for (before, then after)
 float zox_tst_grg_changed = 0;  // the average colour's change (0 to 765)
 
+static inline void zox_tst_grg_link_census(ecs* world, const char* phase) {
+    int commands = 0, grids = 0, tilemaps = 0, bones = 0, ubos = 0;
+    zox_each_begin(MeshCommandGPULink);
+        commands += zox_getv(e, MeshCommandGPULink).x != 0;
+    zox_each_end();
+    zox_each_begin(GridGPULink);
+        grids += zox_getv(e, GridGPULink).x != 0;
+    zox_each_end();
+    zox_each_begin(TilemapUVsGPULink);
+        tilemaps += zox_getv(e, TilemapUVsGPULink) != 0;
+    zox_each_end();
+    zox_each_begin(BoneIndexGPULink);
+        bones += zox_getv(e, BoneIndexGPULink) != 0;
+    zox_each_end();
+    zox_each_begin(UboGPULink);
+        ubos += zox_getv(e, UboGPULink) != 0;
+    zox_each_end();
+    zox_log("[tst] [metric] %s gpu links: commands [%i] grids [%i] tilemaps [%i] bones [%i] ubos [%i]",
+        phase, commands, grids, tilemaps, bones, ubos);
+}
+
 // meshes with something to draw
 int zox_tst_grg_drawing(ecs* world) {
     int count = 0;
@@ -74,10 +95,12 @@ byte zox_tst_gpu_restore_game_ready(ecs* world) {
         // in one frame: nothing else makes or lets go of anything between
         zox_tst_gr_live(zox_tst_grg_before);
         zox_tst_grg_drawing_before = zox_tst_grg_drawing(world);
+        zox_tst_grg_link_census(world, "before");
         opengl_dispose_resources(world);
         zox_tst_gr_live(zox_tst_grg_disposed);
         opengl_restore_resources(world);
         updating_time = 0;
+        zox_tst_grg_link_census(world, "restored");
         zox_tst_gr_live(zox_tst_grg_restored);
         zox_tst_grg_errors |= zox_gpu_error_bits();
         zox_tst_grg_stage = 3;

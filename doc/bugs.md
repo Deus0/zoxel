@@ -219,9 +219,6 @@ From playing the game: confirm, reproduce in a test, then fix.
 ### Rendering
 
 - The debug label's font disappears now and then and comes back; maybe its meshes lost while streaming (memory?)
-- `gpu_restore_game` on Vulkan restores 3,935 of 3,951 buffers (16 missing), with 586 of 597 mesh counts drawing;
-  the picture is unchanged. The pre-water packed-light control fails identically (2026-12-05), so this is not from
-  liquid GPU meshing. Trace which links are absent immediately after the first restore.
 - The cube mesh doesn't come back after alt tab (gpu restore?)
 	- tst gpu_restore (menu, dispose and restore with the gl context kept) restores it fine: android's lost context?
 	- 2026-11-20: a restore missed the lines, particles and 2D square materials (globals), bone index buffers, the
