@@ -16,6 +16,7 @@ void mesh2_update_system(iter* it) {
             meshIndicies->length,
             meshVertices2D->value,
             meshVertices2D->length);
+        zox_setv(e, MeshRenderCount, meshIndicies->length);
         zox_remove(e, MeshDirty);
     }
     zox_sys_on_end();

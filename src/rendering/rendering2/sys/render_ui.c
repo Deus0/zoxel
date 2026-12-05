@@ -211,7 +211,8 @@ void element_render_system(iter* it) {
         zox_sys_i(MeshGPULink, mesh);
         zox_sys_i(UvsGPULink, uvs);
         zox_sys_i(TextureGPULink, texture);
-        if (disabled->value || !alpha->value) {
+        if (disabled->value || !alpha->value ||
+            (zox_has(e, MeshRenderCount) && !zox_getv(e, MeshRenderCount))) {
             continue;
         }
         // Filter our camera

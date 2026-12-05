@@ -27,6 +27,7 @@ void mesh_update_system(iter* it) {
             verts->length,
             sizeof(float3),
             verts->value);
+        zox_setv(e, MeshRenderCount, indicies->length);
         zox_remove(e, MeshDirty);
         if (dbg_log) {
             zox_log("Uploaded Mesh3 Basic [%s] [%i]",

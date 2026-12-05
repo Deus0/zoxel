@@ -30,7 +30,7 @@ void basic3_render_system(iter* it) {
         zox_sys_i(MeshIndicies, indicies);
         zox_sys_i(MaterialGPULink, material);
         zox_sys_i(MaterialBasic3D, attributes);
-        if (!indicies->length) {
+        if (!indicies->length || (zox_has(e, MeshRenderCount) && !zox_getv(e, MeshRenderCount))) {
             continue;
         }
         if (!mesh->value.x ||

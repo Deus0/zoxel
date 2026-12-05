@@ -33,6 +33,7 @@ void mesh_uvs2_upload_system(iter* it) {
         zox_gpu_set_buffer_array(uvs->value, uvs->length * sizeof(float2));
         zox_gpu_bind_buffer_element(0);
         zox_gpu_bind_buffer_array(0);
+        zox_setv(e, MeshRenderCount, indicies->length);
         zox_remove(e, MeshDirty);
         if (dbg_log) {
             entity parent = zox_get_parent(world, e);

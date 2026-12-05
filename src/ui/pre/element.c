@@ -24,6 +24,7 @@ entity spawn_prefab_element(
     zox_add(e, MeshUVs);
     zox_setv(e, MeshGPULink, 0);
     zox_setv(e, UvsGPULink, 0);
+    zox_setv(e, MeshRenderCount, 0);
     prefab_set_mesh_indicies(world, e, square_indicies, 6);
     prefab_set_mesh_uvs_float2(world, e, square_uvs, 4);
     prefab_set_mesh2D_vertices(world, e, square_vertices, 4);
