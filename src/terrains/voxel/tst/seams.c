@@ -26,6 +26,7 @@ typedef struct {
     byte depth[zox_tst_seam_meshes];
     entity mesh[zox_tst_seam_meshes];
     byte* cover[zox_tst_seam_meshes];   // 6 borders, side * side cells each: number of quads covering each cell (saturated)
+    byte* steps[zox_tst_seam_meshes];   // liquid side quads covering only part of a cell's height
 } zox_tst_seam_drawn;
 
 typedef struct {
@@ -37,6 +38,7 @@ typedef struct {
     int extra_unneeded; // ... with no owed portion, including a stale mesh mid swap (mixed-lod partial quads excepted)
     int extra_stable;   // ... with neither side rebuilding, uploading or waiting on the gpu
     int extra_liquid;   // ... of see through water (seen through it, between two chunks' water: play test 2026-11-28)
+    int liquid_steps;   // exposed partial sides where higher water meets lower water
     int extra_lod;      // ... a mixed-lod quad that also covers an owed cell (its hidden portions are unavoidable)
     int liquid_pairs;   // borders with water drawn both sides (a test of water's borders saw some)
     int unready;        // chunks beside another that weren't ready (not compared)
@@ -66,6 +68,7 @@ static inline void zox_tst_seam_reset() {
     for (int i = 0; i < zox_tst_seam_slots; i++) {
         for (byte j = 0; j < zox_tst_seam_meshes; j++) {
             free(zox_tst_seam_cache[i].cover[j]);
+            free(zox_tst_seam_cache[i].steps[j]);
         }
     }
     memset(zox_tst_seam_cache, 0, sizeof(zox_tst_seam_cache));
@@ -122,7 +125,7 @@ static inline byte zox_tst_seam_entity_drawn(ecs* world, entity chunk, int3 p) {
 }
 
 // a face's 4 corners, in border cells: on a border (axis at 0 or side), its cells marked in cover; 1 if it's on one
-static inline byte zox_tst_seam_cover(byte* cover, const float3* corners, int side) {
+static inline byte zox_tst_seam_cover(byte* cover, byte* steps, const float3* corners, int side) {
     const float c[4][3] = {
         { corners[0].x, corners[0].y, corners[0].z }, { corners[1].x, corners[1].y, corners[1].z },
         { corners[2].x, corners[2].y, corners[2].z }, { corners[3].x, corners[3].y, corners[3].z } };
@@ -145,12 +148,22 @@ static inline byte zox_tst_seam_cover(byte* cover, const float3* corners, int si
             min_a = fminf(min_a, c[k][a]); max_a = fmaxf(max_a, c[k][a]);
             min_b = fminf(min_b, c[k][b]); max_b = fmaxf(max_b, c[k][b]);
         }
-        byte* plane = cover + (axis * 2 + positive) * side * side;
+        const int direction = axis * 2 + positive;
+        byte* plane = cover + direction * side * side;
+        byte* step_plane = steps ? steps + direction * side * side : NULL;
         const int u0 = (int) floorf(min_a + eps), u1 = (int) ceilf(max_a - eps);
         const int v0 = (int) floorf(min_b + eps), v1 = (int) ceilf(max_b - eps);
         for (int u = u0 < 0 ? 0 : u0; u < u1 && u < side; u++) {
             for (int v = v0 < 0 ? 0 : v0; v < v1 && v < side; v++) {
                 if (plane[u * side + v] < 255) plane[u * side + v]++;
+                if (step_plane && axis != 1) {
+                    const float low = axis == 0 ? min_a : min_b;
+                    const float high = axis == 0 ? max_a : max_b;
+                    const int cell = axis == 0 ? u : v;
+                    if (low > cell + eps || high < cell + 1 - eps) {
+                        step_plane[u * side + v] = 1;
+                    }
+                }
             }
         }
         return 1;
@@ -158,10 +171,23 @@ static inline byte zox_tst_seam_cover(byte* cover, const float3* corners, int si
     return 0;
 }
 
+static inline void zox_tst_seam_cover_check() {
+    const float3 full[4] = { { 0, 0, 0 }, { 0, 1, 0 }, { 0, 1, 1 }, { 0, 0, 1 } };
+    byte cover[6] = { 0 }, steps[6] = { 0 };
+    zox_tst_check(zox_tst_seam_cover(cover, steps, full, 1) && cover[0] == 1 && !steps[0],
+        "a full liquid side was marked as a partial step");
+    const float3 partial[4] = { { 0, 0.25f, 0 }, { 0, 0.75f, 0 }, { 0, 0.75f, 1 }, { 0, 0.25f, 1 } };
+    memset(cover, 0, sizeof(cover));
+    memset(steps, 0, sizeof(steps));
+    zox_tst_check(zox_tst_seam_cover(cover, steps, partial, 1) && cover[0] == 1 && steps[0] == 1,
+        "a partial liquid side wasn't marked as a step");
+}
+
 // a mesh's faces on its chunk's borders, read from what it draws; its faces drawn (-1 if it can't be read), inside
 //  the faces not on a border
 //  - block_scale: a voxel's size at resolution (cpu vertices are in the chunk's units, gpu ones in voxels at its depth)
-static inline int zox_tst_seam_mesh_faces(ecs* world, entity mesh, byte resolution, float block_scale, byte* cover, int* inside) {
+static inline int zox_tst_seam_mesh_faces(ecs* world, entity mesh, byte resolution, float block_scale, byte* cover,
+    byte* steps, int* inside) {
     int on_border = 0;
     const int side = 1 << resolution;
     const byte depth = zox_getv(mesh, RenderDepth);
@@ -200,7 +226,7 @@ static inline int zox_tst_seam_mesh_faces(ecs* world, entity mesh, byte resoluti
                 const float4 v = vertices[f * 4 + k];
                 corners[k] = (float3) { v.x * to_cells, v.y * to_cells, v.z * to_cells };
             }
-            on_border += zox_tst_seam_cover(cover, corners, side);
+            on_border += zox_tst_seam_cover(cover, steps, corners, side);
         }
         free(vertices);
         if (inside) {
@@ -238,7 +264,7 @@ static inline int zox_tst_seam_mesh_faces(ecs* world, entity mesh, byte resoluti
                 }
             }
         }
-        on_border += zox_tst_seam_cover(cover, corners, side);
+        on_border += zox_tst_seam_cover(cover, steps, corners, side);
     }
     if (inside) {
         *inside = faces - on_border;
@@ -291,8 +317,10 @@ static inline zox_tst_seam_drawn* zox_tst_seam_fill(ecs* world, entity chunk, by
                 continue;
             }
             byte* cover = calloc(6 * side * side, 1);
-            if (zox_tst_seam_mesh_faces(world, mesh, resolution, block_scale, cover, NULL) < 0) {
+            byte* steps = calloc(6 * side * side, 1);
+            if (zox_tst_seam_mesh_faces(world, mesh, resolution, block_scale, cover, steps, NULL) < 0) {
                 free(cover);
+                free(steps);
                 drawn->unknown = 1;
                 continue;
             }
@@ -301,6 +329,7 @@ static inline zox_tst_seam_drawn* zox_tst_seam_fill(ecs* world, entity chunk, by
             drawn->material[k] = zox_getv(materials[i], BlockMaterial);
             drawn->depth[k] = zox_getv(mesh, RenderDepth);
             drawn->cover[k] = cover;
+            drawn->steps[k] = steps;
             shown = 1;
         }
         ready &= shown;
@@ -308,6 +337,16 @@ static inline zox_tst_seam_drawn* zox_tst_seam_fill(ecs* world, entity chunk, by
     drawn->ready = ready;
     drawn->why = ready ? 0 : 3;
     return drawn;
+}
+
+static inline byte zox_tst_seam_liquid_height(ecs* world, entity chunk, byte voxel) {
+    const BlockLinks* blocks = voxel ? zox_get(zox_get_link(world, chunk, BlockManagerLink), BlockLinks) : NULL;
+    const entity block = blocks && voxel <= blocks->length ? blocks->value[voxel - 1] : 0;
+    if (!zox_valid(block) || !zox_has(block, BlockWaterLevel)) {
+        return zox_water_level_source;
+    }
+    const byte level = zox_getv(block, BlockWaterLevel);
+    return level ? level : zox_water_level_source;
 }
 
 // x's faces into y across x's border (axis, positive: its far side), against what y draws there
@@ -389,6 +428,12 @@ static inline void zox_tst_seam_side(ecs* world, entity cx, entity cy, const zox
                         }
                     }
                 } else if (hidden && covered) {
+                    if (block_material_liquid(x->material[i]) && x->steps[i][direction * side * side + u * side + v] &&
+                        zox_tst_seam_liquid_height(world, cx, voxel) > zox_tst_seam_liquid_height(world, cy, hiding_voxel))
+                    {
+                        result->liquid_steps++;
+                        continue;
+                    }
                     result->extra++;
                     result->extra_liquid += block_material_liquid(x->material[i]);
                     byte lod = 0;

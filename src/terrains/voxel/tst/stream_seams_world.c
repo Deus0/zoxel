@@ -39,6 +39,7 @@ static void zox_tst_seamsw_check_step(ecs* world, entity terrain) {
     zox_tst_seamsw_total.missing_lod += step.missing_lod;
     zox_tst_seamsw_total.extra += step.extra;
     zox_tst_seamsw_total.extra_liquid += step.extra_liquid;
+    zox_tst_seamsw_total.liquid_steps += step.liquid_steps;
     zox_tst_seamsw_total.extra_lod += step.extra_lod;
     zox_tst_seamsw_total.liquid_pairs += step.liquid_pairs;
     zox_tst_seamsw_total.unready += step.unready;
@@ -95,7 +96,8 @@ void zox_tst_stream_seams_world_check(ecs* world) {
         zox_chunks3_gpu_meshing ? "gpu" : "cpu", t->pairs, t->lod_pairs, t->missing, t->missing_lod, t->seam_pairs,
         zox_tst_seamsw_bad_steps, zox_tst_seamsw_steps_count + 1, t->extra, t->extra_liquid, t->extra_lod, t->unready,
         t->unknown);
-    zox_log("[tst] [metric] stream_seams_world [%i] borders with water both sides", t->liquid_pairs);
+    zox_log("[tst] [metric] stream_seams_world [%i] borders with water both sides, [%i] exposed water steps",
+        t->liquid_pairs, t->liquid_steps);
     zox_tst_check(zox_tst_seamsw_step >= zox_tst_seamsw_steps_count, "the stream stopped at step [%i]", zox_tst_seamsw_step);
     zox_tst_check(t->pairs > 1000, "only [%i] borders checked", t->pairs);
     zox_tst_check(t->lod_pairs > 100, "only [%i] borders between lods, the lods weren't tested", t->lod_pairs);

@@ -82,6 +82,9 @@ static inline byte camera_distance_to_npc_render_depth(byte distance, byte max_d
 }
 
 static inline byte camera_distance_to_block_depth(byte distance) {
+    if (disable_terrain_lods) {
+        return block_depth;
+    }
     return camera_distance_to_render_depth(
         distance,
         block_depth,

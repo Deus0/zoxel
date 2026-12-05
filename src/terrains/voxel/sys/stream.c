@@ -131,14 +131,15 @@ static inline byte stream_tunk_distance(ecs* world, entity terrain, entity tunk,
         zox_remove(tunk, TunkUnloading);
     }
     RenderDistance* tunk_distance = zox_mut(tunk, RenderDistance);
-    if (tunk_distance->value == new_distance) {
+    const byte new_tunk_render_depth = camera_distance_to_terrain_render_depth(new_distance);
+    RenderDepth* tunk_render_depth = zox_mut(tunk, RenderDepth);
+    const byte distance_dirty = tunk_distance->value != new_distance;
+    const byte tunk_render_depth_dirty = tunk_render_depth->value != new_tunk_render_depth;
+    if (!distance_dirty && !tunk_render_depth_dirty) {
         return 0;
     }
     tunk_distance->value = new_distance;
     zox_setv(tunk, RenderDistanceDirty, 1);
-    byte new_tunk_render_depth = camera_distance_to_terrain_render_depth(new_distance);
-    RenderDepth* tunk_render_depth = zox_mut(tunk, RenderDepth);
-    byte tunk_render_depth_dirty = tunk_render_depth->value != new_tunk_render_depth;
     if (tunk_render_depth_dirty) {
         tunk_render_depth->value = new_tunk_render_depth;
     }

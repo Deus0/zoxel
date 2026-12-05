@@ -346,7 +346,7 @@ static inline int zox_tst_cmf_inside_faces(ecs* world, entity terrain, entity ma
             continue;
         }
         int inside = 0;
-        if (zox_tst_seam_mesh_faces(world, meshes[k], resolution, block_scale, cover, &inside) > 0) {
+        if (zox_tst_seam_mesh_faces(world, meshes[k], resolution, block_scale, cover, NULL, &inside) > 0) {
             inside_all += inside;
         }
     }

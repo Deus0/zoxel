@@ -9,6 +9,20 @@ void streaming_settings(ecs* world, entity e) {
 #endif
 }
 
+static void streaming_restream(ecs* world) {
+    ecs_query_t* query = ecs_query(world, {
+        .terms = { { zox_id(Streamer) } }
+    });
+    iter it = ecs_query_iter(world, query);
+    while (ecs_query_next(&it)) {
+        for (int i = 0; i < it.count; i++) {
+            zox_setv(it.entities[i], StreamDirty, zox_dirty_trigger);
+            zox_setv(it.entities[i], StreamRow, 0);
+        }
+    }
+    ecs_query_fini(query);
+}
+
 // a setting changed (its Dirty, added again each frame it changes: a slider dragged)
 void streaming_settings_on_dirty(iter* it) {
     byte dbg_log = 0;
@@ -25,6 +39,7 @@ void streaming_settings_on_dirty(iter* it) {
             }
             if (zox_has(e, SettingNoLods)) {
                 disable_terrain_lods = value;
+                streaming_restream(world);
             } else if (zox_has(e, SettingNearRD)) {
                 terrain_lod_near = value;
                 if (terrain_lod_near > terrain_lod_far) {

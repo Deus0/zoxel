@@ -166,6 +166,7 @@ static void zox_tst_wborder_face(ecs* world, entity terrain, const zox_tst_mesh_
 }
 
 void zox_tst_water_border_check(ecs* world) {
+    zox_tst_seam_cover_check();
     const char* names[] = { "water_border", "water_border_lod", "water_border_flow", "water_border_late" };
     const char* name = names[zox_tst_wb_case];
     const entity parent = zox_tst_chunks_parent;
@@ -198,7 +199,7 @@ void zox_tst_water_border_check(ecs* world) {
         "only [%i] borders with water both sides", result.liquid_pairs);
     zox_tst_check(zox_tst_wb_case != zox_tst_wb_lod || result.lod_pairs, "no borders between lods, the lod wasn't tested");
     zox_tst_check(!result.missing, "[%i] border cells owed a face drawn without one", result.missing);
-    // flowing water beside a source: the seams' rule (water hides water) doesn't know levels, its half faces are seen
+    // flowing water beside a source: partial exposed steps are counted apart from hidden full faces
     if (zox_tst_wb_case != zox_tst_wb_flow) {
         zox_tst_check(!result.extra_liquid, "[%i] water faces drawn between chunks' water", result.extra_liquid);
         zox_tst_check(!result.extra, "[%i] hidden faces drawn between chunks", result.extra);
