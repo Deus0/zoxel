@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+[[ ${zox_android_tst_debug:-0} == "1" ]] && set -x
 # Android's platform smoke tests, on a connected device, emulator or Waydroid (adb):
 #   bash bsh/android/tst.sh [apk]     install the apk (the newest zip apk by default), render smoke and lifecycle
 #   bash bsh/android/tst.sh --no-install [--render-only|--lifecycle-only]
@@ -62,6 +63,7 @@ on_exit() {
     local code=$?
     trap - EXIT
     if [[ ${code} != "0" ]]; then
+        echo "!! android test command failed [${code}]"
         adb logcat -d -v threadtime > "${out}/full.log" 2>/dev/null || true
     fi
     cleanup
@@ -115,13 +117,13 @@ wait_foreground() {
 }
 
 dismiss_fullscreen_notice() {
-    adb shell uiautomator dump /sdcard/zox_tst_ui.xml > /dev/null 2>&1 || true
+    timeout 10 adb shell uiautomator dump /sdcard/zox_tst_ui.xml > /dev/null 2>&1 || true
     local bounds
-    bounds=$(adb shell cat /sdcard/zox_tst_ui.xml 2>/dev/null | sed -n 's/.*text="Got it"[^>]*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\].*/\1 \2 \3 \4/p')
+    bounds=$(timeout 5 adb shell cat /sdcard/zox_tst_ui.xml 2>/dev/null | sed -n 's/.*text="Got it"[^>]*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\].*/\1 \2 \3 \4/p') || true
     if [[ -n "${bounds}" ]]; then
         local x1 y1 x2 y2
         read -r x1 y1 x2 y2 <<< "${bounds}"
-        adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 ))
+        timeout 5 adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 )) || true
     fi
 }
 
