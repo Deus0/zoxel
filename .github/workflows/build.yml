@@ -315,7 +315,7 @@ jobs:
           retention-days: 14
 
   android:
-    name: android ${{ matrix.variant }}
+    name: android ${{ matrix.variant }} ${{ matrix.backend }}
     needs: [check, test, android_test]
     if: needs.check.outputs.changed == 'true'
     runs-on: ubuntu-latest
@@ -324,6 +324,7 @@ jobs:
       fail-fast: false
       matrix:
         variant: [phone, xr]
+        backend: [opengl, vulkan]
     steps:
       - uses: actions/checkout@v7
       - name: packages
@@ -367,34 +368,32 @@ jobs:
           mkdir -p ~/.config/zox_keys
           echo "${KEYSTORE}" | base64 -d > ~/.config/zox_keys/zoxel.keystore
           printf '%s\n' "${KEYSTORE_PASSWORD}" > ~/.config/zox_keys/zoxel.password
-      # vulkan first: builds the ndk's shaderc too (~10 minutes), this variant's phone or xr build (XR_KHR_vulkan_enable2)
-      - name: build vulkan
-        run: bash bsh/android/build.sh zoxel --release --signed --vulkan ${{ matrix.variant == 'xr' && '--xr' || '' }}
-      - name: build opengl
-        run: bash bsh/android/build.sh zoxel --release --signed ${{ matrix.variant == 'xr' && '--xr' || '' }}
+      # one backend and variant a job; vulkan builds the ndk's shaderc too (XR_KHR_vulkan_enable2 on xr)
+      - name: build
+        run: bash bsh/android/build.sh zoxel --release --signed ${{ matrix.backend == 'vulkan' && '--vulkan' || '' }} ${{ matrix.variant == 'xr' && '--xr' || '' }}
       # each apk as it is (archive: false uploads one file)
-      - if: matrix.variant == 'phone'
+      - if: matrix.variant == 'phone' && matrix.backend == 'vulkan'
         uses: actions/upload-artifact@v7
         with:
           path: zip/zoxel_android_arm_vulkan_*.apk
           archive: false
           if-no-files-found: error
           retention-days: 14
-      - if: matrix.variant == 'xr'
+      - if: matrix.variant == 'xr' && matrix.backend == 'vulkan'
         uses: actions/upload-artifact@v7
         with:
           path: zip/zoxel_android_arm_xr_vulkan_*.apk
           archive: false
           if-no-files-found: error
           retention-days: 14
-      - if: matrix.variant == 'phone'
+      - if: matrix.variant == 'phone' && matrix.backend == 'opengl'
         uses: actions/upload-artifact@v7
         with:
           path: zip/zoxel_android_arm_2*.apk
           archive: false
           if-no-files-found: error
           retention-days: 14
-      - if: matrix.variant == 'xr'
+      - if: matrix.variant == 'xr' && matrix.backend == 'opengl'
         uses: actions/upload-artifact@v7
         with:
           path: zip/zoxel_android_arm_xr_2*.apk

@@ -6,7 +6,7 @@ Finished work, newest first: what was done, the cause and the fix. Finished plan
 ## 2026-12-05
 - Android smoke tests: a red geometry cube and one chunk-mesh block, each checked by actual centre pixels on an x86_64
   emulator, then Home/minimize and relaunch with the same pid. Scripts live in bsh/android, shared package installation
-  in bsh/shared/install_lib.sh, and phone/XR release builds run in parallel. Platform smokes gate only their own
+  in bsh/shared/install_lib.sh, and four phone/XR × OpenGL/Vulkan release jobs run in parallel. Platform smokes gate
   artifacts; the shared eight shards still gate all builds. Emulator provisioning and shutdown are bounded. GitHub run
   47426602328: all desktop shards, web and android_test passed, 544/544 desktop tests
 - canvas_resize_input: stale or black frames failed the anchor checks even after layout caught up. Capture now waits for
