@@ -282,7 +282,8 @@ uint vulkan_format_size(VkFormat format) {
         case VK_FORMAT_R8G8B8A8_UNORM: return 4;
         case VK_FORMAT_R32_SFLOAT: return 4;
         case VK_FORMAT_R32_UINT: return 4;
-        case VK_FORMAT_R32G32_SFLOAT: return 8;
+        case VK_FORMAT_R32G32_SFLOAT:
+        case VK_FORMAT_R32G32_UINT: return 8;
         case VK_FORMAT_R32G32B32_SFLOAT: return 12;
         default: return 16;
     }

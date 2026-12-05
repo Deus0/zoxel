@@ -309,9 +309,11 @@ From playing the game: confirm, reproduce in a test, then fix.
   browser): use bsh/web.sh --release --logs meanwhile
 - Android: the touch ui doesn't show in game (player_state_touch_ui; the device mode isn't set if the player
   didn't spawn). The android release build runs now (the crash was missing safety checks)
-- Xiaomi 14, Vulkan GPU meshing: terrain remains corrupted on the phone, while host Vulkan (including forced staging)
-  and Android SwiftShader pass the mesh oracle and visual smokes. The copy barrier now covers indirect-command reads;
-  verify on that phone before closing. Details in [tech/voxel_meshing.md](tech/voxel_meshing.md), Android bugs
+- Xiaomi 14, Vulkan GPU meshing: opaque terrain remains corrupted on the phone; water (CPU meshed) is unaffected. Host
+  Vulkan (including forced staging) and Android SwiftShader pass the mesh oracle and visual smokes. The indirect-copy
+  barrier correction did not fix the phone. The split light attributes introduced with terrain block lighting are now
+  packed into one `uvec2`; verify that candidate on the phone before closing. Details in
+  [tech/voxel_meshing.md](tech/voxel_meshing.md), Android bugs
 
 ### Zixel
 

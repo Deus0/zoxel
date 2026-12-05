@@ -17,8 +17,8 @@ static inline ulong zox_gpu_fence(void) { return 0; }
 static inline byte zox_gpu_fence_done(ulong fence) { (void) fence; return 1; }
 static inline void zox_gpu_fence_dispose(ulong fence) { (void) fence; }
 static inline guint zox_gpu_draw_program(const char* vertex_source, const char* fragment_source) { (void) vertex_source; (void) fragment_source; return 0; }
-static inline guint zox_gpu_storage_mesh_vao(guint vertices, guint indices, guint location, guint extra, guint extra_location, guint uvs, guint uvs_location, guint extra2_location) {
-    (void) vertices; (void) indices; (void) location; (void) extra; (void) extra_location; (void) uvs; (void) uvs_location; (void) extra2_location;
+static inline guint zox_gpu_storage_mesh_vao(guint vertices, guint indices, guint location, guint extra, guint extra_location, guint uvs, guint uvs_location, byte extra2) {
+    (void) vertices; (void) indices; (void) location; (void) extra; (void) extra_location; (void) uvs; (void) uvs_location; (void) extra2;
     return 0;
 }
 static inline void zox_gpu_dispose_vao(guint vao) { (void) vao; }

@@ -183,7 +183,9 @@ rule.
 
 **Xiaomi 14, Vulkan GPU meshing (2026-12-02).** Opposite terrain faces were reported on the phone. An x86_64 Android Vulkan probe in Waydroid on Radeon 780M (RADV) passed **384/384** visibility checks: all 64 solid/air neighbour patterns in all six directions. The probe used the engine’s interior `face_shows` logic with fixed uniforms and host-compiled SPIR-V. The full mesh emitter, Android runtime shader compilation and Xiaomi Adreno driver remain unverified.
 
-**Follow-up (2026-12-05):** corrupted terrain still occurred on the phone. Host Vulkan tests passed directly and with `ZOX_VK_STAGING=1`, and Android SwiftShader passed `render_smoke`, `terrain_smoke` and the 9,318-face `terrain_gpu_mesh` oracle. A Vulkan copy barrier omitted indirect-command reads; it now includes them. The affected copy path is real, but this correction is not yet proof of the Adreno fix. Verify the current APK on the Xiaomi 14 before closing the issue.
+**Follow-up (2026-12-05):** corrupted terrain still occurred on the phone. Host Vulkan tests passed directly and with `ZOX_VK_STAGING=1`, and Android SwiftShader passed `render_smoke`, `terrain_smoke` and the 9,318-face `terrain_gpu_mesh` oracle. A Vulkan copy barrier omitted indirect-command reads; it now includes them. The phone confirmed that this correction did **not** fix the corruption.
+
+The phone also confirmed that only opaque terrain is affected; water remains correct and uses the CPU mesher. The regression window includes commit `8ddf5c732`, which added block lighting as a second `R32_UINT` vertex attribute sharing the sky-light buffer at a four-byte offset. The compute UV oracle still passes, so the UVs are not missing from the mesh data. As a targeted draw-side candidate, terrain now reads the adjacent sky/block words as one `R32G32_UINT` / `uvec2` attribute on Vulkan and OpenGL, with no compute or buffer-layout change. Host Vulkan/OpenGL UV, geometry, lighting and terrain checks pass. This remains unconfirmed until the Xiaomi 14 renders the candidate APK correctly.
 
 ## Edge cases
 

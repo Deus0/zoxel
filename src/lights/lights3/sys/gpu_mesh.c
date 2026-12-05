@@ -68,7 +68,7 @@ static inline GpuMesher chunk_gpu_mesher(guint program, guint2 grid, guint2 mesh
     mesher.indices = mesh.x;
     mesher.vertices = mesh.y;
     mesher.vertex_lights = lights;
-    mesher.light_stride = 2;    // the sky's corners then blocks' (the draw's face_lights, face_blocks)
+    mesher.light_stride = 2;    // the sky's corners then blocks' (the draw's face_lighting.x and .y)
     mesher.vertex_uvs = uvs;
     mesher.command = command.x;
     mesher.count = command.y;
@@ -502,7 +502,7 @@ void chunk_gpu_mesh_count_system(iter* it) {
         }
         count->value = faces * 6;
         if (!vao->value) {
-            vao->value = zox_gpu_storage_mesh_vao(mesh->value.y, mesh->value.x, 0, lights->value, 1, uvs->value, 2, 3);
+            vao->value = zox_gpu_storage_mesh_vao(mesh->value.y, mesh->value.x, 0, lights->value, 1, uvs->value, 2, 1);
         }
         // built and lit: its lights are written with its faces
         if (!zox_has(e, MeshBuilt)) {

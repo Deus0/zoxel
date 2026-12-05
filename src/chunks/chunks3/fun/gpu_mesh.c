@@ -778,9 +778,8 @@ static const char* zox_gpu_mesh_fragment_source =
 //  - transform: xyz unused, w a voxel's size; shading: x brightness
 static const char* zox_gpu_mesh_textured_vertex_source =
 "layout(location = 0) in vec4 vertex;\n"
-"layout(location = 1) in uint face_lights;\n"
+"layout(location = 1) in uvec2 face_lighting;\n"  // its 4 corners' sky then blocks' light
 "layout(location = 2) in vec2 vertex_uv;\n"
-"layout(location = 3) in uint face_blocks;\n"     // its 4 corners' blocks' light (glow stones, lamps)
 "uniform mat4 mvp_matrix;\n"
 "uniform vec4 transform;\n"
 "uniform vec4 glows[64];\n"     // each voxel value's glow, 0 to 1 (BlockGlow), 4 a vec4
@@ -796,10 +795,10 @@ static const char* zox_gpu_mesh_textured_vertex_source =
 "    glow = glows[voxel >> 2][voxel & 3];\n"
 "    int s = (int(vertex.w + 0.5) >> 19) & 3;\n"
 "    side = vec2(float(s & 1), float(s >> 1));\n"
-"    corner_lights = vec4(float(face_lights & 255u), float((face_lights >> 8) & 255u),\n"
-"        float((face_lights >> 16) & 255u), float(face_lights >> 24)) / 255.0;\n"
-"    corner_blocks = vec4(float(face_blocks & 255u), float((face_blocks >> 8) & 255u),\n"
-"        float((face_blocks >> 16) & 255u), float(face_blocks >> 24)) / 255.0;\n"
+"    corner_lights = vec4(float(face_lighting.x & 255u), float((face_lighting.x >> 8) & 255u),\n"
+"        float((face_lighting.x >> 16) & 255u), float(face_lighting.x >> 24)) / 255.0;\n"
+"    corner_blocks = vec4(float(face_lighting.y & 255u), float((face_lighting.y >> 8) & 255u),\n"
+"        float((face_lighting.y >> 16) & 255u), float(face_lighting.y >> 24)) / 255.0;\n"
 "}\n";
 static const char* zox_gpu_mesh_textured_fragment_source =
 "uniform vec4 shading;\n"
