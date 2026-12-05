@@ -102,6 +102,7 @@ A setting, `zox_chunks3_gpu_meshing`: on with vulkan, off with opengl (slower to
 - `gpu_mesh_materials`: stone hills, a pond of water and block voxes in one chunk, the stone mesh and the water mesh
   each against a reference with cpu sides' rule (stone shows against water, water hides only water, voxes neither).
 - `gpu_mesh_uvs`: every gpu vertex's uv is the tilemap's the cpu takes for that block, direction and corner.
+- `tilemap`: reads a real GPU chunk's UVs as well as CPU mesh arrays, checking every face samples a used atlas tile.
 - `water_block`, `water_flow`, `oil_flow` and `water_border`: run on both backends with GPU meshing; read the actual
   GPU vertices and UVs. They check full-texture liquid UVs, flow levels 1–6, the solid/liquid face rules and borders.
   The flow fixture rejects the old wholly-hidden-voxel step emission (its extra level 7 made `0xfe` instead of `0x7e`).

@@ -167,21 +167,28 @@ void zox_tst_tilemap_check_tilemap(ecs* world, entity tilemap) {
 
 // Checks a built terrain chunk mesh, every face samples a used tile
 void zox_tst_tilemap_check_mesh(ecs* world, entity mesh, entity tilemap) {
-    const MeshUVs* uvs = zox_get(mesh, MeshUVs);
-    const MeshVertices* vertices = zox_get(mesh, MeshVertices);
-    zox_tst_check(uvs->length == vertices->length,
-        "mesh [%s] has [%i] uvs for [%i] vertices", zox_getn(mesh), uvs->length, vertices->length);
+    const byte gpu = zox_has(mesh, GpuMesh);
+    const MeshUVs* cpu_uvs = !gpu && zox_has(mesh, MeshUVs) ? zox_get(mesh, MeshUVs) : NULL;
+    const int uv_count = gpu ? zox_getv(mesh, MeshRenderCount) / 6 * 4 : cpu_uvs ? cpu_uvs->length : 0;
+    float2* gpu_uvs = gpu && uv_count ? malloc(sizeof(float2) * uv_count) : NULL;
+    if (gpu && (!gpu_uvs || !zox_gpu_storage_read(zox_getv(mesh, UvsGPULink), 0, sizeof(float2) * uv_count, gpu_uvs))) {
+        zox_tst_check(0, "couldn't read mesh [%s]'s [%i] gpu uvs", zox_getn(mesh), uv_count);
+        free(gpu_uvs);
+        return;
+    }
+    const float2* uvs = gpu ? gpu_uvs : cpu_uvs ? cpu_uvs->value : NULL;
     const int map_size = zox_getv(tilemap, TilemapSize).x;
     const int count = zox_get_links_count(world, tilemap, TilemapTextureLinks);
-    zox_tst_check(uvs->length && !(uvs->length % 4),
-        "mesh [%s] uvs [%i] are not quads", zox_getn(mesh), uvs->length);
-    if (!uvs->length || uvs->length % 4) {
+    zox_tst_check(uv_count && !(uv_count % 4),
+        "mesh [%s] uvs [%i] are not quads", zox_getn(mesh), uv_count);
+    if (!uv_count || uv_count % 4) {
+        free(gpu_uvs);
         return;
     }
     int bad_faces = 0;
     int first_bad_tile = 0;
-    for (int i = 0; i < uvs->length; i += 4) {
-        const int tile = zox_tst_tilemap_tile(zox_tst_quad_center(&uvs->value[i]), map_size);
+    for (int i = 0; i < uv_count; i += 4) {
+        const int tile = zox_tst_tilemap_tile(zox_tst_quad_center(&uvs[i]), map_size);
         if (tile < 0 || tile >= count) {
             if (!bad_faces) {
                 first_bad_tile = tile;
@@ -189,10 +196,11 @@ void zox_tst_tilemap_check_mesh(ecs* world, entity mesh, entity tilemap) {
             bad_faces++;
         }
     }
-    zox_log("[tst] mesh [%s]: [%i] faces", zox_getn(mesh), uvs->length / 4);
+    zox_log("[tst] mesh [%s]: [%i] faces (%s)", zox_getn(mesh), uv_count / 4, gpu ? "gpu" : "cpu");
     zox_tst_check(!bad_faces,
         "mesh [%s] has [%i/%i] faces off the used tiles, i.e. tile [%i] (used [%i])",
-        zox_getn(mesh), bad_faces, uvs->length / 4, first_bad_tile, count);
+        zox_getn(mesh), bad_faces, uv_count / 4, first_bad_tile, count);
+    free(gpu_uvs);
 }
 
 void zox_tst_tilemap_check(ecs* world) {
@@ -213,11 +221,14 @@ void tst_tilemap_probe_system(iter* it) {
         return;
     }
     zox_sys_begin();
-    zox_sys_in(MeshUVs);
+    zox_sys_in(MeshRenderCount);
     for (int i = 0; i < it->count; i++) {
         zox_sys_e();
-        zox_sys_i(MeshUVs, uvs);
-        if (uvs->length) {
+        zox_sys_i(MeshRenderCount, count);
+        if (!count->value || (zox_has(e, GpuMesh) && !zox_getv(e, UvsGPULink))) {
+            continue;
+        }
+        if (zox_has(e, GpuMesh) || (zox_has(e, MeshUVs) && zox_get(e, MeshUVs)->length)) {
             zox_tst_tilemap_mesh = e;
             return;
         }
@@ -235,7 +246,7 @@ void zox_tsts_tilemap(ecs* world) {
     zox_system_1(
         tst_tilemap_probe_system,
         zoxp_render,
-        [in] rendering.MeshUVs,
+        [in] rendering.MeshRenderCount,
         [none] rendering.ChunkMesh,
         [none] rendering3.TexturedMesh3
     );

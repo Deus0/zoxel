@@ -526,7 +526,6 @@ void chunk_gpu_mesh_count_system(iter* it) {
 // Draws gpu chunk meshes straight from their buffers (an indirect draw's own index count). Opaque terrain records in
 // parallel; liquids draw on the main thread, far to near and blended, with their own texture and both faces showing.
 static inline uint chunk_gpu_render_meshes(iter* it, byte transparent) {
-    zox_sys_on_begin();
     zox_sys_world();
     camera_filtering_begin();
     zox_sys_begin();
@@ -623,14 +622,17 @@ static inline uint chunk_gpu_render_meshes(iter* it, byte transparent) {
         zox_gpu_disable_blend();
         zox_gpu_enable_culling();
     }
-    zox_sys_on_end();
     return drawn;
 }
 
 void chunk_gpu_render_system(iter* it) {
-    chunk_gpu_render_meshes(it, 0);
+    zox_sys_on_begin();
+    process_count += chunk_gpu_render_meshes(it, 0);
+    zox_sys_on_end();
 } zoxd_system(chunk_gpu_render_system);
 
 void chunk_gpu_transparent_render_system(iter* it) {
-    chunk_gpu_render_meshes(it, 1);
+    zox_sys_on_begin();
+    process_count += chunk_gpu_render_meshes(it, 1);
+    zox_sys_on_end();
 } zoxd_system(chunk_gpu_transparent_render_system);
